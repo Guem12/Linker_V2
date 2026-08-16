@@ -1,0 +1,175 @@
+{% extends 'user_dashboard_base.html' %}
+
+
+
+{% load humanize %}
+
+{% block title %}Mes Services | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_service_offer_list.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row g-4 animate-up">
+
+    <!-- Header -->
+
+    <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h1 class="fw-800 text-gradient mb-1">
+
+                <i class="fa-solid fa-tags me-3 opacity-75"></i>Mes Services
+
+            </h1>
+
+            <p class="mb-0" style="color: var(--text-muted);">Définissez vos prestations standards pour permettre aux clients de vous commander directement.</p>
+
+        </div>
+
+        <a href="{% url 'provider_service_new' %}" class="btn rounded-pill px-4 fw-800 shadow-sm text-white" style="background: var(--gradient-success);">
+
+            <i class="fa-solid fa-plus me-2"></i> Créer une offre
+
+        </a>
+
+    </div>
+
+
+
+    <!-- Offers Grid -->
+
+    <div class="col-12">
+
+        <div class="row g-4">
+
+            {% for offer in service_offers %}
+
+            <div class="col-md-4">
+
+                <div class="offer-card h-100 p-4 shadow-sm">
+
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+
+                        <div class="d-flex gap-2 flex-wrap">
+
+                            <span class="badge bg-soft-indigo rounded-pill px-3 py-2 fw-700 text-truncate" style="font-size: 0.72rem; max-width: 160px;" title="{{ offer.category.name|default:'Service' }}">{{ offer.category.name|default:"Service" }}</span>
+
+                            {% if offer.is_active %}
+
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="font-size: 0.72rem; background: rgba(16, 185, 129, 0.1); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.2);">
+
+                                    <i class="fa-solid fa-eye me-1"></i> Visible
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="font-size: 0.72rem; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);">
+
+                                    <i class="fa-solid fa-eye-slash me-1"></i> Masqué
+
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                        <div class="dropdown">
+
+                            <button class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" style="width: 32px; height: 32px; background: var(--bg-body); border: 1px solid var(--glass-border);"><i class="fa-solid fa-ellipsis-v small" style="color: var(--text-dim);"></i></button>
+
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg p-2" style="border-radius: 14px; background: var(--bg-card);">
+
+                                <li><a class="dropdown-item rounded-2 fw-600 px-3 py-2" href="{% url 'provider_service_edit' offer.id %}" style="color: var(--text-main);"><i class="fa-solid fa-pen me-2" style="color: var(--primary);"></i>Modifier</a></li>
+
+                                <li><hr class="dropdown-divider opacity-10"></li>
+
+                                <li><a class="dropdown-item rounded-2 text-danger fw-600 px-3 py-2" href="{% url 'provider_service_delete' offer.id %}"><i class="fa-solid fa-trash me-2"></i>Supprimer</a></li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                    
+
+                    <h5 class="fw-800 mb-2" style="color: var(--primary);">{{ offer.title }}</h5>
+
+                    <p class="small mb-4 line-clamp-3" style="color: var(--text-muted);">{{ offer.description }}</p>
+
+                    
+
+                    <div class="mt-auto pt-3 border-top">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <div>
+
+                                <small class="d-block small-xs text-uppercase" style="color: var(--text-dim);">PRIX FIXE</small>
+
+                                <span class="fw-800 fs-5 text-gradient">{{ offer.price_fcfa|intcomma }} FCFA</span>
+
+                            </div>
+
+                            <div class="text-end">
+
+                                <small class="d-block small-xs text-uppercase" style="color: var(--text-dim);">DÉLAI</small>
+
+                                <span class="fw-700" style="color: var(--text-muted);">{{ offer.delivery_days }} jours</span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <div class="col-12">
+
+                <div class="card p-5 text-center border-0 shadow-sm border-dashed" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.02), rgba(6, 182, 212, 0.02));">
+
+                    <i class="fa-solid fa-tags fa-4x mb-4" style="color: var(--text-dim); opacity: 0.25;"></i>
+
+                    <h3 class="fw-800" style="color: var(--text-muted);">Aucune offre de service</h3>
+
+                    <p class="mb-4" style="color: var(--text-muted);">Créez des services packagés pour simplifier le processus d'achat pour vos clients.</p>
+
+                    <a href="{% url 'provider_service_new' %}" class="btn px-5 py-3 fw-800 shadow text-white" style="background: var(--gradient-success);">Commencer maintenant</a>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

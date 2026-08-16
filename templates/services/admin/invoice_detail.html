@@ -1,0 +1,157 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Audit Facture | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.invoice-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 3rem;
+    box-shadow: var(--shadow-premium);
+    position: relative;
+    overflow: hidden;
+}
+.invoice-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 150px;
+    height: 150px;
+    background: radial-gradient(circle at 100% 0%, var(--p-glow) 0%, transparent 70%);
+}
+.info-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--txt-m);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+.info-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--txt);
+    margin-bottom: 2rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.amount-box {
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 2rem;
+    text-align: center;
+    border: 1px solid var(--border);
+}
+.amount-val {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: #10b981;
+    letter-spacing: -1px;
+}
+.status-badge {
+    padding: 0.5rem 1.25rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+.b-paid { background: #10b981; color: #fff; }
+.b-pending { background: #f59e0b; color: #fff; }
+.b-cancelled { background: #ef4444; color: #fff; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4 d-flex align-items-center gap-3">
+    
+    <h1 class="admin-title mb-0">Audit Facture #{{ invoice.id }}</h1>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-10">
+        <div class="invoice-card animate-up">
+            <div class="d-flex justify-content-between align-items-start mb-5">
+                <div>
+                    <div style="display:inline-flex;align-items:center;gap:0.5rem;margin-bottom:1rem;">
+                        <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#4f46e5);display:flex;align-items:center;justify-content:center;">
+                            <i class="fas fa-link" style="color:#fff;font-size:1rem;"></i>
+                        </div>
+                        <span style="font-size:1.4rem;font-weight:900;letter-spacing:-0.03em;color:var(--txt);">Linker</span>
+                    </div>
+                    <div class="small fw-700 text-muted">ID Transaction: <span class="text-primary">{{ invoice.id }}</span></div>
+                    <div class="small fw-700 text-muted">Date d'émission: {{ invoice.created_at|date:"d F Y" }}</div>
+                </div>
+                <div class="text-end">
+                    <span class="status-badge {% if invoice.status == 'paid' %}b-paid{% elif invoice.status == 'pending' %}b-pending{% else %}b-cancelled{% endif %}">
+                        {{ invoice.get_status_display|upper }}
+                    </span>
+                    {% if invoice.paid_at %}
+                        <div class="small fw-700 text-success mt-2">Payée le {{ invoice.paid_at|date:"d/m/Y à H:i" }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <div class="p-4 rounded-4 h-100" style="background:var(--bg);border:1px solid var(--border);">
+                        <span class="info-label">Émetteur (Prestataire)</span>
+                        <div class="fw-800" style="color:var(--txt);font-size:1.1rem;">{{ invoice.provider.get_full_name|default:invoice.provider.display_name }}</div>
+                        <div class="small text-muted">{{ invoice.provider.email }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-4 rounded-4 h-100" style="background:var(--bg);border:1px solid var(--border);">
+                        <span class="info-label">Destinataire (Client)</span>
+                        <div class="fw-800" style="color:var(--txt);font-size:1.1rem;">{{ invoice.service_request.client.get_full_name|default:invoice.service_request.client.display_name }}</div>
+                        <div class="small text-muted">{{ invoice.service_request.client.email }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <span class="info-label">Détails de la mission associée</span>
+                <div class="p-4 rounded-4 d-flex justify-content-between align-items-center" style="border:1px solid var(--border);">
+                    <div>
+                        <div class="fw-800" style="color:var(--txt);">{{ invoice.service_request.title }}</div>
+                        <div class="small text-muted">Mission ID: #{{ invoice.service_request.id }}</div>
+                    </div>
+                    <a href="{% url 'admin_request_detail' invoice.service_request.id %}" class="btn btn-sm btn-white">
+                        Voir la mission <i class="fas fa-external-link-alt ms-2"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <span class="info-label">Description de la facture</span>
+                <div class="p-4 rounded-4" style="background:var(--bg);color:var(--txt);line-height:1.6;">
+                    {{ invoice.description|linebreaks|default:"Aucun détail supplémentaire fourni." }}
+                </div>
+            </div>
+
+            <div class="amount-box mb-0">
+                <span class="info-label">Montant Total à régler</span>
+                <div class="amount-val">{{ invoice.amount_fcfa|intcomma }} <small style="font-size:1.2rem;font-weight:700;">CFA</small></div>
+                <p class="small text-muted mt-2 mb-0">Frais de plateforme Linker inclus.</p>
+            </div>
+
+            {% if invoice.status == 'pending' %}
+            <div class="mt-4 pt-4 border-top d-flex justify-content-center">
+                <form action="{% url 'admin_invoice_toggle_paid' invoice.id %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success fw-800 px-5 rounded-pill">
+                        <i class="fas fa-check-circle me-2"></i> Marquer comme Payée
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

@@ -1,0 +1,67 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Logs d'Activité | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:24px;padding:2.5rem;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);margin-bottom:2rem;border:1px solid rgba(255,255,255,.05);}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.2);opacity:1}}
+.log-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:all .3s ease;}
+.log-card:hover{box-shadow:var(--shadow-lg);}
+.log-card thead th{background:rgba(15,23,42,.03);color:var(--txt-m)!important;border-bottom:1px solid var(--border)!important;font-size:.65rem;letter-spacing:.1em;font-weight:800;padding:1.2rem 1rem;text-transform:uppercase;}
+body.dark-mode .log-card thead th{background:rgba(255,255,255,.02);}
+.log-card tbody tr{border-bottom:1px solid var(--border);transition:all .2s;}
+.log-card tbody tr:hover{background:var(--p-glow);transform:scale(1.002);z-index:1;position:relative;}
+.log-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;transition:all .2s;}
+.log-status-danger{background:rgba(220,38,38,.12);color:var(--danger);}
+.log-status-primary{background:var(--p-glow);color:var(--p);}
+.log-status-success{background:rgba(5,150,105,.12);color:var(--success);}
+.badge{letter-spacing:.02em;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(148,163,184,.15);color:#94a3b8;font-size:.6rem;"><i class="fas fa-scroll me-1"></i>AUDIT</span>
+    <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Logs d'Activité</h1>
+    <p class="mb-0" style="color:rgba(148,163,184,.65);font-size:.9rem;font-weight:500;">Traçabilité complète des actions sur la plateforme.</p>
+  </div>
+</div>
+
+<div class="log-card animate-up" style="animation-delay:.05s;">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead><tr>
+        <th class="ps-4">Action</th><th>Utilisateur</th><th>Description</th>
+        <th class="text-center">Date &amp; Heure</th><th class="text-end pe-4">IP</th>
+      </tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="ps-4 py-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="log-icon {% if 'delete' in log.action|lower %}log-status-danger{% elif 'update' in log.action|lower %}log-status-primary{% else %}log-status-success{% endif %}">
+                <i class="fas {% if 'delete' in log.action|lower %}fa-trash-can{% elif 'update' in log.action|lower %}fa-pen-to-square{% else %}fa-circle-plus{% endif %}"></i>
+              </div>
+              <div class="d-flex flex-column">
+                <span class="badge rounded-pill px-2 py-1 fw-800 {% if 'delete' in log.action|lower %}log-status-danger{% elif 'update' in log.action|lower %}log-status-primary{% else %}log-status-success{% endif %}" style="font-size:.58rem;width:fit-content;">{{ log.action|upper }}</span>
+              </div>
+            </div>
+          </td>
+          <td><div class="fw-700 small" style="color:var(--txt);">{{ log.user.display_name|default:"Système" }}</div></td>
+          <td><div class="small fw-600" style="color:var(--txt-m);">{{ log.description }}</div></td>
+          <td class="text-center"><div class="small fw-700" style="color:var(--txt-m);">{{ log.created_at|date:"d M Y, H:i" }}</div></td>
+          <td class="text-end pe-4"><div class="small fw-700" style="color:var(--txt-m);">{{ log.ip_address|default:"—" }}</div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center py-5"><i class="fas fa-scroll fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucun log disponible.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+
+

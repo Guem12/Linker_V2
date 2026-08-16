@@ -1,0 +1,840 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Inscription | Linker{% endblock %}
+
+
+{% block footer %}{% endblock %}
+
+{% block extra_css %}
+<style>
+
+:root {
+    /* Variables héritées du design system (base.html) qui s'adaptent au mode sombre.
+       On ne redéfinit que les compléments locaux, mappés sur le design system. */
+    --bg-light: var(--bg-body);
+    --border: var(--glass-border);
+    --danger: #dc2626;
+    --success: #10b981;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    background: var(--bg-body);
+    overflow-x: hidden;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+    color: var(--text-main);
+}
+
+.auth-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: var(--bg-body);
+}
+
+.auth-form-panel {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-card {
+    width: min(100%, 520px);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(8px);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.1rem;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.split-form {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+    background: var(--bg-body);
+    min-height: 100vh;
+}
+
+.form-wrapper {
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-container {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+}
+
+@media (min-width: 1024px) {
+    .auth-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── LEFT SIDE: FORM ── */
+.auth-form-section {
+    padding: 2.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: var(--bg-card);
+}
+
+@media (min-width: 1024px) {
+    .auth-form-section {
+        padding: 3rem 4rem;
+        min-height: 100vh;
+    }
+}
+
+.auth-form-wrapper {
+    width: 100%;
+    max-width: 520px;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    background: var(--bg-card);
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Progress Bar */
+.signup-progress {
+    margin-bottom: 2.5rem;
+}
+
+.progress-step {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.progress-indicator {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-light);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+}
+
+.progress-step.active .progress-indicator {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+}
+
+.progress-step.completed .progress-indicator {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.progress-step.completed .progress-indicator::after {
+    content: '✓';
+    font-weight: 900;
+}
+
+.progress-step.active .progress-text {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+/* Logo & Title */
+.auth-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+.logo-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border-radius: 16px;
+    font-size: 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);
+    text-decoration: none;
+    transition: transform 0.3s ease;
+}
+
+.logo-button:hover {
+    transform: scale(1.05);
+}
+
+.auth-header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+}
+
+.auth-header p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+/* Form sections */
+.signup-step {
+    display: none;
+}
+
+.signup-step.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Role Selection */
+.role-selection {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.role-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--bg-card);
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.role-card:hover {
+    border-color: var(--primary);
+    background: rgba(16, 185, 129, 0.02);
+    transform: translateY(-2px);
+}
+
+.role-card.selected {
+    border-color: var(--primary);
+    background: rgba(16, 185, 129, 0.08);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+}
+
+.role-card-icon {
+    font-size: 2rem;
+    color: var(--primary);
+}
+
+.role-card-title {
+    font-weight: 900;
+    color: var(--text-main);
+    font-size: 1.1rem;
+}
+
+.role-card-desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    font-weight: 600;
+}
+
+.role-card input[type="radio"] {
+    display: none;
+}
+
+/* Form Groups */
+.form-group {
+    margin-bottom: 1.25rem;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary-dark);
+    margin-bottom: 0.6rem;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 1.15rem 1.35rem;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    background: var(--bg-card);
+    transition: all 0.2s ease;
+    color: var(--text-main);
+}
+
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 3rem;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.password-toggle:hover {
+    color: var(--primary);
+}
+
+.form-group input::placeholder,
+.form-group select {
+    color: var(--text-dim);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+    background: rgba(16, 185, 129, 0.02);
+}
+
+.form-group input.is-invalid,
+.form-group select.is-invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
+}
+
+/* Password strength indicator */
+.password-strength {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.strength-bar {
+    height: 4px;
+    background: var(--bg-light);
+    border-radius: 2px;
+    margin-bottom: 0.3rem;
+    overflow: hidden;
+}
+
+.strength-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--danger);
+    transition: all 0.3s ease;
+}
+
+.strength-fill.weak {
+    width: 33%;
+    background: var(--danger);
+}
+
+.strength-fill.medium {
+    width: 66%;
+    background: #f59e0b;
+}
+
+.strength-fill.strong {
+    width: 100%;
+    background: var(--success);
+}
+
+/* Checkbox */
+.form-check-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+    font-size: 0.9rem;
+}
+
+.form-check-group input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.form-check-group label {
+    margin: 0;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.form-check-group a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+/* Error messages */
+.error-message {
+    color: var(--danger);
+    font-size: 0.85rem;
+    margin-top: 0.4rem;
+    font-weight: 600;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.error-message i {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Form actions */
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.btn-secondary {
+    flex: 1;
+    padding: 1.15rem 1.25rem;
+    background: var(--bg-light);
+    color: var(--text-main);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    background: var(--border);
+    border-color: var(--text-main);
+}
+
+.btn-primary {
+    flex: 1;
+    padding: 1.15rem 1.25rem;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.2);
+    letter-spacing: -0.01em;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(16, 185, 129, 0.3);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.auth-header h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 3vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    color: var(--text-main);
+}
+
+.auth-header p {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+    color: var(--text-muted);
+}
+
+.btn-primary {
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 991px) {
+    .auth-shell {
+        grid-template-columns: 1fr;
+    }
+    .auth-brand-panel {
+        min-height: 260px;
+        padding: 2rem 1.5rem;
+    }
+    .auth-form-panel {
+        padding: 1.5rem 1rem 2.5rem;
+    }
+    .auth-card {
+        padding: 1.5rem 1.1rem;
+    }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Login link */
+.auth-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.auth-footer a {
+    color: var(--primary);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.auth-footer a:hover {
+    color: var(--primary-dark);
+}
+
+/* Dark mode — la classe dark-mode est posée sur <html> (:root), pas sur body */
+:root.dark-mode .auth-shell {
+    background: var(--bg-body-dark);
+}
+
+:root.dark-mode .auth-card {
+    background: var(--bg-card-dark);
+    border-color: var(--glass-border-dark);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+:root.dark-mode .form-group input,
+:root.dark-mode .form-group select {
+    background: var(--bg-card-dark);
+    border-color: var(--glass-border-dark);
+    color: var(--text-main-dark);
+}
+
+:root.dark-mode .form-group input::placeholder {
+    color: var(--text-dim-dark);
+}
+
+:root.dark-mode .form-group input:focus,
+:root.dark-mode .form-group select:focus {
+    border-color: var(--primary);
+    background: rgba(148, 163, 184, 0.08);
+}
+
+:root.dark-mode .role-card {
+    background: var(--bg-card-dark);
+    border-color: var(--glass-border-dark);
+}
+
+:root.dark-mode .role-card:hover {
+    border-color: var(--primary);
+    background: rgba(148, 163, 184, 0.12);
+}
+
+:root.dark-mode .role-card.selected {
+    background: rgba(148, 163, 184, 0.18);
+}
+
+:root.dark-mode .role-card-title {
+    color: var(--text-main-dark);
+}
+
+:root.dark-mode .btn-secondary {
+    background: var(--bg-card-dark);
+    border-color: var(--glass-border-dark);
+    color: var(--text-main-dark);
+}
+
+:root.dark-mode .btn-secondary:hover {
+    background: var(--glass-bg-dark);
+}
+
+:root.dark-mode .form-check-group label {
+    color: var(--text-muted-dark);
+}
+
+:root.dark-mode .auth-footer {
+    color: var(--text-muted-dark);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <main class="auth-form-panel">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="{% url 'home' %}" class="logo-button">
+                    <i class="fa-solid fa-link"></i>
+                </a>
+                <h2>Inscription</h2>
+                <p>Remplissez les informations ci-dessous</p>
+            </div>
+
+            <form method="post" id="signupForm" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="role" id="roleInput" value="{{ request.GET.role|default:'' }}">
+
+                <div id="step1" class="signup-step active">
+                    <div class="role-selection">
+                        <div class="role-card" data-role="CLIENT" tabindex="0" role="button" aria-label="Créer un compte client" onclick="selectRole('CLIENT')">
+                            <div class="role-card-icon"><i class="fa-solid fa-briefcase"></i></div>
+                            <div class="role-card-title">Client</div>
+                            <div class="role-card-desc">Je cherche des prestataires</div>
+                        </div>
+                        <div class="role-card" data-role="PRESTATAIRE" tabindex="0" role="button" aria-label="Créer un compte prestataire" onclick="selectRole('PRESTATAIRE')">
+                            <div class="role-card-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                            <div class="role-card-title">Prestataire</div>
+                            <div class="role-card-desc">Je propose mes services</div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-primary" id="btnNextStep" disabled>
+                        Continuer <i class="fa-solid fa-arrow-right" style="margin-left: 0.5rem;"></i>
+                    </button>
+                </div>
+
+                <div id="step2" class="signup-step">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="first_name">Prénom</label>
+                            <input type="text" id="first_name" name="first_name" placeholder="Votre prénom" required>
+                            {% if form.first_name.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.first_name.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="last_name">Nom</label>
+                            <input type="text" id="last_name" name="last_name" placeholder="Votre nom" required>
+                            {% if form.last_name.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.last_name.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" placeholder="vous@exemple.com" required>
+                            {% if form.email.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.email.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="phone_number">Téléphone</label>
+                            <input type="tel" id="phone_number" name="phone_number" placeholder="+223 00 00 00 00" required>
+                            {% if form.phone_number.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.phone_number.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="password1">Mot de passe</label>
+                            <div class="password-field">
+                                <input type="password" id="password1" name="password1" placeholder="••••••••" required>
+                                <button type="button" class="password-toggle" data-target="password1" aria-label="Afficher le mot de passe">
+                                    <i class="fa-solid fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength">
+                                <div class="strength-bar"><div class="strength-fill" id="strengthIndicator"></div></div>
+                                <span id="strengthText">Choisissez un mot de passe robuste</span>
+                            </div>
+                            {% if form.password1.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.password1.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="password2">Confirmation du mot de passe</label>
+                            <div class="password-field">
+                                <input type="password" id="password2" name="password2" placeholder="Confirmez votre mot de passe" required>
+                                <button type="button" class="password-toggle" data-target="password2" aria-label="Afficher la confirmation du mot de passe">
+                                    <i class="fa-solid fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            {% if form.password2.errors %}
+                                <div class="error-message"><i class="fa-solid fa-circle-xmark"></i><div>{% for error in form.password2.errors %}{{ error }}{% endfor %}</div></div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="btnPrevStep">
+                            <i class="fa-solid fa-arrow-left" style="margin-right: 0.5rem;"></i> Retour
+                        </button>
+                        <button type="submit" class="btn-primary">Créer mon compte</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                Vous avez déjà un compte ? <a href="{% url 'login' %}">Se connecter</a>
+            </div>
+        </div>
+    </main>
+
+<script>
+const roleInput = document.getElementById('roleInput');
+const roleCards = document.querySelectorAll('.role-card');
+const btnNextStep = document.getElementById('btnNextStep');
+const btnPrevStep = document.getElementById('btnPrevStep');
+const step1 = document.getElementById('step1');
+const step2 = document.getElementById('step2');
+
+function selectRole(role) {
+    if (!roleInput) return;
+    roleInput.value = role;
+
+    roleCards.forEach(function (card) {
+        const selected = card.dataset.role === role;
+        card.classList.toggle('selected', selected);
+    });
+
+    if (btnNextStep) {
+        btnNextStep.disabled = false;
+    }
+}
+
+function goToStep2() {
+    if (!roleInput || !roleInput.value) return;
+    if (step1) step1.classList.remove('active');
+    if (step2) step2.classList.add('active');
+}
+
+if (btnNextStep) {
+    btnNextStep.addEventListener('click', goToStep2);
+}
+
+if (btnPrevStep) {
+    btnPrevStep.addEventListener('click', function () {
+        if (step2) step2.classList.remove('active');
+        if (step1) step1.classList.add('active');
+    });
+}
+
+const urlRole = new URLSearchParams(window.location.search).get('role');
+if (urlRole === 'CLIENT' || urlRole === 'PRESTATAIRE') {
+    selectRole(urlRole);
+    goToStep2();
+}
+
+const password1Input = document.getElementById('password1');
+const password2Input = document.getElementById('password2');
+const strengthIndicator = document.getElementById('strengthIndicator');
+const strengthText = document.getElementById('strengthText');
+
+const toggleButtons = document.querySelectorAll('.password-toggle');
+toggleButtons.forEach(function (toggleButton) {
+    toggleButton.addEventListener('click', function () {
+        const targetId = this.dataset.target;
+        const input = document.getElementById(targetId);
+        const icon = this.querySelector('i');
+
+        if (!input || !icon) return;
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+            this.setAttribute('aria-label', 'Masquer le mot de passe');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+            this.setAttribute('aria-label', 'Afficher le mot de passe');
+        }
+    });
+});
+
+if (password1Input) {
+    password1Input.addEventListener('input', function () {
+        const password = this.value;
+        let strength = 'weak';
+
+        if (password.length >= 8 && /[A-Z]/.test(password) && /[0-9]/.test(password)) {
+            strength = 'strong';
+            strengthText.textContent = '✓ Mot de passe robuste';
+            strengthText.style.color = 'var(--success)';
+        } else if (password.length >= 6) {
+            strength = 'medium';
+            strengthText.textContent = 'Mot de passe acceptable';
+            strengthText.style.color = '#f59e0b';
+        } else {
+            strengthText.textContent = 'Mot de passe trop faible';
+            strengthText.style.color = 'var(--danger)';
+        }
+
+        strengthIndicator.className = `strength-fill ${strength}`;
+    });
+}
+
+const signupForm = document.getElementById('signupForm');
+if (signupForm) {
+    signupForm.addEventListener('submit', function (e) {
+        const password1 = password1Input ? password1Input.value : '';
+        const password2 = password2Input ? password2Input.value : '';
+
+        if (password1 !== password2) {
+            e.preventDefault();
+            alert('Les mots de passe ne correspondent pas');
+        }
+    });
+}
+</script>
+{% endblock %}

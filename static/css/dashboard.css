@@ -1,0 +1,904 @@
+/* ═══════════════════════════════════════════════════════
+   dashboard.css — Styles du tableau de bord LINKER
+   Utilisé par user_dashboard_base.html
+════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+/* Masquer les éléments de base.html non utilisés dans le dashboard */
+#main-content > .container.mt-4 { display: none !important; }
+
+/* ══ TOKENS ══ */
+:root {
+  --sb-w: 260px;
+  --sb-w-collapsed: 76px; /* Rail d'icônes au repli desktop */
+  --hd-h: 70px;
+  --sb-bg: rgba(255, 255, 255, 0.95);
+  --sb-txt: #64748b;
+  --hd-bg: rgba(255, 255, 255, 0.85);
+}
+
+/* ══ DARK MODE ══ */
+:root.dark-mode body,
+body.dark-mode {
+  --sb-bg: rgba(15, 23, 42, 0.95);
+  --sb-txt: #94a3b8;
+  --hd-bg: rgba(15, 23, 42, 0.85);
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-dim: #94a3b8;
+}
+body.dark-mode .main-content {
+  background: var(--bg-body-dark, #1e293b) !important;
+}
+body.dark-mode .text-muted { color: var(--text-muted) !important; }
+body.dark-mode .text-dim   { color: var(--text-dim)   !important; }
+body.dark-mode .text-dark  { color: var(--text-main)  !important; }
+body.dark-mode .bg-white   { background-color: var(--bg-card, #1e293b) !important; border-color: rgba(255,255,255,0.05) !important; }
+body.dark-mode .bg-light   { background-color: rgba(255, 255, 255, 0.05) !important; color: var(--text-main) !important; }
+
+/* Assombrir les couleurs vertes en mode sombre */
+body.dark-mode {
+  --primary-color: #047857; /* Vert émeraude assombri */
+}
+
+body.dark-mode .role-prestataire,
+:root.dark-mode .role-prestataire {
+  --primary-pro:       #047857;
+  --primary-hover-pro: #065f46;
+  --accent-light-pro:  rgba(16, 185, 129, 0.15);
+  --accent-text-pro:   #ffffff;
+  --text-main-pro:     #f8fafc;
+  --text-muted-pro:    #cbd5e1;
+  --sb-bg-pro:         rgba(15, 23, 42, 0.95);
+  --sb-txt-pro:        #94a3b8;
+  --sb-border-pro:     rgba(255, 255, 255, 0.08);
+  --bg-body-pro:       #0f172a;
+  --bg-hover-pro:      rgba(255, 255, 255, 0.05);
+  --bg-card-pro:       var(--bg-card-dark, #1e293b);
+}
+
+body.dark-mode .top-navbar,
+body.dark-mode .role-prestataire .top-navbar {
+  background: var(--hd-bg) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* ══ RESET ══ */
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: var(--bg-card) !important;
+  background-image: none !important;
+}
+
+/* ══ SIDEBAR ══ */
+#sidebar {
+  width: var(--sb-w);
+  height: 100dvh;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 1010;
+  background: var(--sb-bg) !important;
+  color: var(--sb-txt);
+  border-right: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  transition: transform .35s cubic-bezier(0.4, 0, 0.2, 1), width .35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Le repli desktop de #sidebar devient un rail d'icônes (voir @media (min-width: 992px) plus bas).
+   Sur mobile, le drawer est géré par la media query (max-width: 991px). */
+
+/* Brand */
+.sb-brand {
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+.sb-brand-logo {
+  width: 36px; height: 36px;
+  background: var(--primary-color, #10B981);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1rem; font-weight: 900;
+  flex-shrink: 0;
+}
+.sb-brand-text {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--text-main) !important;
+  letter-spacing: -.5px;
+}
+
+/* Nav */
+.sb-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1rem 5rem;
+  display: flex;
+  flex-direction: column;
+}
+.sb-nav::-webkit-scrollbar { width: 4px; }
+.sb-nav::-webkit-scrollbar-track { background: transparent; }
+.sb-nav::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
+
+/* Groupe de section repliable */
+.sb-group {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.sb-group-content {
+  display: flex;
+  flex-direction: column;
+}
+.sb-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  color: var(--text-muted);
+  margin: 1.5rem .25rem .25rem;
+  padding: .45rem .6rem;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background .2s ease, color .2s ease;
+  flex-shrink: 0;
+}
+.sb-section:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+.sb-section-chevron {
+  font-size: .7rem;
+  opacity: .6;
+  transition: transform .25s ease;
+}
+.sb-group.collapsed .sb-section-chevron { transform: rotate(-90deg); }
+.sb-group.collapsed .sb-group-content { display: none; }
+
+.sb-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .65rem .85rem;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  background: transparent;
+  color: var(--sb-txt);
+  text-decoration: none !important;
+  font-size: .95rem; font-weight: 600;
+  border: 1px solid transparent;
+  transition: all .3s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.sb-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+  transform: translateX(4px);
+}
+.sb-item.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--primary-color, #10B981);
+  font-weight: 800;
+  border-radius: 12px;
+}
+.sb-item i {
+  width: 22px; font-size: 1.1rem;
+  margin-right: 10px;
+  opacity: .8; flex-shrink: 0;
+  transition: all .3s;
+  color: var(--text-muted);
+}
+.sb-item:hover i { opacity: 1; transform: scale(1.1); color: var(--text-main); }
+.sb-item.active i { opacity: 1; color: var(--primary-color, #10B981); }
+
+/* Bouton déconnexion */
+.sb-item-logout {
+  background: rgba(239, 68, 68, 0.9) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  margin-top: 10px;
+}
+.sb-item-logout i  { color: #ffffff !important; }
+.sb-item-logout:hover {
+  background: #ef4444 !important;
+  transform: translateX(4px) scale(1.02);
+}
+
+/* Tooltip : masqué par défaut hors rail desktop (styles complets dans le bloc ci-dessous) */
+.sb-tooltip {
+  position: fixed;
+  z-index: 3000;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ══ REPLI DESKTOP — RAIL D'ICÔNES (>= 992px) ══ */
+@media (min-width: 992px) {
+  #sidebar.collapsed {
+    width: var(--sb-w-collapsed);
+    transform: none;
+  }
+  .main-content.sb-collapsed { margin-left: var(--sb-w-collapsed); }
+
+  /* Brand : logo seul, centré */
+  #sidebar.collapsed .sb-brand {
+    padding: 1.1rem .75rem;
+    justify-content: center;
+  }
+  #sidebar.collapsed .sb-brand-logo { width: 42px; height: 42px; border-radius: 12px; }
+  #sidebar.collapsed .sb-brand-text { display: none !important; }
+
+  /* Nav : icônes seules, centrées */
+  #sidebar.collapsed .sb-nav {
+    padding: 1rem .6rem 5rem;
+    align-items: center;
+  }
+  #sidebar.collapsed .sb-group { width: 100%; }
+  #sidebar.collapsed .sb-section { display: none; }
+  /* En rail, on ignore l'état replié : toutes les icônes restent accessibles */
+  #sidebar.collapsed .sb-group.collapsed .sb-group-content { display: flex; }
+
+  #sidebar.collapsed .sb-item {
+    position: relative;
+    justify-content: center;
+    padding: .7rem;
+    width: 100%;
+  }
+  #sidebar.collapsed .sb-item > span {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #sidebar.collapsed .sb-item > span > span { display: none; } /* libellé masqué */
+  #sidebar.collapsed .sb-item i { margin-right: 0; }
+  #sidebar.collapsed .sb-item:hover { transform: none; }
+
+  /* Badge de notifications → pastille discrète */
+  #sidebar.collapsed .sb-item .badge {
+    position: absolute;
+    top: 6px; right: 8px;
+    width: 8px; height: 8px;
+    padding: 0; margin: 0;
+    font-size: 0; line-height: 0;
+    border-radius: 50%;
+    color: transparent;
+    overflow: hidden;
+  }
+
+  /* Tooltip SaaS (élément créé en JS, positionné en fixed, jamais rogné) */
+  .sb-tooltip {
+    position: fixed;
+    z-index: 3000;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .4rem .7rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-50%) translateX(-4px);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  .sb-tooltip.show {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+/* ══ MAIN CONTENT ══ */
+.main-content {
+  flex: 1;
+  margin-left: var(--sb-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  transition: margin-left .35s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 100vh;
+  min-width: 0;
+}
+/* .main-content.sb-collapsed : marge gérée par le rail desktop (min-width: 992px) */
+
+/* ══ HEADER / TOP NAVBAR ══ */
+.top-navbar {
+  height: var(--hd-h);
+  background: var(--gradient-primary) !important;
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0; 
+  z-index: 1000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hd-btn {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.1);
+  color: #ffffff;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  position: relative;
+}
+.hd-btn:hover { 
+  background: rgba(0, 0, 0, 0.2); 
+  color: #ffffff; 
+  transform: scale(1.05); 
+}
+.hd-btn i { font-size: 1.15rem; }
+
+.content-viewport {
+  margin-top: 0;
+}
+
+/* User Profile Trigger Modern Design */
+.user-profile-trigger {
+  display: flex; align-items: center; gap: 12px;
+  padding: 4px 14px 4px 6px;
+  background: transparent;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.user-profile-trigger:hover { 
+  background: rgba(100, 116, 139, 0.08); 
+}
+
+/* Avatar Frame with gradient ring */
+.avatar-frame {
+  position: relative;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  padding: 2.5px; /* Gradient ring thickness */
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8); /* Default Client gradient */
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 10px rgba(14, 165, 233, 0.2);
+}
+body.role-prestataire .avatar-frame {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light)); /* Prestataire gradient */
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+}
+.user-profile-trigger:hover .avatar-frame {
+  transform: scale(1.08) rotate(5deg);
+}
+
+.avatar-frame .avatar-container {
+  width: 100% !important; height: 100% !important;
+  border: 2px solid #ffffff; /* Inner white gap */
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: none !important;
+  background-color: var(--bg-body, #f8fafc);
+}
+
+.avatar-img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+:root.dark-mode .avatar-frame .avatar-container,
+body.dark-mode .avatar-frame .avatar-container {
+  border-color: var(--hd-bg, #1e293b);
+}
+
+.user-name  { font-size: 0.95rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
+.user-role  { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Empêcher le débordement de texte */
+.card, .glass, td, th, p, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* ══ RESPONSIVE ══ */
+@media (max-width: 991px) {
+  #sidebar { transform: translateX(calc(-1 * var(--sb-w))); }
+  #sidebar.mobile-open { transform: translateX(0); }
+  .main-content { margin-left: 0; width: 100%; }
+  .top-navbar { border-radius: 0; padding: 0 1rem; left: 0; }
+  .user-name, .user-role { display: none; }
+  .user-profile-trigger { padding: 4px; }
+}
+
+/* ══ THÈME PRESTATAIRE (vert) ══ */
+.role-prestataire {
+  --primary-pro:       #10b981;
+  --primary-hover-pro: #059669;
+  --accent-light-pro:  #e6f7f0;
+  --accent-text-pro:   #059669;
+  --text-main-pro:     #1e293b;
+  --text-muted-pro:    #64748b;
+  --sb-bg-pro:         #ffffff;
+  --sb-txt-pro:        #475569;
+  --sb-border-pro:     #e2e8f0;
+  --bg-body-pro:       #f8fafc;
+  --bg-hover-pro:      #f1f5f9;
+  --bg-card-pro:       #ffffff;
+}
+
+.role-prestataire,
+.role-prestataire .main-content {
+  background-color: var(--bg-body-pro) !important;
+}
+
+/* Sidebar prestataire */
+.role-prestataire #sidebar {
+  background: var(--sb-bg-pro) !important;
+  color: var(--sb-txt-pro) !important;
+  border-right: 1px solid var(--sb-border-pro) !important;
+}
+.role-prestataire .sb-brand {
+  border-bottom: 1px solid var(--sb-border-pro);
+}
+.role-prestataire .sb-brand::after { display: none; }
+.role-prestataire .sb-brand-logo {
+  background: var(--primary-pro) !important;
+  color: white !important;
+}
+.role-prestataire .sb-brand-text {
+  color: var(--text-main-pro) !important;
+}
+.role-prestataire .sb-section {
+  color: var(--text-muted-pro) !important;
+}
+.role-prestataire .sb-item {
+  background: transparent !important;
+  color: var(--sb-txt-pro) !important;
+  border: 1px solid transparent !important;
+  font-weight: 600;
+}
+.role-prestataire .sb-item i { color: var(--text-muted-pro) !important; }
+.role-prestataire .sb-item:hover {
+  background: var(--bg-hover-pro) !important;
+  color: var(--text-main-pro) !important;
+}
+.role-prestataire .sb-item:hover i {
+  color: var(--text-main-pro) !important;
+  transform: scale(1.05);
+}
+.role-prestataire .sb-item.active {
+  background: var(--accent-light-pro) !important;
+  color: var(--accent-text-pro) !important;
+  font-weight: 700;
+}
+.role-prestataire .sb-item.active i { color: var(--accent-text-pro) !important; }
+
+/* Bouton déconnexion prestataire */
+.role-prestataire .sb-item-logout {
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: #ef4444 !important;
+  border: 1px solid rgba(239, 68, 68, 0.15) !important;
+}
+.role-prestataire .sb-item-logout i { color: #ef4444 !important; }
+.role-prestataire .sb-item-logout:hover {
+  background: #ef4444 !important;
+  color: white !important;
+}
+.role-prestataire .sb-item-logout:hover i { color: white !important; }
+
+/* Top navbar prestataire */
+.role-prestataire .top-navbar {
+  background: var(--primary) !important;
+  border-bottom: 1px solid var(--primary) !important;
+}
+.role-prestataire .top-navbar span.fs-4 { color: white !important; }
+.role-prestataire .top-navbar .sb-brand-logo { background: var(--bg-card) !important; color: var(--primary) !important; }
+
+/* Boutons hd prestataire */
+.role-prestataire .hd-btn {
+  background: var(--bg-hover-pro) !important;
+  color: var(--sb-txt-pro) !important;
+  border: 1px solid var(--sb-border-pro) !important;
+}
+.role-prestataire .hd-btn:hover {
+  background: var(--sb-border-pro) !important;
+  color: var(--text-main-pro) !important;
+}
+.role-prestataire .hd-btn i { color: var(--sb-txt-pro) !important; }
+
+/* User pill prestataire */
+.role-prestataire .user-pill {
+  background: var(--bg-card-pro) !important;
+  border: 1px solid var(--sb-border-pro) !important;
+}
+.role-prestataire .user-pill:hover { background: var(--bg-hover-pro) !important; }
+.role-prestataire .user-name { color: var(--text-main-pro) !important; }
+.role-prestataire .user-role { color: var(--primary-pro) !important; }
+
+/* Cards prestataire */
+.role-prestataire .card,
+.role-prestataire .glass {
+  background: var(--bg-card-pro) !important;
+  border: 1px solid var(--sb-border-pro) !important;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05) !important;
+  border-radius: 20px !important;
+}
+
+/* Boutons & accents prestataire */
+.role-prestataire .btn-primary {
+  background: var(--primary-pro) !important;
+  border-color: var(--primary-pro) !important;
+  color: white !important;
+}
+.role-prestataire .btn-primary:hover {
+  background: var(--primary-hover-pro) !important;
+  border-color: var(--primary-hover-pro) !important;
+}
+.role-prestataire .text-primary  { color: var(--primary-pro) !important; }
+.role-prestataire .bg-primary    { background-color: var(--primary-pro) !important; }
+.role-prestataire .bg-gradient-primary { background: var(--primary-pro) !important; }
+
+.role-prestataire .btn-outline-primary {
+  color: var(--primary-pro) !important;
+  border-color: var(--primary-pro) !important;
+}
+.role-prestataire .btn-outline-primary:hover {
+  background: var(--primary-pro) !important;
+  color: white !important;
+}
+.role-prestataire .text-gradient {
+  background: linear-gradient(135deg, var(--text-main-pro), var(--primary-pro)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* Éléments dashboard prestataire */
+.role-prestataire .kpi-card:hover { border-color: var(--primary-pro) !important; }
+.role-prestataire .kpi-gradient   { background: var(--primary-pro) !important; }
+.role-prestataire .mission-row:hover {
+  border-color: var(--primary-pro) !important;
+  background: rgba(16, 185, 129, 0.02) !important;
+}
+.role-prestataire .custom-tabs-pills .nav-link.active {
+  background: var(--primary-pro) !important;
+  color: white !important;
+}
+
+/* ══ MODE TOGGLE ══ */
+.sb-mobile-switcher { background: transparent; }
+
+/* Boutons switch de rôle — mobile */
+.mode-btn {
+  font-size: 0.75rem;
+  transition: all 0.3s;
+  color: rgba(255, 255, 255, 0.6);
+}
+.mode-btn.mode-btn-active-client {
+  background: var(--gradient-primary);
+  color: white;
+}
+.mode-btn.mode-btn-active-pro {
+  background: #10b981;
+  color: white;
+}
+
+/* Boutons switch de rôle — desktop */
+.mode-btn-desktop {
+  font-size: 0.85rem;
+  transition: all 0.3s;
+  color: var(--text-muted);
+}
+.mode-btn-desktop.mode-btn-active-client {
+  background: var(--gradient-primary);
+  color: white;
+}
+.mode-btn-desktop.mode-btn-active-pro {
+  background: #10b981;
+  color: white;
+}
+
+/* ══════════════════════════════════════════════════════
+   RESPONSIVE MOBILE — @media (max-width: 767px)
+   ⚠️  Strictement limité au mobile. Desktop INCHANGÉ.
+══════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+
+  /* --- Layout principal --- */
+  .content-viewport {
+    padding: 1rem !important;   /* réduit le padding latéral trop large */
+    overflow-x: hidden;
+  }
+
+  /* --- Cards trop padddées --- */
+  .card, .glass {
+    padding: 1rem !important;
+    border-radius: 16px !important;
+  }
+
+  /* --- Titres trop grands --- */
+  h1 { font-size: 1.4rem !important; }
+  h2 { font-size: 1.2rem !important; }
+  h3 { font-size: 1.05rem !important; }
+
+  /* --- Top navbar : resserrer les actions --- */
+  .hd-actions { gap: 0.5rem !important; }
+  .hd-btn { width: 36px !important; height: 36px !important; }
+
+  /* --- User pill : réduire encore plus --- */
+  .user-pill { padding: 4px !important; gap: 0 !important; }
+
+  /* --- Sidebar brand logo dans la navbar --- */
+  .top-navbar .sb-brand-logo {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 0.85rem !important;
+  }
+  .top-navbar .fs-4 { font-size: 1rem !important; }
+
+  /* --- Tables : toujours scrollables horizontalement --- */
+  .card .table, table.table {
+    min-width: 500px;   /* force le scroll horizontal si trop étroit */
+  }
+  /* Tableau de comparaison prestataires */
+  .compare-table {
+    overflow-x: auto !important;
+  }
+
+  /* --- Grilles de stats (évite que 4 col-md-6 soient côte à côte) --- */
+  .row > [class*="col-md-"],
+  .row > [class*="col-sm-"] {
+    /* Bootstrap gère cela, mais forcer col-12 sur petits écrans si besoin */
+  }
+
+  /* --- Sections avec flex row qui débordent --- */
+  .d-flex.flex-row.gap-3,
+  .d-flex.flex-row.gap-4 {
+    flex-wrap: wrap !important;
+  }
+
+  /* --- Formulaires : inputs pleine largeur --- */
+  .input-group, .form-control, .form-select, .btn {
+    font-size: 0.9rem;
+  }
+
+  /* --- Éviter les débordements globaux --- */
+  body, .main-content, .content-viewport {
+    overflow-x: hidden;
+  }
+
+  /* --- Badges et pills : pas de débordement --- */
+  .badge { white-space: normal !important; word-break: break-word; }
+
+  /* --- Notification Badge Override --- */
+  .hd-actions .badge.bg-danger,
+  .sb-item .badge.bg-danger {
+    background-color: var(--primary) !important;
+    color: white !important;
+  }
+}
+
+/* ═══════ MODE SOMBRE : AUCUNE TEINTE VERTE (chrome global) ═══════ */
+body.dark-mode .help-icon {
+  background: linear-gradient(135deg, #334155, #475569) !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+body.dark-mode .help-floating-btn:hover .help-icon {
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+}
+body.dark-mode .linker-bottom-nav-item.active {
+  color: #f1f5f9;
+}
+
+/* Sidebar : logo et item actif neutres (plus de vert) */
+body.dark-mode .sb-brand-logo {
+  background: linear-gradient(135deg, #334155, #475569) !important;
+  color: #fff !important;
+}
+body.dark-mode .sb-item.active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+body.dark-mode .sb-item.active i {
+  color: #f1f5f9 !important;
+}
+
+/* Badge de rôle PRESTATAIRE (vert inline) → neutre en sombre */
+body.dark-mode .sb-brand-text .badge[style*="rgba(16, 185, 129, 0.1)"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Badges de notification : rouge (pas de vert) */
+body.dark-mode .hd-actions .badge.bg-danger,
+body.dark-mode .sb-item .badge.bg-danger {
+  background-color: #dc2626 !important;
+}
+
+/* Avatars à initiales : dégradés bleu/indigo en sombre (pas de vert) */
+body.dark-mode .avatar-fallback,
+body.dark-mode .fb-4,
+body.dark-mode .fb-9 {
+  background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
+}
+
+/* ══ MODE SOMBRE — ESPACE PRESTATAIRE : AUCUN VERT ══ */
+/* Palette du rôle prestataire → neutre */
+body.dark-mode .role-prestataire {
+  --primary: #cbd5e1 !important;
+  --primary-pro: #e2e8f0 !important;
+  --primary-hover-pro: #cbd5e1 !important;
+  --accent-light-pro: rgba(255, 255, 255, 0.08) !important;
+  --accent-text-pro: #f1f5f9 !important;
+  --text-main-pro: #f1f5f9 !important;
+  --text-muted-pro: #94a3b8 !important;
+  --sb-bg-pro: #1e293b !important;
+  --sb-txt-pro: #cbd5e1 !important;
+  --sb-border-pro: #2a2f3a !important;
+  --bg-body-pro: #0f172a !important;
+  --bg-hover-pro: #2a2f3a !important;
+  --bg-card-pro: #1e293b !important;
+  /* Variables colorées référencées par base.html / Bootstrap / templates */
+  --primary-light: #e2e8f0 !important;
+  --emerald: #e2e8f0 !important;
+  --bs-primary: #e2e8f0 !important;
+  --gradient-primary: #334155 !important;
+  --gradient-success: #334155 !important;
+  --gradient-hero: linear-gradient(135deg, #0f172a, #1e293b) !important;
+  --gradient-accent: linear-gradient(135deg, #3b82f6, #6366f1) !important;
+  /* Design system Linker (conversations, badges…) */
+  --linker-primary: #e2e8f0 !important;
+  --linker-primary-hover: #cbd5e1 !important;
+  --linker-primary-light: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Top navbar prestataire : fini le vert */
+body.dark-mode .role-prestataire .top-navbar {
+  background: #1e293b !important;
+  border-bottom-color: #2a2f3a !important;
+}
+
+/* Boutons principaux : blanc + texte navy */
+body.dark-mode .role-prestataire .btn-primary,
+body.dark-mode .role-prestataire .btn-success,
+body.dark-mode .role-prestataire .btn-outline-success {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0f172a !important;
+}
+body.dark-mode .role-prestataire .btn-primary:hover,
+body.dark-mode .role-prestataire .btn-success:hover,
+body.dark-mode .role-prestataire .btn-outline-success:hover {
+  background: #e2e8f0 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Boutons outline primaire : contour neutre */
+body.dark-mode .role-prestataire .btn-outline-primary {
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: #f1f5f9 !important;
+}
+body.dark-mode .role-prestataire .btn-outline-primary:hover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Surfaces de fond vertes → ardoise */
+body.dark-mode .role-prestataire .kpi-gradient,
+body.dark-mode .role-prestataire .bg-success,
+body.dark-mode .role-prestataire .bg-primary,
+body.dark-mode .role-prestataire .bg-gradient-primary {
+  background: #334155 !important;
+}
+
+/* Textes success → blancs */
+body.dark-mode .role-prestataire .text-success {
+  color: #e2e8f0 !important;
+}
+
+/* Onglet actif → blanc + navy */
+body.dark-mode .role-prestataire .custom-tabs-pills .nav-link.active {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Switch de rôle PRO actif → neutre */
+body.dark-mode .role-prestataire .mode-btn-active-pro,
+body.dark-mode .role-prestataire .mode-btn-desktop.mode-btn-active-pro {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Alertes succès → neutres */
+body.dark-mode .role-prestataire .alert-success {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f1f5f9 !important;
+}
+
+/* Icônes KPI et badges soft : fonds teintés verts → neutres */
+body.dark-mode .role-prestataire .kpi-icon {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+body.dark-mode .role-prestataire .bg-soft-primary,
+body.dark-mode .role-prestataire .bg-soft-indigo {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f1f5f9 !important;
+}
+
+/* Dégradés/tints verts codés en dur dans les templates prestataire */
+body.dark-mode .role-prestataire [style*="rgba(16, 185, 129"],
+body.dark-mode .role-prestataire [style*="rgba(16,185,129"] {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+body.dark-mode .role-prestataire [style*="linear-gradient(135deg,#10b981"],
+body.dark-mode .role-prestataire [style*="linear-gradient(135deg, #10b981"] {
+  background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
+}
+body.dark-mode .role-prestataire [style*="rgba(5, 150, 105"],
+body.dark-mode .role-prestataire [style*="rgba(5,150,105"] {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+/* Points/cercles verts codés en dur (inline) → bleu */
+body.dark-mode .role-prestataire [style*="background-color: #10b981"] {
+  background-color: #38bdf8 !important;
+}
+/* Textes verts codés en dur (inline) → blancs */
+body.dark-mode .role-prestataire [style*="color: #059669"],
+body.dark-mode .role-prestataire [style*="color:#059669"],
+body.dark-mode .role-prestataire [style*="color: #10b981"],
+body.dark-mode .role-prestataire [style*="color:#10b981"] {
+  color: #e2e8f0 !important;
+}
+
+/* Filtres sidebar prestataire (actif/hover) : neutres, sans halo vert */
+body.dark-mode .role-prestataire .sidebar-filter .nav-link.active,
+body.dark-mode .role-prestataire .sidebar-filter .nav-link:not(.active):hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+/* En-têtes de tableau prestataire : dégradé vert → neutre */
+body.dark-mode .role-prestataire .proposals-table thead {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Formulaire de service : bouton submit et accents verts → neutres */
+body.dark-mode .role-prestataire .btn-submit-offer {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+body.dark-mode .role-prestataire .btn-submit-offer:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: none !important;
+}
+body.dark-mode .role-prestataire .form-card::before {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.05)) !important;
+}
+body.dark-mode .role-prestataire .custom-form-control:focus {
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08) !important;
+}

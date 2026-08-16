@@ -1,0 +1,254 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Détail Mission | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.detail-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 2.5rem;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.detail-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.12);
+}
+.page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.request-title {
+    font-size: clamp(1.9rem, 2.2vw, 2.4rem);
+    line-height: 1.05;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+.info-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--txt-m);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+.info-value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--txt);
+    margin-bottom: 1.75rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.description-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    color: var(--txt);
+    line-height: 1.8;
+    padding: 1.75rem;
+    margin-bottom: 2rem;
+    min-height: 160px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.status-badge {
+    padding: 0.75rem 1.4rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+.b-ouverte { background: rgba(99,102,241,0.13); color: var(--p); }
+.b-encours { background: rgba(245,158,11,0.12); color: #d97706; }
+.b-terminee { background: rgba(16,185,129,0.12); color: #059669; }
+.action-bar {
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2.5rem;
+    margin: 2rem -2.5rem -2.5rem -2.5rem;
+    border-radius: 0 0 28px 28px;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.animate-delay-1 { animation-delay: .1s !important; }
+.actor-avatar {
+    min-width: 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 900;
+    box-shadow: 0 18px 36px rgba(59, 130, 246, 0.18);
+}
+.actor-info {
+    min-width: 0;
+}
+.actor-name {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--txt);
+    margin-bottom: 0.15rem;
+    overflow-wrap: anywhere;
+}
+.actor-link {
+    color: var(--p);
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.actor-link i {
+    font-size: 0.75rem;
+}
+.stat-item {
+    padding: 1rem 1.1rem;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.stat-item:last-child { margin-bottom: 0; }
+.stat-item .text-muted { font-weight: 700; color: var(--txt-m); }
+.action-bar .btn-danger {
+    min-width: 220px;
+}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-heading">
+    <div class="d-flex align-items-center gap-3">
+        
+        <h1 class="admin-title mb-0">Audit Mission #{{ service_request.id }}</h1>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="detail-card animate-up">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                    <span class="info-label">Titre de la mission</span>
+                    <h2 class="fw-900 mb-0 request-title">{{ service_request.title }}</h2>
+                </div>
+                <div class="status-badge {% if service_request.status == 'ouverte' %}b-ouverte{% elif service_request.status == 'en_cours' %}b-encours{% else %}b-terminee{% endif %}">
+                    <i class="fas {% if service_request.status == 'ouverte' %}fa-unlock{% elif service_request.status == 'en_cours' %}fa-sync-alt{% else %}fa-check-circle{% endif %}"></i>
+                    {{ service_request.get_status_display|upper }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <span class="info-label">Catégorie</span>
+                    <div class="info-value"><i class="fas fa-tag me-2 opacity-50"></i>{{ service_request.category.name|default:"Général" }}</div>
+                </div>
+                <div class="col-md-6">
+                    <span class="info-label">Budget</span>
+                    <div class="info-value"><i class="fas fa-money-bill-wave me-2 opacity-50 text-success"></i>{{ service_request.budget_fcfa|intcomma }} CFA</div>
+                </div>
+            </div>
+
+            <span class="info-label">Description détaillée</span>
+            <div class="description-box">
+                {{ service_request.description|linebreaks }}
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <span class="info-label">Lieu</span>
+                    <div class="info-value"><i class="fas fa-map-marker-alt me-2 opacity-50 text-danger"></i>{% if service_request.quartier_mission %}Bamako - {{ service_request.quartier_mission.nom }}{% elif service_request.region_obj %}Mali - {{ service_request.region_obj.nom }}{% elif service_request.quartier %}Bamako - {{ service_request.quartier }}{% elif service_request.region %}Mali - {{ service_request.region }}{% else %}{{ service_request.city|default:service_request.client.city|default:"Non spécifié" }}{% endif %}</div>
+                </div>
+                <div class="col-md-6">
+                    <span class="info-label">Date limite</span>
+                    <div class="info-value"><i class="fas fa-calendar-times me-2 opacity-50 text-warning"></i>{{ service_request.deadline|date:"d F Y"|default:"Aucune" }}</div>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <a href="{% url 'admin_request_delete' service_request.id %}" class="btn btn-danger fw-700 px-4">
+                    <i class="fas fa-trash me-2"></i> Supprimer la mission
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="detail-card animate-up animate-delay-1">
+            <h5 class="fw-800 mb-4"><i class="fas fa-user-circle me-2 text-primary"></i>Acteurs</h5>
+            
+            <span class="info-label">Client (Propriétaire)</span>
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="actor-avatar">
+                    {{ service_request.client.display_name|slice:":1"|upper }}
+                </div>
+                <div class="actor-info">
+                    <div class="actor-name">{{ service_request.client.display_name }}</div>
+                    <a href="{% url 'admin_user_detail' service_request.client.id %}" class="actor-link">Consulter le profil <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+
+            <hr class="my-4 opacity-10">
+
+            {% if service_request.status == 'ouverte' %}
+            <h5 class="fw-800 mb-3"><i class="fas fa-user-plus me-2 text-primary"></i>Assigner un prestataire</h5>
+            <form method="POST" action="{% url 'admin_assign_provider' service_request.id %}">
+                {% csrf_token %}
+                <select name="provider_id" class="form-select mb-2" required>
+                    <option value="" selected disabled>— Choisir un prestataire —</option>
+                    {% for provider in available_providers %}
+                    <option value="{{ provider.id }}">{{ provider.display_name }} ({{ provider.username }})</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-700">
+                    <i class="fas fa-check me-1"></i> Assigner
+                </button>
+            </form>
+            <hr class="my-4 opacity-10">
+            {% endif %}
+
+            <h5 class="fw-800 mb-4"><i class="fas fa-chart-pie me-2 text-primary"></i>Statistiques</h5>
+            
+            <div class="d-flex justify-content-between mb-3">
+                <span class="small fw-700 text-muted">Propositions reçues</span>
+                <span class="badge bg-primary rounded-pill">{{ service_request.proposals.count }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+                <span class="small fw-700 text-muted">Livraisons effectuées</span>
+                <span class="badge bg-success rounded-pill">{{ service_request.deliveries.count }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span class="small fw-700 text-muted">Factures émises</span>
+                <span class="badge bg-warning text-dark rounded-pill">{{ service_request.invoices.count }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

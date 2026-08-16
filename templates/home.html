@@ -1,0 +1,1025 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% load fcfa_filters %}
+
+
+{% block title %}Linker | La Plateforme des Talents IT au Mali{% endblock %}
+{% block meta_description %}Linker connecte entreprises et freelances IT dans les 19 régions du Mali. Trouvez un développeur, designer ou expert cyber en quelques minutes. Simple, rapide, sécurisé.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<style>
+/* ══ HOME PAGE — DESIGN SYSTEM PHASE 5 ══ */
+
+/* Hero */
+.linker-hero {
+  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 40%, #f8fafc 100%);
+  padding: 4.5rem 0 3.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.linker-hero::before {
+  content: '';
+  position: absolute;
+  top: -120px; right: -120px;
+  width: 450px; height: 450px;
+  background: radial-gradient(circle, rgba(16,185,129,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.linker-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; left: -80px;
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, rgba(52,211,153,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Hero badge */
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.25);
+  border-radius: 50px;
+  padding: 0.4rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #047857;
+  margin-bottom: 1.5rem;
+}
+.hero-badge .pulse {
+  width: 8px; height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  animation: pulse-ring 1.5s infinite;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* Hero title */
+.hero-h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+  margin-bottom: 1.25rem;
+}
+.hero-h1 .text-em {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-subtitle {
+  font-size: 1.05rem;
+  color: #475569;
+  line-height: 1.7;
+  margin-bottom: 1.75rem;
+  max-width: 540px;
+}
+
+/* Hero functional search bar — the page's signature element */
+.hero-search-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 0.6rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  max-width: 560px;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.hero-search-card .hs-icon {
+  color: #94a3b8;
+  padding-left: 0.6rem;
+  flex-shrink: 0;
+}
+.hero-search-card input[type="text"] {
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: transparent;
+  padding: 0.6rem 0.2rem;
+}
+.hero-search-card select {
+  border: none;
+  border-left: 1px solid #e2e8f0;
+  outline: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+  background: transparent;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  max-width: 150px;
+  flex-shrink: 0;
+}
+.hero-search-card button {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.7rem 1.3rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.hero-search-card button:hover { opacity: 0.92; transform: translateY(-1px); }
+.hero-search-hint {
+  font-size: 0.82rem;
+  color: #334155;
+  margin-top: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.hero-search-hint b { color: #047857; font-weight: 900; }
+
+/* Hero mockup card */
+.hero-mockup {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.08), 0 4px 20px rgba(16,185,129,0.08);
+  animation: float 4s ease-in-out infinite;
+  position: relative;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.mockup-provider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  margin-bottom: 10px;
+  transition: background 0.2s;
+}
+.mockup-provider-row:hover { background: #f0fdf4; }
+.mockup-avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+.mockup-name { font-weight: 700; font-size: 0.88rem; color: #0f172a; }
+.mockup-role { font-size: 0.72rem; color: #64748b; }
+.mockup-badge {
+  margin-left: auto;
+  background: rgba(16,185,129,0.1);
+  color: #047857;
+  border-radius: 50px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mockup-rating {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: #f59e0b;
+  font-weight: 700;
+}
+.mockup-notification {
+  position: absolute;
+  top: -12px; right: -12px;
+  background: #10b981;
+  color: #fff;
+  border-radius: 12px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.35);
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) 1s both;
+}
+@keyframes popIn { from { opacity:0; transform:scale(0.5); } to { opacity:1; transform:scale(1); } }
+
+/* ── TRUST BAR ── */
+.trust-bar {
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1.25rem 0;
+}
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #334155;
+}
+.trust-item i { color: #10b981; font-size: 1rem; }
+
+/* ── STATS SECTION ── */
+.stats-section { padding: 3.5rem 0 4rem; }
+.stat-pill {
+  text-align: center;
+  padding: 2rem 1rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  border: 1px solid rgba(16,185,129,0.15);
+}
+.stat-pill-num {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: #047857;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  display: block;
+}
+.stat-pill-lbl {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 6px;
+  display: block;
+}
+
+/* ── CATEGORIES ── */
+.categories-section { padding: 1rem 0 4.5rem; background: #f8fafc; }
+.category-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.4rem 1.1rem;
+  text-align: left;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  height: 100%;
+  cursor: default;
+  transition: border-color 0.18s;
+}
+.category-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #e2e8f0;
+}
+.category-icon {
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.category-name { font-weight: 800; font-size: 0.92rem; color: #0f172a; }
+.category-count { font-size: 0.76rem; color: #94a3b8; font-weight: 600; }
+
+/* ── HOW IT WORKS ── */
+.how-section {
+  background: #fff;
+  padding: 5rem 0;
+}
+.step-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  height: 100%;
+  position: relative;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.step-card:hover {
+  box-shadow: 0 12px 32px rgba(16,185,129,0.1);
+  transform: translateY(-4px);
+}
+.step-number {
+  position: absolute;
+  top: -16px; left: 50%;
+  transform: translateX(-50%);
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border-radius: 50%;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.35);
+}
+.step-icon {
+  width: 64px; height: 64px;
+  background: rgba(16,185,129,0.08);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0.5rem auto 1.25rem;
+  font-size: 1.6rem;
+  color: #10b981;
+}
+.step-title { font-size: 1rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem; }
+.step-desc { font-size: 0.85rem; color: #64748b; line-height: 1.6; }
+
+/* Arrow connector */
+.step-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d1d5db;
+  font-size: 1.25rem;
+}
+
+/* ── PRESTATAIRE SPLIT SECTION ── */
+.provider-split-section {
+  padding: 5rem 0;
+  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 40%, #f8fafc 100%);
+  position: relative;
+  overflow: hidden;
+}
+.provider-split-section::before {
+  content: '';
+  position: absolute;
+  top: -100px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 300px;
+  background: radial-gradient(ellipse, rgba(16,185,129,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.provider-split-eyebrow { color: #047857; }
+.provider-split-section h2 { color: #0f172a; font-size: clamp(1.75rem, 3.5vw, 2.3rem); font-weight: 900; letter-spacing: -0.03em; }
+.provider-split-section p.lead-text { color: #334155; font-size: 1rem; line-height: 1.7; max-width: 480px; }
+.provider-perk {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.provider-perk i { color: #10b981; margin-top: 3px; }
+.provider-perk span { color: #1f2937; font-size: 0.92rem; font-weight: 600; }
+.provider-earnings-card {
+  background: rgba(255,255,255,0.82);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+.provider-earnings-card .pe-label {
+  color: #047857;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.provider-earnings-card .pe-value {
+  color: #065f46;
+  font-size: 2.1rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin: 0.2rem 0 1.1rem;
+}
+.provider-earnings-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.7rem 0;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  color: #065f46;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.provider-earnings-row span:last-child { color: #065f46; }
+
+.btn-provider-cta {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.85rem 2rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s, opacity 0.2s;
+  box-shadow: 0 8px 18px rgba(16, 185, 129, 0.22);
+}
+.btn-provider-cta:hover { opacity: 0.92; transform: translateY(-1px); color: #fff; }
+
+/* ── FEATURES ── */
+.features-section { padding: 5rem 0; }
+.feature-card {
+  display: flex;
+  gap: 1.1rem;
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  margin-bottom: 1rem;
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.feature-card:hover {
+  box-shadow: 0 8px 24px rgba(16,185,129,0.08);
+  border-color: rgba(16,185,129,0.2);
+}
+.feature-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+.feature-title { font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 0.3rem; }
+.feature-desc { font-size: 0.82rem; color: #64748b; line-height: 1.5; }
+
+/* ── TESTIMONIALS ── */
+.testimonials-section { padding: 5rem 0; background: #f8fafc; }
+.testimonial-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.75rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.testimonial-stars { color: #f59e0b; font-size: 0.8rem; margin-bottom: 0.9rem; }
+.testimonial-quote { color: #334155; font-size: 0.92rem; line-height: 1.7; flex: 1; margin-bottom: 1.25rem; }
+.testimonial-author { display: flex; align-items: center; gap: 12px; }
+.testimonial-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+.testimonial-name { font-weight: 800; font-size: 0.85rem; color: #0f172a; }
+.testimonial-role { font-size: 0.74rem; color: #94a3b8; font-weight: 600; }
+
+/* ── REGIONS ── */
+.regions-section { padding: 5rem 0; background: #fff; }
+.region-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 50px;
+  padding: 0.5rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  cursor: default;
+}
+.region-chip i { color: #10b981; font-size: 0.75rem; }
+.region-chip:hover {
+  background: rgba(16,185,129,0.08);
+  border-color: rgba(16,185,129,0.25);
+  color: #047857;
+}
+
+/* ── CTA FINAL ── */
+.cta-section {
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 60%, var(--primary-light) 100%);
+  padding: 5rem 0;
+  position: relative;
+  overflow: hidden;
+}
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: -100px; right: -100px;
+  width: 400px; height: 400px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 50%;
+}
+.cta-section::after {
+  content: '';
+  position: absolute;
+  bottom: -120px; left: -60px;
+  width: 350px; height: 350px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 50%;
+}
+.cta-section h2 { color: #fff; font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 900; }
+.cta-section p { color: rgba(255,255,255,0.85); }
+.btn-cta-white {
+  background: #fff;
+  color: #047857;
+  border: none;
+  border-radius: 12px;
+  padding: 0.85rem 2rem;
+  font-weight: 800;
+  font-size: 1rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s, opacity 0.2s;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
+.btn-cta-white:hover { opacity: 0.92; transform: scale(0.99); color: #047857; }
+.btn-cta-outline {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255,255,255,0.5);
+  border-radius: 12px;
+  padding: 0.85rem 2rem;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.btn-cta-outline:hover { border-color: #fff; background: rgba(255,255,255,0.1); color: #fff; }
+
+/* ── SECTION HEADINGS ── */
+.section-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #10b981;
+  margin-bottom: 0.75rem;
+}
+.section-h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+.section-sub {
+  font-size: 1rem;
+  color: #64748b;
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ── DARK MODE ── */
+body.dark-mode .linker-hero,
+body.dark-mode .provider-split-section { background: linear-gradient(160deg, #0a1120 0%, #0f172a 50%, #0a1120 100%); }
+body.dark-mode .hero-h1 { color: #f1f5f9; }
+body.dark-mode .hero-badge { color: #cbd5e1; background: rgba(148,163,184,0.1); border-color: rgba(148,163,184,0.25); }
+body.dark-mode .hero-subtitle { color: #cbd5e1; }
+body.dark-mode .hero-search-hint { color: #cbd5e1; }
+body.dark-mode .hero-search-hint b { color: #34d399; }
+body.dark-mode .hero-mockup, body.dark-mode .step-card, body.dark-mode .feature-card,
+body.dark-mode .hero-search-card, body.dark-mode .category-card, body.dark-mode .testimonial-card { background: #1e293b; border-color: rgba(255,255,255,0.06); }
+body.dark-mode .hero-search-card input, body.dark-mode .hero-search-card select { color: #f1f5f9; }
+body.dark-mode .hero-search-card select { border-left-color: rgba(255,255,255,0.1); }
+body.dark-mode .trust-bar, body.dark-mode .how-section, body.dark-mode .regions-section,
+body.dark-mode .categories-section, body.dark-mode .testimonials-section { background: #0f172a; border-color: rgba(255,255,255,0.06); }
+body.dark-mode .mockup-provider-row { background: rgba(255,255,255,0.03); }
+body.dark-mode .mockup-provider-row:hover { background: rgba(148,163,184,0.1); }
+body.dark-mode .mockup-name { color: #f1f5f9; }
+body.dark-mode .mockup-role { color: #94a3b8; }
+body.dark-mode .mockup-badge { color: #34d399; }
+body.dark-mode .region-chip { background: #1e293b; border-color: rgba(255,255,255,0.06); color: #cbd5e1; }
+body.dark-mode .stat-pill { background: rgba(148,163,184,0.06); border-color: rgba(148,163,184,0.12); }
+body.dark-mode .stat-pill-num { color: #34d399; }
+body.dark-mode .stat-pill-lbl { color: #94a3b8; }
+body.dark-mode .trust-item { color: #cbd5e1; }
+body.dark-mode .section-h2 { color: #f1f5f9; }
+body.dark-mode .step-title, body.dark-mode .feature-title, body.dark-mode .category-name,
+body.dark-mode .testimonial-name, body.dark-mode .testimonial-quote { color: #f1f5f9; }
+body.dark-mode .provider-split-eyebrow { color: #34d399; }
+body.dark-mode .provider-split-section h2 { color: #f1f5f9; }
+body.dark-mode .provider-split-section p.lead-text { color: #cbd5e1; }
+body.dark-mode .provider-perk span { color: #e2e8f0; }
+body.dark-mode .provider-earnings-card {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+}
+body.dark-mode .provider-earnings-card .pe-label { color: #34d399; }
+body.dark-mode .provider-earnings-card .pe-value { color: #6ee7b7; }
+body.dark-mode .provider-earnings-row { color: #cbd5e1; border-top-color: rgba(255,255,255,0.08); }
+body.dark-mode .provider-earnings-row span:last-child { color: #f1f5f9 !important; }
+/* Halo décoratifs : neutres (plus de teinte verte) */
+body.dark-mode .linker-hero::before,
+body.dark-mode .provider-split-section::before { background: radial-gradient(circle, rgba(148,163,184,0.05) 0%, transparent 70%); }
+body.dark-mode .linker-hero::after,
+body.dark-mode .provider-split-section::after { background: radial-gradient(circle, rgba(148,163,184,0.04) 0%, transparent 70%); }
+</style>
+{% endblock %}
+
+{% block content_wrapper %}
+
+<!-- ══════════════════════ HERO ══════════════════════ -->
+<section class="linker-hero">
+  <div class="container position-relative" style="z-index:1;">
+    <div class="row align-items-center g-5">
+
+      <!-- Left: Text + functional search -->
+      <div class="col-lg-6">
+        <div class="hero-badge">
+          <span class="pulse"></span>
+          La référence des talents IT au Mali
+        </div>
+        <h1 class="hero-h1">
+          Connectez-vous aux<br>
+          <span class="text-em">Meilleurs Experts</span><br>
+          Informatiques du Mali.
+        </h1>
+        <p class="hero-subtitle">
+          Linker met en relation entreprises et freelances IT qualifiés à travers les 19 régions du Mali. Simple, rapide et 100% sécurisé.
+        </p>
+
+        <div class="hero-search-hint">
+          <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i>
+          <span><b>{{ total_providers|default:"1 200" }}+</b> experts déjà inscrits sur la plateforme</span>
+        </div>
+      </div>
+
+      <!-- Right: Mockup Card -->
+      <div class="col-lg-6 d-none d-lg-block">
+        <div class="hero-mockup mx-auto" style="max-width:380px;">
+          <div class="mockup-notification">
+            <i class="fa-solid fa-bolt me-1"></i> 3 propositions reçues !
+          </div>
+
+          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;margin-bottom:10px;">Experts disponibles maintenant</div>
+
+          <div class="mockup-provider-row">
+            <div class="mockup-avatar" style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));">AM</div>
+            <div>
+              <div class="mockup-name">Amadou Maïga</div>
+              <div class="mockup-role">Expert Cybersécurité · Bamako</div>
+              <div class="mockup-rating"><i class="fa-solid fa-star"></i> 4.9 (38 avis)</div>
+            </div>
+            <div class="mockup-badge"><i class="fa-solid fa-bolt"></i> Dispo</div>
+          </div>
+
+          <div class="mockup-provider-row">
+            <div class="mockup-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">FC</div>
+            <div>
+              <div class="mockup-name">Fatoumata Coulibaly</div>
+              <div class="mockup-role">Dev Full-Stack · Sikasso</div>
+              <div class="mockup-rating"><i class="fa-solid fa-star"></i> 4.8 (24 avis)</div>
+            </div>
+            <div class="mockup-badge"><i class="fa-solid fa-bolt"></i> Dispo</div>
+          </div>
+
+          <div class="mockup-provider-row">
+            <div class="mockup-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706);">SK</div>
+            <div>
+              <div class="mockup-name">Sékou Konaté</div>
+              <div class="mockup-role">Architecte Cloud · Mopti</div>
+              <div class="mockup-rating"><i class="fa-solid fa-star"></i> 4.7 (17 avis)</div>
+            </div>
+            <div class="mockup-badge" style="background:rgba(245,158,11,0.1);color:#d97706;">3j</div>
+          </div>
+
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9;display:flex;align-items:center;gap:8px;">
+            <div style="font-size:0.72rem;color:#64748b;font-weight:600;">{{ total_providers|default:"1 200" }}+ experts inscrits</div>
+            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
+            <a href="{% if user.is_authenticated %}{% url 'client_provider_search' %}{% else %}{% url 'signup' %}{% endif %}"
+               style="font-size:0.78rem;font-weight:700;color:#10b981;text-decoration:none;">
+              Voir tous <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ STATS ══════════════════════ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-6 col-lg-3">
+        <div class="stat-pill">
+          <span class="stat-pill-num">{{ total_providers|default:"1 200" }}+</span>
+          <span class="stat-pill-lbl">Experts Maliens</span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-pill">
+          <span class="stat-pill-num">19</span>
+          <span class="stat-pill-lbl">Régions Couvertes</span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-pill">
+          <span class="stat-pill-num">98%</span>
+          <span class="stat-pill-lbl">Taux de satisfaction</span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-pill">
+          <span class="stat-pill-num">24h</span>
+          <span class="stat-pill-lbl">Délai moyen de réponse</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ TRUST BAR ══════════════════════ -->
+<div class="trust-bar">
+  <div class="container">
+    <div class="row g-3 justify-content-center text-center">
+      <div class="col-6 col-md-3">
+        <div class="trust-item justify-content-center">
+          <i class="fa-solid fa-user-check"></i> Profils vérifiés
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="trust-item justify-content-center">
+          <i class="fa-solid fa-lock"></i> Paiement sécurisé
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="trust-item justify-content-center">
+          <i class="fa-solid fa-headset"></i> Support 24/7
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="trust-item justify-content-center">
+          <i class="fa-solid fa-star"></i> Avis certifiés
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ CATÉGORIES ══════════════════════ -->
+<section class="categories-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="section-h2 mb-2">Quel expert informatique recherchez-vous ?</h2>
+      <p class="section-sub mx-auto">Les domaines informatiques les plus demandés par les entreprises maliennes en ce moment.</p>
+    </div>
+    <div class="row g-3">
+      {% for cat in "Développement Web,fa-solid fa-code,#10b981,16,185,129|Cybersécurité,fa-solid fa-shield-halved,#ef4444,239,68,68|Cloud & DevOps,fa-solid fa-cloud,#0ea5e9,14,165,233|Applications Mobiles,fa-solid fa-mobile-screen,#8b5cf6,139,92,246|Design UI/UX,fa-solid fa-pen-ruler,#f59e0b,245,158,11|Data & IA,fa-solid fa-brain,#06b6d4,6,182,212|QA & Tests,fa-solid fa-vial,#14b8a6,20,184,166|Support IT,fa-solid fa-headset,#8b5cf6,139,92,246"|split:"|" %}
+        {% with parts=cat|split:"," %}
+        <div class="col-6 col-md-3">
+          <div class="category-card" aria-disabled="true">
+            <div class="category-icon" style="background:rgba({{ parts.3 }},{{ parts.4 }},{{ parts.5 }},0.1);color:{{ parts.2 }};">
+              <i class="{{ parts.1 }}"></i>
+            </div>
+            <div>
+              <div class="category-name">{{ parts.0 }}</div>
+              <div class="category-count">Experts disponibles</div>
+            </div>
+          </div>
+        </div>
+        {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ HOW IT WORKS ══════════════════════ -->
+<section class="how-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-eyebrow">Simple & Rapide</div>
+      <h2 class="section-h2 mb-2">Comment ça fonctionne ?</h2>
+      <p class="section-sub mx-auto">En quelques minutes, trouvez l'expert qu'il vous faut et lancez votre projet.</p>
+    </div>
+
+    <div class="row g-4 align-items-center justify-content-center">
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="step-card pt-4">
+          <div class="step-number">1</div>
+          <div class="step-icon"><i class="fa-solid fa-file-pen"></i></div>
+          <div class="step-title">Publiez votre mission</div>
+          <p class="step-desc">Décrivez votre besoin, votre budget et vos délais. C'est gratuit et prend moins de 2 minutes.</p>
+        </div>
+      </div>
+      <div class="col-auto d-none d-lg-flex align-items-center step-connector" style="padding-top:4rem;">
+        <i class="fa-solid fa-arrow-right fa-lg"></i>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="step-card pt-4">
+          <div class="step-number">2</div>
+          <div class="step-icon"><i class="fa-solid fa-users"></i></div>
+          <div class="step-title">Recevez des propositions</div>
+          <p class="step-desc">Des experts qualifiés et vérifiés postulent à votre mission et vous font des offres adaptées.</p>
+        </div>
+      </div>
+      <div class="col-auto d-none d-lg-flex align-items-center step-connector" style="padding-top:4rem;">
+        <i class="fa-solid fa-arrow-right fa-lg"></i>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="step-card pt-4">
+          <div class="step-number">3</div>
+          <div class="step-icon"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="step-title">Collaborez sereinement</div>
+          <p class="step-desc">Choisissez votre expert, travaillez via notre messagerie sécurisée et payez en toute confiance.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-5">
+      <a href="{% if user.is_authenticated %}{% url 'client_request_create' %}{% else %}{% url 'signup' %}{% endif %}"
+         class="btn btn-primary rounded-pill px-5 py-3 fw-700 shadow-sm">
+        <i class="fa-solid fa-plus me-2"></i>
+        Publier ma première mission
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ VOUS ÊTES PRESTATAIRE ══════════════════════ -->
+<section class="provider-split-section">
+  <div class="container position-relative" style="z-index:1;">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-6">
+        <div class="section-eyebrow provider-split-eyebrow">Vous êtes prestataire ?</div>
+        <h2 class="mb-3">Développez votre activité IT sur tout le territoire malien.</h2>
+        <p class="lead-text mb-4">
+          Rejoignez plus de {{ total_providers|default:"1 200" }} experts qui trouvent des missions qualifiées, se font payer en toute sécurité et bâtissent leur réputation sur Linker.
+        </p>
+        <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Accès à des missions vérifiées, publiées par de vraies entreprises</span></div>
+        <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Paiement sécurisé en FCFA, fonds bloqués jusqu'à validation</span></div>
+        <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Un profil vérifié qui inspire confiance dès le premier contact</span></div>
+        <a href="{% url 'signup' %}?role=PRESTATAIRE" class="btn-provider-cta mt-3">
+          <i class="fa-solid fa-briefcase"></i> Devenir prestataire
+        </a>
+      </div>
+      <div class="col-lg-6">
+        <div class="provider-earnings-card">
+          <div class="pe-label">Exemple de mission complétée</div>
+          <div class="pe-value">450 000 FCFA</div>
+          <div class="provider-earnings-row"><span>Développement application mobile</span><span>Bamako</span></div>
+          <div class="provider-earnings-row"><span>Durée de la mission</span><span>3 semaines</span></div>
+          <div class="provider-earnings-row"><span>Statut du paiement</span><span style="color:#047857; font-weight:900;">Séquestré puis libéré</span></div>
+          <div class="provider-earnings-row" style="border-bottom:none;"><span>Note client</span><span style="color:#d97706; font-weight:900;"><i class="fa-solid fa-star"></i> 5.0</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ FEATURES ══════════════════════ -->
+<section class="features-section">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5">
+        <div class="section-eyebrow">Pourquoi Linker ?</div>
+        <h2 class="section-h2 mb-3">Une plateforme pensée pour le Mali</h2>
+        <p class="section-sub">
+          Linker est la première plateforme SaaS dédiée au marché IT malien, avec des fonctionnalités adaptées aux réalités locales.
+        </p>
+        <a href="{% url 'public_plans' %}" class="btn btn-outline-primary rounded-pill px-5 py-2 fw-700 mt-3">
+          Voir les offres <i class="fa-solid fa-arrow-right ms-2"></i>
+        </a>
+      </div>
+      <div class="col-lg-7">
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(16,185,129,0.08);color:#10b981;">
+            <i class="fa-solid fa-user-check"></i>
+          </div>
+          <div>
+            <div class="feature-title">Profils vérifiés et certifiés</div>
+            <p class="feature-desc mb-0">Chaque expert passe par un processus de vérification d'identité et de compétences avant d'être visible sur la plateforme.</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(99,102,241,0.08);color:#6366f1;">
+            <i class="fa-solid fa-message"></i>
+          </div>
+          <div>
+            <div class="feature-title">Messagerie sécurisée intégrée</div>
+            <p class="feature-desc mb-0">Toutes les communications restent dans la plateforme. Historique complet, fichiers partagés, et notifications en temps réel.</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(245,158,11,0.08);color:#f59e0b;">
+            <i class="fa-solid fa-coins"></i>
+          </div>
+          <div>
+            <div class="feature-title">Paiements adaptés au Mali</div>
+            <p class="feature-desc mb-0">Paiement en FCFA par Mobile Money (Orange Money, Wave) ou virement bancaire. Fonds bloqués jusqu'à validation de la mission.</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(16,185,129,0.08);color:#10b981;">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <div>
+            <div class="feature-title">Système d'avis double aveugle</div>
+            <p class="feature-desc mb-0">Client et prestataire évaluent la collaboration sans voir les notes de l'autre. Des avis honnêtes et objectifs, garantis.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ TÉMOIGNAGES ══════════════════════ -->
+<section class="testimonials-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-eyebrow">Ils utilisent Linker</div>
+      <h2 class="section-h2 mb-2">Ce que dit la communauté</h2>
+      <p class="section-sub mx-auto">Des entreprises et des experts qui ont trouvé le bon partenaire.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="testimonial-card">
+          <div class="testimonial-stars">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <p class="testimonial-quote">« Nous avons trouvé un développeur pour notre application en moins de 48h. Le paiement séquestré nous a rassurés du début à la fin. »</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));">OD</div>
+            <div>
+              <div class="testimonial-name">Oumar Diallo</div>
+              <div class="testimonial-role">Fondateur, PME à Bamako</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="testimonial-card">
+          <div class="testimonial-stars">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <p class="testimonial-quote">« En tant que freelance, j'ai enfin un canal fiable pour trouver des missions sérieuses sans courir après les paiements. »</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">FC</div>
+            <div>
+              <div class="testimonial-name">Fatoumata Coulibaly</div>
+              <div class="testimonial-role">Développeuse Full-Stack, Sikasso</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="testimonial-card">
+          <div class="testimonial-stars">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <p class="testimonial-quote">« Le système d'avis double aveugle donne des retours honnêtes des deux côtés. Ça change vraiment la qualité des collaborations. »</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706);">SK</div>
+            <div>
+              <div class="testimonial-name">Sékou Konaté</div>
+              <div class="testimonial-role">Architecte Cloud, Mopti</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ REGIONS ══════════════════════ -->
+<section class="regions-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-eyebrow">Couverture nationale</div>
+      <h2 class="section-h2 mb-2">Présent dans toutes les régions</h2>
+      <p class="section-sub mx-auto">
+        Linker couvre l'intégralité du territoire malien pour garantir une proximité maximale.
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center mb-5">
+      {% for region in regions %}
+        <span class="region-chip">
+          <i class="fa-solid fa-location-dot"></i> {{ region.nom }}
+        </span>
+      {% empty %}
+        {% for r in "Bamako,Kayes,Koulikoro,Sikasso,Ségou,Mopti,Tombouctou,Gao,Kidal,Taoudénit,Ménaka,San,Bougouni,Kita,Nioro,Nara,Dioïla,Koutiala,Barouéli"|split:"," %}
+          <span class="region-chip"><i class="fa-solid fa-location-dot"></i> {{ r }}</span>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div class="text-center">
+      <a href="{% if user.is_authenticated %}{% url 'client_provider_search' %}{% else %}{% url 'signup' %}{% endif %}"
+         class="btn btn-outline-primary rounded-pill px-5 py-3 fw-700">
+        Explorer les experts par région <i class="fa-solid fa-arrow-right-long ms-2"></i>
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

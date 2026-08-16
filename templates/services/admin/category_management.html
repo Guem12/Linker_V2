@@ -1,0 +1,74 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Catégories | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(99,102,241,.3);margin-bottom:2rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin-bottom:2rem;}
+.cat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;box-shadow:var(--shadow);transition:transform .3s,box-shadow .3s;display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+.cat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.cat-icon{width:44px;height:44px;border-radius:12px;background:var(--p-glow);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--p);flex-shrink:0;}
+.cat-name{font-weight:800;font-size:.9rem;color:var(--txt);}
+.cat-count{font-size:.72rem;color:var(--txt-m);font-weight:600;}
+.act-btn{width:30px;height:30px;border-radius:8px;border:0;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;transition:all .2s;cursor:pointer;}
+.act-btn.e{background:rgba(217,119,6,.1);color:#d97706;}
+.act-btn.d{background:rgba(220,38,38,.1);color:#dc2626;}
+.act-btn:hover{transform:scale(1.1);}
+.add-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.75rem;}
+.add-card label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--txt-m);}
+.add-card .form-control{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;color:var(--txt);font-weight:600;padding:.6rem 1rem;transition:all .2s;}
+.add-card .form-control:focus{border-color:var(--p);box-shadow:0 0 0 3px var(--p-glow);}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(167,139,250,.2);color:#c4b5fd;font-size:.6rem;"><i class="fas fa-tags me-1"></i>TAXONOMIE</span>
+    <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Gestion des Catégories</h1>
+    <p class="mb-0" style="color:rgba(199,210,254,.65);font-size:.9rem;font-weight:500;">Organisez les compétences et domaines d'activité de la plateforme.</p>
+  </div>
+</div>
+
+<div class="row g-4 animate-up" style="animation-delay:.05s;">
+  <div class="col-lg-8">
+    <div class="small fw-800 text-uppercase mb-3" style="color:var(--txt-m);letter-spacing:.08em;font-size:.65rem;"><i class="fas fa-th me-2" style="color:var(--p);"></i>Catégories existantes</div>
+    <div class="cat-grid">
+      {% for cat in categories %}
+      <div class="cat-card">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div class="cat-icon"><i class="fas fa-tag"></i></div>
+          <div class="min-w-0">
+            <div class="cat-name">{{ cat.name }}</div>
+            <div class="cat-count">{{ cat.provider_set.count|default:0 }} prestataires</div>
+          </div>
+        </div>
+        <div class="d-flex gap-1 flex-shrink-0">
+          <button class="act-btn e" title="Modifier"><i class="fas fa-edit"></i></button>
+          <a href="{% url 'admin_category_delete' cat.id %}" class="act-btn d" title="Supprimer"><i class="fas fa-trash"></i></a>
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-4" style="grid-column:1/-1;"><p class="fw-600" style="color:var(--txt-m);">Aucune catégorie. Créez-en une ci-contre.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="small fw-800 text-uppercase mb-3" style="color:var(--txt-m);letter-spacing:.08em;font-size:.65rem;"><i class="fas fa-plus me-2" style="color:var(--p);"></i>Nouvelle Catégorie</div>
+    <div class="add-card">
+      <form method="POST" action="{% url 'admin_category_create' %}">
+        {% csrf_token %}
+        <div class="mb-3"><label class="form-label mb-1">Nom de la catégorie</label><input type="text" name="name" class="form-control" placeholder="ex: Développement Web" required></div>
+        <div class="mb-4"><label class="form-label mb-1">Description (optionnelle)</label><textarea name="description" class="form-control" rows="3" placeholder="Décrivez cette catégorie..."></textarea></div>
+        <button type="submit" class="btn btn-primary fw-700 rounded-3 w-100"><i class="fas fa-plus-circle me-2"></i>Créer la catégorie</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
+

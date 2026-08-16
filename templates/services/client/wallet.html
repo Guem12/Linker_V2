@@ -1,0 +1,53 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+{% block title %}Mon Portefeuille | Linker{% endblock %}
+
+{% block user_content %}
+<div class="dashboard-hero mb-4 rounded-4" style="background: var(--gradient-primary); padding: 2.5rem 2rem; color: #fff;">
+    <h2 class="fw-800 mb-1">Mon Portefeuille</h2>
+    <p class="mb-0 opacity-75">Gérez votre solde et rechargez votre compte pour payer vos missions facilement.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
+                <div class="icon-circle mb-3 mx-auto" style="width:60px;height:60px;background:rgba(79,70,229,0.1);color:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <h6 class="text-muted fw-600 mb-2">Solde Actuel</h6>
+                <h1 class="fw-900 mb-0" style="color: var(--text-main); font-size: 2.5rem;">{{ wallet.balance|floatformat:"0"|intcomma }} <small class="fs-5 text-muted">FCFA</small></h1>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="card-body p-4">
+                <h5 class="fw-800 mb-3"><i class="fa-solid fa-bolt text-warning me-2"></i>Recharger mon compte</h5>
+                <form action="{% url 'client_deposit' %}" method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-600">Montant à recharger (FCFA)</label>
+                        <div class="input-group">
+                            <input type="number" name="amount" class="form-control form-control-lg" required min="1000" step="1000" placeholder="Ex: 50000">
+                            <span class="input-group-text fw-700">FCFA</span>
+                        </div>
+                        <div class="mt-2 d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-600" onclick="document.querySelector('input[name=amount]').value=10000">+10k</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-600" onclick="document.querySelector('input[name=amount]').value=50000">+50k</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-600" onclick="document.querySelector('input[name=amount]').value=100000">+100k</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-700 py-2 rounded-3"><i class="fa-solid fa-credit-card me-2"></i> Procéder au paiement</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center py-3">
+    <a href="{% url 'transaction_history' %}" class="btn btn-outline-primary rounded-pill fw-700 px-4">
+        <i class="fa-solid fa-clock-rotate-left me-2"></i>Voir l'historique des transactions
+    </a>
+</div>
+{% endblock %}

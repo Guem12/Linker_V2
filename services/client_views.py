@@ -1,0 +1,1924 @@
+from django.http import HttpResponseRedirect
+from services.filters import ProviderFilter
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.mixins import LoginRequiredMixin
+from .mixins import ClientRequiredMixin
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView, View
+from django.urls import reverse_lazy, reverse
+import logging
+from django.contrib import messages
+from django.db.models import Q, Avg, Count, Sum, F, Prefetch, OuterRef, Subquery
+from django.utils import timezone
+from django.http import JsonResponse
+from .models import (
+    ServiceRequest, Proposal, Delivery, Invoice, IssueReport, 
+    Conversation, Message, Notification, 
+    Category, Review, ServiceOffer, PortfolioItem, ClientReview, Subscription, Wallet
+)
+from accounts.models import Experience, Education
+from .forms import (
+    IssueReportForm, ServiceRequestForm, MessageForm, ReviewForm, 
+    EmailVerificationCodeForm
+)
+from .utils import update_provider_stats
+from .email_service import EmailService
+from accounts.models import User, ProviderProfile
+
+logger = logging.getLogger(__name__)
+
+
+class ClientDashboardView(ClientRequiredMixin, TemplateView):
+    """
+    Vue principale de l'espace client.
+    Génère une vue d'ensemble des activités : missions, dépenses, messages et réputation.
+    """
+    template_name = 'services/client/dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        
+        # Statistiques générales
+        # Optimisation : Agrégation groupée (1 seule requête au lieu de 6)
+        stats = ServiceRequest.objects.filter(client=user).aggregate(
+            total=Count('id'),
+            completed=Count('id', filter=Q(status='terminee')),
+            active=Count('id', filter=Q(status='en_cours')),
+            pending=Count('id', filter=Q(status='ouverte')),
+            cancelled=Count('id', filter=Q(status='annulee')),
+            spent=Sum('budget_fcfa', filter=Q(status='terminee'))
+        )
+        total_requests = stats['total']
+        completed_requests = stats['completed']
+        active_requests = stats['active']
+        pending_requests = stats['pending']
+        cancelled_requests = stats['cancelled']
+        total_spent = stats['spent'] or 0
+        
+        unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
+        
+        # 4. Quotas d'Abonnement
+        active_sub = Subscription.objects.filter(
+            user=user, is_active=True, end_date__gt=timezone.now()
+        ).select_related('plan', 'managed_by__user').order_by('-start_date').first()
+        max_requests = active_sub.plan.max_requests_per_month if active_sub else 3
+        
+        first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        request_count = ServiceRequest.objects.filter(client=user, created_at__gte=first_day).count()
+        
+        context['quota_requests'] = {
+            'used': request_count,
+            'total': max_requests,
+            'percentage': min(100, (request_count / max_requests * 100)) if max_requests > 0 else 0,
+            'is_unlimited': max_requests == -1
+        }
+
+        # Projets Actifs : uniquement les missions ouvertes ou en cours (les missions
+        # terminées/annulées/archivées basculent automatiquement dans l'Historique),
+        # limitées aux 3 plus récentes.
+        recent_requests = ServiceRequest.objects.filter(
+            client=user,
+            status__in=[ServiceRequest.Status.OPEN, ServiceRequest.Status.IN_PROGRESS]
+        ).select_related('category').order_by('-created_at')[:3]
+        
+        # Conversations actives (chat) ordonnées par date de dernier message
+        active_conversations = Conversation.objects.filter(
+            client=user,
+            is_active=True
+        ).select_related('provider', 'service_request').order_by('-updated_at')[:5]
+        
+        # Recommandations IA (top 5) - SUPPRIMÉ
+        ia_recommendations = []
+        
+        # Calcul du pourcentage de complétion pour la barre de progression
+        completion_percentage = (completed_requests / total_requests * 100) if total_requests > 0 else 0
+        
+        # Avis publics reçus par le client (évaluations par les prestataires)
+        reviews_qs = ClientReview.objects.filter(client=user, is_public=True)
+        avg_rating = reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0
+        context['avg_rating'] = round(avg_rating, 1)
+        context['total_reviews_count'] = reviews_qs.count()
+        context['recent_reviews'] = reviews_qs.select_related('provider').order_by('-created_at')[:2]
+        
+        # Comptage des avis encore cachés (principe de Blind Review : attend que les deux parties évaluent)
+        context['hidden_reviews_count'] = ClientReview.objects.filter(
+            client=user, is_public=False
+        ).count()
+
+        context.update({
+            'total_requests': total_requests,
+            'completed_requests': completed_requests,
+            'active_requests': active_requests,
+            'pending_requests': pending_requests,
+            'cancelled_requests': cancelled_requests,
+            'total_spent': total_spent,
+            'unread_notifications': unread_notifications,
+            'recent_requests': recent_requests,
+            'active_conversations': active_conversations,
+            'ia_recommendations': ia_recommendations,
+            'completion_percentage': completion_percentage,
+        })
+
+        # Gestionnaire de compte dédié (plan Business / Entreprise)
+        manager_sub = Subscription.objects.filter(
+            user=user, is_active=True, end_date__gt=timezone.now(), managed_by__isnull=False
+        ).select_related('managed_by__user').order_by('-start_date').first()
+        context['account_manager'] = manager_sub.managed_by if manager_sub else None
+        
+        return context
+
+
+class ClientRequestListView(ClientRequiredMixin, ListView):
+    """
+    Espace client : Affiche la liste de toutes les demandes de services publiées par l'utilisateur connecté.
+    Utilise select_related et prefetch_related pour optimiser les performances des requêtes.
+    """
+    model = ServiceRequest
+    template_name = 'services/client/request_list.html'
+    context_object_name = 'requests'
+    
+    def get_queryset(self):
+        # On filtre par utilisateur et on précharge les propositions pour éviter le problème N+1.
+        # Seules les demandes ACTIVES (ouverte / en cours) apparaissent ici : les missions
+        # terminées / annulées / archivées basculent automatiquement dans l'Historique.
+        qs = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status__in=[
+                ServiceRequest.Status.OPEN,
+                ServiceRequest.Status.IN_PROGRESS,
+            ]
+        ).select_related('category')\
+            .prefetch_related('proposals')\
+            .order_by('-created_at')
+        status = self.request.GET.get('status')
+        if status:
+            qs = qs.filter(status=status)
+        return qs
+
+
+class ClientOngoingMissionsView(ClientRequiredMixin, ListView):
+    """
+    Espace client : Affiche la liste des missions en cours d'exécution.
+    Permet au client de voir rapidement ses projets actifs et les prestataires assignés.
+    """
+    model = ServiceRequest
+    template_name = 'services/client/ongoing_missions.html'
+    context_object_name = 'requests'
+    
+    
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return ServiceRequest.objects.filter(
+            client=self.request.user,
+            status='en_cours'
+        ).select_related('category').prefetch_related(
+            Prefetch('proposals', queryset=Proposal.objects.filter(status='accepted').select_related('provider'), to_attr='accepted_proposal')
+        ).order_by('-updated_at')
+
+class ClientRequestCreateView(ClientRequiredMixin, CreateView):
+    """
+    Permet à un client de créer un nouveau projet.
+    Supporte le pré-remplissage via une offre de service (ServiceOffer).
+    """
+    model = ServiceRequest
+    form_class = ServiceRequestForm
+    template_name = 'services/request_form.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        from .utils import check_user_subscription_limits
+        is_allowed, message = check_user_subscription_limits(request.user, 'requests')
+        if not is_allowed:
+            messages.warning(request, message)
+            return HttpResponseRedirect(reverse('subscription_upgrade'))
+            
+        # Empêcher la commande en double d'une offre de service
+        offer_id = request.GET.get('offer_id')
+        if offer_id:
+            existing = ServiceRequest.objects.filter(
+                client=request.user,
+                service_offer_id=offer_id,
+                status__in=[ServiceRequest.Status.OPEN, ServiceRequest.Status.IN_PROGRESS]
+            ).first()
+            if existing:
+                messages.error(request, "Vous avez déjà une commande en cours pour ce service. Il n'est pas possible de le commander plusieurs fois simultanément.")
+                return redirect('client_request_list')
+                
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_initial(self):
+        initial = super().get_initial()
+        offer_id = self.request.GET.get('offer_id')
+        if offer_id:
+            try:
+                offer = ServiceOffer.objects.get(id=offer_id)
+                initial.update({
+                    'title': f"Commande : {offer.title}",
+                    'description': f"Basé sur votre offre : {offer.title}\n\n{offer.description}",
+                    'budget_fcfa': offer.price_fcfa,
+                    'category': offer.category,
+                })
+            except ServiceOffer.DoesNotExist:
+                pass
+        return initial
+
+    def get_success_url(self):
+        return reverse_lazy('client_request_list')
+
+    def form_valid(self, form):
+        form.instance.client = self.request.user
+        form.instance.status = ServiceRequest.Status.OPEN
+        
+        # Lier l'offre de service à la commande
+        offer_id = self.request.GET.get('offer_id')
+        if offer_id:
+            try:
+                form.instance.service_offer_id = offer_id
+            except ValueError:
+                pass
+                
+        response = super().form_valid(form)
+        
+        # Logique de matching supprimée
+        pass
+        
+        # Envoyer un email aux prestataires qualifiés
+        try:
+            from .email_service import send_new_request_email
+            send_new_request_email.delay(form.instance.id)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Erreur d'envoi d'email : {e}")
+        
+        messages.success(self.request, 'Votre demande a été créée avec succès!')
+        return response
+        
+    def form_invalid(self, form):
+        print("FORM VALIDATION FAILED:", form.errors)
+        return super().form_invalid(form)
+
+
+class ClientRequestUpdateView(ClientRequiredMixin, UpdateView):
+    """Modifier une demande"""
+    model = ServiceRequest
+    form_class = ServiceRequestForm
+    template_name = 'services/request_form.html'
+    success_url = reverse_lazy('client_request_list')
+    
+    def get_queryset(self):
+        return ServiceRequest.objects.filter(client=self.request.user)
+
+    def dispatch(self, request, *args, **kwargs):
+        obj = self.get_object()
+        if obj.status != ServiceRequest.Status.OPEN:
+            messages.error(request, "Impossible de modifier une mission qui n'est plus ouverte (en cours ou terminée). Veuillez contacter le prestataire pour tout changement.")
+            return redirect('client_request_list')
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Demande modifiée avec succès!')
+        return super().form_valid(form)
+
+
+class ClientRequestDeleteView(ClientRequiredMixin, DeleteView):
+    """Supprimer une demande"""
+    model = ServiceRequest
+    template_name = 'services/client/request_confirm_delete.html'
+    success_url = reverse_lazy('client_request_list')
+
+    def get_queryset(self):
+        return ServiceRequest.objects.filter(client=self.request.user)
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, 'Demande supprimée avec succès!')
+        return super().delete(request, *args, **kwargs)
+
+
+# Classes de recommandation supprimées
+
+
+class ConversationListView(ClientRequiredMixin, ListView):
+    """Liste des conversations du client"""
+    model = Conversation
+    template_name = 'services/client/conversation_list.html'
+    context_object_name = 'conversations'
+
+    def get_queryset(self):
+        # Sous-requête pour récupérer le contenu du dernier message sans charger tous les messages
+        last_message = Message.objects.filter(conversation=OuterRef('pk')).order_by('-created_at')
+        
+        return Conversation.objects.filter(
+            client=self.request.user,
+            is_active=True
+        ).select_related('provider', 'service_request')\
+         .annotate(last_message_content=Subquery(last_message.values('content')[:1]))\
+         .order_by('-updated_at')
+
+
+class ConversationDetailView(ClientRequiredMixin, DetailView):
+    """
+    Messagerie instantanée : Affiche le fil de discussion entre un client et un prestataire.
+    Gère l'envoi de nouveaux messages et les notifications associées.
+    """
+    model = Conversation
+    template_name = 'services/client/conversation_detail.html'
+    context_object_name = 'conversation'
+
+    def get_queryset(self):
+        # Sécurité : Un client ne peut voir que ses propres conversations
+        return Conversation.objects.filter(client=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Historique des messages trié par chronologie avec optimisation N+1 sur l'expéditeur
+        context['chat_messages'] = self.object.messages.select_related('sender').all().order_by('created_at')
+        context['form'] = MessageForm()
+        
+        # Marquer les messages reçus comme 'lus' dès l'ouverture de la page
+        Message.objects.filter(
+            conversation=self.object,
+            is_read=False
+        ).exclude(sender=self.request.user).update(is_read=True)
+        
+        # Marquer également les notifications liées comme lues
+        Notification.objects.filter(
+            user=self.request.user,
+            link__icontains=str(self.object.id),
+            is_read=False
+        ).update(is_read=True)
+        
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from .utils import check_user_subscription_limits
+        is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
+        if not is_allowed:
+            from django.http import JsonResponse
+            from django.contrib import messages
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'message': msg}, status=403)
+            messages.error(request, msg)
+            return redirect('client_conversation_detail', pk=self.get_object().pk)
+            
+        # Traitement de l'envoi d'un message via formulaire
+        conversation = self.get_object()
+        form = MessageForm(request.POST, request.FILES)
+        
+        if form.is_valid():
+            message = form.save(commit=False)
+            message.conversation = conversation
+            message.sender = request.user
+            message.save()
+            
+            # Mise à jour de la conversation pour le tri par récence
+            conversation.updated_at = timezone.now()
+            conversation.save()
+            
+            # Notification du destinataire
+            recipient = conversation.provider if request.user == conversation.client else conversation.client
+            notif_link = reverse('provider_conversation_detail', kwargs={'pk': conversation.id}) if recipient.role == 'PRESTATAIRE' else reverse('client_conversation_detail', kwargs={'pk': conversation.id})
+            
+            Notification.objects.create(
+                user=recipient,
+                type=Notification.NotificationType.MESSAGE_RECEIVED,
+                title='Nouveau message',
+                message=f'{request.user.username} vous a envoyé un message',
+                link=notif_link
+            )
+
+            # WebSocket Broadcast (pour les PJ envoyées via AJAX/HTTP)
+            try:
+                from channels.layers import get_channel_layer
+                from asgiref.sync import async_to_sync
+                channel_layer = get_channel_layer()
+                async_to_sync(channel_layer.group_send)(
+                    f'chat_{conversation.id}',
+                    {
+                        'type': 'chat_message',
+                        'message': message.content,
+                        'sender_id': request.user.id,
+                        'sender_username': request.user.username,
+                        'timestamp': message.created_at.strftime('%H:%M'),
+                        'message_id': message.id,
+                        'has_attachment': bool(message.attachment),
+                        'attachment_url': message.attachment.url if message.attachment else None,
+                        'attachment_name': message.attachment.name.split('/')[-1] if message.attachment else None
+                    }
+                )
+            except Exception as e:
+                print(f"Erreur broadcast WebSocket: {e}")
+            
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'success'})
+                
+            messages.success(request, 'Message envoyé!')
+        
+        return redirect('client_conversation_detail', pk=conversation.pk)
+
+
+class ChatMessagesAPIView(LoginRequiredMixin, View):
+    """API pour récupérer les nouveaux messages d'une conversation"""
+    
+    def get(self, request, pk, *args, **kwargs):
+        conversation = get_object_or_404(Conversation, id=pk)
+        if request.user != conversation.client and request.user != conversation.provider:
+            return JsonResponse({'status': 'error', 'message': 'Accès refusé'}, status=403)
+            
+        last_id = request.GET.get('last_id', 0)
+        messages = conversation.messages.select_related('sender').filter(id__gt=last_id).order_by('created_at')
+        
+        # Marquer comme lu si le receveur consulte
+        conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+        
+        data = []
+        for msg in messages:
+            data.append({
+                'id': msg.id,
+                'content': msg.content,
+                'sender': msg.sender.username,
+                'is_me': msg.sender == request.user,
+                'time': msg.created_at.strftime('%H:%M'),
+                'has_attachment': bool(msg.attachment),
+                'attachment_url': msg.attachment.url if msg.attachment else None,
+                'attachment_name': msg.attachment.name.split('/')[-1] if msg.attachment else None
+            })
+        return JsonResponse({'status': 'success', 'messages': data})
+
+
+class StartConversationView(ClientRequiredMixin, View):
+    """Démarrer une nouvelle conversation avec un prestataire"""
+    
+    def get(self, request, *args, **kwargs):
+        from .utils import check_user_subscription_limits
+        is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
+        if not is_allowed:
+            from django.contrib import messages
+            messages.error(request, msg)
+            return redirect('client_dashboard')
+            
+        provider_id = kwargs.get('provider_id')
+        request_id = kwargs.get('request_id')  # Optionnel
+        
+        logger.info(f"StartConversationView: Client {request.user.id} attempting to contact Provider {provider_id} (Request: {request_id})")
+        
+        try:
+            provider = get_object_or_404(User, id=provider_id, role='PRESTATAIRE')
+
+            # service_request est optionnel
+            service_request = None
+            if request_id:
+                try:
+                    service_request = ServiceRequest.objects.get(id=request_id, client=request.user)
+                except ServiceRequest.DoesNotExist:
+                    logger.warning(f"StartConversationView: Request {request_id} not found for client {request.user.id}, ignoring")
+                    service_request = None
+
+            # Créer ou récupérer la conversation
+            conversation, created = Conversation.objects.get_or_create(
+                client=request.user,
+                provider=provider,
+                service_request=service_request
+            )
+            
+            if created:
+                logger.info(f"StartConversationView: New conversation {conversation.id} created")
+            else:
+                logger.debug(f"StartConversationView: Existing conversation {conversation.id} retrieved")
+                
+            return redirect('client_conversation_detail', pk=conversation.pk)
+            
+        except Exception as e:
+            logger.error(f"StartConversationView: Error starting conversation - {str(e)}", exc_info=True)
+            messages.error(request, "Une erreur est survenue lors de l'ouverture de la conversation.")
+            return redirect('client_dashboard')
+
+
+
+class NotificationListView(LoginRequiredMixin, ListView):
+    """Liste des notifications"""
+    model = Notification
+    template_name = 'services/client/notification_list.html'
+    context_object_name = 'notifications'
+    paginate_by = 50
+
+    def get_queryset(self):
+        return Notification.objects.filter(user=self.request.user).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['unread_count'] = Notification.objects.filter(
+            user=self.request.user,
+            is_read=False
+        ).count()
+        return context
+
+
+class MarkNotificationReadView(LoginRequiredMixin, View):
+    """Marquer une notification comme lue"""
+    
+    def post(self, request, *args, **kwargs):
+        notification_id = kwargs.get('notification_id')
+        notification = get_object_or_404(Notification, id=notification_id, user=request.user)
+        notification.is_read = True
+        notification.save()
+        
+        return JsonResponse({'status': 'success'})
+
+
+class MarkAllNotificationsReadView(LoginRequiredMixin, View):
+    """Marquer toutes les notifications comme lues"""
+    
+    def post(self, request, *args, **kwargs):
+        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        return JsonResponse({'status': 'success'})
+
+class DeleteNotificationView(LoginRequiredMixin, View):
+    """Supprimer une notification spécifique"""
+    
+    def post(self, request, *args, **kwargs):
+        notification_id = kwargs.get('notification_id')
+        notification = get_object_or_404(Notification, id=notification_id, user=request.user)
+        notification.delete()
+        return JsonResponse({'status': 'success'})
+
+class ClearReadNotificationsView(LoginRequiredMixin, View):
+    """Supprimer toutes les notifications lues"""
+    
+    def post(self, request, *args, **kwargs):
+        Notification.objects.filter(user=request.user, is_read=True).delete()
+        return JsonResponse({'status': 'success'})
+
+class NotificationCountView(LoginRequiredMixin, View):
+    """Endpoint pour récupérer le nombre de notifications non lues"""
+    
+    def get(self, request, *args, **kwargs):
+        unread_notifications = Notification.objects.filter(user=request.user, is_read=False).order_by('-created_at')
+        count = unread_notifications.count()
+        latest = unread_notifications[:5]
+        
+        notifs_data = []
+        for n in latest:
+            notifs_data.append({
+                'id': n.id,
+                'title': n.title,
+                'message': n.message,
+                'link': n.link or '#',
+                'timestamp': n.created_at.strftime("%d %b %H:%M"),
+            })
+            
+        return JsonResponse({
+            'count': count,
+            'notifications': notifs_data
+        })
+
+
+
+class VerifyEmailView(ClientRequiredMixin, View):
+    """Flux sÃ©curisÃ© de renvoi du code de vÃ©rification email."""
+
+    resend_cooldown_seconds = 60
+    code_lifetime_minutes = 15
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+
+        if user.email_verified:
+            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
+            return redirect('dashboard')
+
+        if user.is_verification_locked():
+            unlock_in = max((user.seconds_until_verification_unlock() + 59) // 60, 1)
+            messages.warning(
+                request,
+                f'Trop de tentatives de vÃ©rification. RÃ©essayez dans {unlock_in} minute(s).'
+            )
+            return redirect('verify_email_input')
+
+        resend_in = user.seconds_until_verification_resend(
+            cooldown_seconds=self.resend_cooldown_seconds
+        )
+        if resend_in > 0:
+            messages.info(
+                request,
+                f'Un code a dÃ©jÃ  Ã©tÃ© envoyÃ©. Vous pourrez demander un nouveau code dans {resend_in} seconde(s).'
+            )
+            return redirect('verify_email_input')
+
+        code = user.issue_verification_code(lifetime_minutes=self.code_lifetime_minutes)
+        user.save(update_fields=[
+            'verification_code',
+            'verification_code_expires',
+            'verification_attempts',
+            'verification_last_sent_at',
+            'verification_locked_until',
+        ])
+
+        email_sent = EmailService.send_email_verification(user, code)
+        if email_sent:
+            messages.success(
+                request,
+                'Un code de vÃ©rification a Ã©tÃ© envoyÃ© Ã  votre adresse email.'
+            )
+        else:
+            messages.error(
+                request,
+                "Nous n'avons pas pu envoyer l'email de vÃ©rification pour le moment. Veuillez rÃ©essayer dans un instant."
+            )
+
+        return redirect('verify_email_input')
+
+
+class VerifyEmailInputView(ClientRequiredMixin, View):
+    """Page sÃ©curisÃ©e pour la saisie du code de vÃ©rification email."""
+
+    template_name = 'services/client/verify_email.html'
+    max_attempts = 5
+
+    def _mask_email(self, email):
+        if not email or '@' not in email:
+            return email
+        local_part, domain = email.split('@', 1)
+        if len(local_part) <= 2:
+            local_masked = local_part[0] + '•' * max(len(local_part) - 1, 1)
+        else:
+            local_masked = local_part[:2] + '•' * max(len(local_part) - 2, 2)
+        return f'{local_masked}@{domain}'
+
+    def _build_context(self, user, form=None):
+        return {
+            'form': form or EmailVerificationCodeForm(),
+            'masked_email': self._mask_email(user.email),
+            'expires_at': user.verification_code_expires,
+            'resend_available_in': user.seconds_until_verification_resend(),
+            'unlock_in': user.seconds_until_verification_unlock(),
+            'remaining_attempts': max(self.max_attempts - user.verification_attempts, 0),
+        }
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+
+        if user.email_verified:
+            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
+            return redirect('dashboard')
+
+        if user.verification_code_expires and user.verification_code_expires <= timezone.now():
+            user.clear_verification_code()
+            user.save(update_fields=[
+                'verification_code',
+                'verification_code_expires',
+                'verification_attempts',
+                'verification_last_sent_at',
+                'verification_locked_until',
+            ])
+            messages.warning(request, 'Votre code a expirÃ©. Demandez-en un nouveau.')
+
+        return render(request, self.template_name, self._build_context(user))
+
+    def post(self, request, *args, **kwargs):
+        user = request.user
+
+        if user.email_verified:
+            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
+            return redirect('dashboard')
+
+        form = EmailVerificationCodeForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, self._build_context(user, form=form))
+
+        status = user.verify_code(form.cleaned_data['code'], max_attempts=self.max_attempts)
+
+        if status == 'missing':
+            messages.info(request, "Aucun code actif n'est disponible. Demandez un nouveau code.")
+            return redirect('verify_email')
+
+        if status == 'expired':
+            user.save(update_fields=[
+                'verification_code',
+                'verification_code_expires',
+                'verification_attempts',
+                'verification_last_sent_at',
+                'verification_locked_until',
+            ])
+            messages.warning(request, 'Votre code a expirÃ©. Demandez-en un nouveau.')
+            return redirect('verify_email')
+
+        if status == 'locked':
+            user.save(update_fields=[
+                'verification_attempts',
+                'verification_locked_until',
+            ])
+            unlock_in = max((user.seconds_until_verification_unlock() + 59) // 60, 1)
+            form.add_error('code', f'Trop de tentatives. RÃ©essayez dans {unlock_in} minute(s).')
+            return render(request, self.template_name, self._build_context(user, form=form))
+
+        if status == 'invalid':
+            user.save(update_fields=['verification_attempts'])
+            remaining_attempts = max(self.max_attempts - user.verification_attempts, 0)
+            form.add_error('code', f'Code incorrect. Il vous reste {remaining_attempts} tentative(s).')
+            return render(request, self.template_name, self._build_context(user, form=form))
+
+        user.email_verified = True
+        user.clear_verification_code()
+        user.save(update_fields=[
+            'email_verified',
+            'verification_code',
+            'verification_code_expires',
+            'verification_attempts',
+            'verification_last_sent_at',
+            'verification_locked_until',
+        ])
+
+        messages.success(request, 'Votre adresse email a Ã©tÃ© vÃ©rifiÃ©e avec succÃ¨s.')
+        return redirect('dashboard')
+
+
+class ClientReviewCreateView(ClientRequiredMixin, CreateView):
+    """Créer une évaluation pour un prestataire"""
+    model = Review
+    form_class = ReviewForm
+    template_name = 'services/client/review_form.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        request_id = self.kwargs.get('request_id')
+        context['service_request'] = get_object_or_404(ServiceRequest, id=request_id, client=self.request.user)
+        return context
+    
+    def form_valid(self, form):
+        request_id = self.kwargs.get('request_id')
+        service_request = get_object_or_404(ServiceRequest, id=request_id, client=self.request.user)
+        
+        # Vérifier que la demande est terminée
+        if service_request.status != 'terminee':
+            messages.error(self.request, 'Vous ne pouvez évaluer que les missions terminées.')
+            return redirect('client_request_list')
+        
+        # Vérifier si déjà évalué
+        if Review.objects.filter(service_request=service_request).exists():
+            messages.info(self.request, 'Vous avez déjà évalué ce prestataire.')
+            return redirect('client_request_list')
+        
+        # Trouver le prestataire (via la proposition acceptée)
+        accepted_proposal = service_request.proposals.filter(status='accepted').first()
+        if not accepted_proposal:
+            messages.error(self.request, 'Aucun prestataire n\'a été sélectionné pour cette mission.')
+            return redirect('client_request_list')
+        
+        form.instance.client = self.request.user
+        form.instance.provider = accepted_proposal.provider
+        form.instance.service_request = service_request
+        
+        messages.success(self.request, 'Merci pour votre évaluation !')
+        
+        # Mettre à jour les stats du prestataire
+        update_provider_stats(accepted_proposal.provider)
+        
+        return super().form_valid(form)
+    
+    def get_success_url(self):
+        return reverse_lazy('client_request_list')
+
+
+class ClientReviewListView(ClientRequiredMixin, ListView):
+    """Voir les évaluations données par le client"""
+    model = Review
+    template_name = 'services/client/review_list.html'
+    context_object_name = 'reviews'
+    
+    def get_queryset(self):
+        return Review.objects.filter(client=self.request.user)\
+            .select_related('provider', 'service_request')\
+            .order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        reviews = context['reviews']
+        total = reviews.count()
+        context['total_reviews'] = total
+        context['verified_reviews'] = reviews.filter(is_verified=True).count()
+        context['avg_rating'] = (sum(r.rating for r in reviews) / total) if total else 0
+
+        # Répartition des notes (5 → 1) pour les barres de progression
+        distribution = []
+        for rating in range(5, 0, -1):
+            count = reviews.filter(rating=rating).count()
+            distribution.append({
+                'rating': rating,
+                'count': count,
+                'pct': round(count / total * 100) if total else 0,
+            })
+        context['rating_distribution'] = distribution
+
+        # Missions terminées sans évaluation de la part du client (bannière d'incitation)
+        context['missions_to_review'] = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status=ServiceRequest.Status.COMPLETED,
+            review__isnull=True,
+            proposals__status='accepted',
+        ).distinct().prefetch_related(
+            Prefetch(
+                'proposals',
+                queryset=Proposal.objects.filter(status='accepted').select_related('provider'),
+                to_attr='accepted_proposals',
+            )
+        )
+        return context
+
+
+class ClientRequestHistoryView(ClientRequiredMixin, ListView):
+    """Historique des demandes du client avec filtres"""
+    model = ServiceRequest
+    template_name = 'services/client/request_history.html'
+    context_object_name = 'requests'
+    
+    def get_queryset(self):
+        queryset = ServiceRequest.objects.filter(client=self.request.user)\
+            .select_related('category')\
+            .prefetch_related('proposals')\
+            .order_by('-created_at')
+        
+        # Filtres
+        status = self.request.GET.get('status')
+        category = self.request.GET.get('category')
+        
+        if status:
+            queryset = queryset.filter(status=status)
+        
+        if category:
+            queryset = queryset.filter(category_id=category)
+        
+        return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
+        context['current_status'] = self.request.GET.get('status', '')
+        context['current_category'] = self.request.GET.get('category', '')
+        
+        # Statistiques
+        context['total_spent'] = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status='terminee'
+        ).aggregate(total=Sum('budget_fcfa'))['total'] or 0
+        
+        context['completed_count'] = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status='terminee'
+        ).count()
+        
+        context['total_requests'] = ServiceRequest.objects.filter(
+            client=self.request.user
+        ).count()
+        
+        return context
+
+
+# ClientPersonalizedRecommendationsView supprimé
+
+
+def calculate_pertinence_score(service_request, profile):
+    if not profile:
+        return 0
+        
+    score = 0
+    
+    # 1. Compétences (Skills matching) [Max 45 points]
+    req_competences = set(service_request.competences_requises.all())
+    if not req_competences:
+        score += 45
+    else:
+        prov_competences = set(profile.competences.all())
+        matching_competences = req_competences.intersection(prov_competences)
+        
+        base_skills_score = (len(matching_competences) / len(req_competences)) * 45
+        score += base_skills_score
+        
+        # Bonus si la compétence principale fait partie des compétences requises
+        if profile.competence_principale in req_competences:
+            score += 10
+            
+    # 2. Localisation (Location matching) [Max 25 points]
+    if service_request.region_obj and profile.region_obj:
+        if service_request.region_obj == profile.region_obj:
+            score += 15
+            if service_request.quartier_mission and profile.quartier:
+                if service_request.quartier_mission == profile.quartier:
+                    score += 10
+    else:
+        score += 15
+
+    # 3. Expérience (Experience matching) [Max 20 points]
+    req_exp = service_request.experience_years_required or 0
+    prov_exp = profile.experience_years or 0
+    if req_exp == 0:
+        score += 20
+    else:
+        if prov_exp >= req_exp:
+            score += 20
+        else:
+            score += (prov_exp / req_exp) * 20
+            
+    # 4. Taux de succès et réputation [Max 10 points]
+    success_rate = profile.taux_succes or 0.0
+    reputation_contrib = max(5.0, (success_rate / 100.0) * 10.0)
+    score += reputation_contrib
+
+    return min(100, max(0, round(score)))
+
+
+class ClientAllProposalsListView(ClientRequiredMixin, ListView):
+    """Liste de toutes les propositions reçues par le client"""
+    model = Proposal
+    template_name = 'services/client/all_proposals_list.html'
+    context_object_name = 'proposals'
+    paginate_by = 10
+    
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser:
+            proposals = Proposal.objects.all()
+        else:
+            proposals = Proposal.objects.filter(service_request__client=user)
+            
+        proposals = proposals.select_related(
+            'provider', 
+            'provider__provider_profile', 
+            'provider__provider_profile__competence_principale',
+            'provider__provider_profile__region_obj',
+            'provider__provider_profile__quartier',
+            'service_request',
+            'service_request__region_obj',
+            'service_request__quartier_mission',
+        ).prefetch_related(
+            'provider__provider_profile__competences',
+            'service_request__competences_requises'
+        ).order_by('-created_at')
+        
+        # Attacher le score de pertinence
+        for proposal in proposals:
+            try:
+                profile = proposal.provider.provider_profile
+                proposal.pertinence_score = calculate_pertinence_score(proposal.service_request, profile)
+            except Exception:
+                proposal.pertinence_score = 0
+                
+        return proposals
+
+
+class ClientProposalListView(ClientRequiredMixin, ListView):
+    """Liste des propositions reçues pour une demande"""
+    model = Proposal
+    template_name = 'services/client/proposal_list.html'
+    context_object_name = 'proposals'
+    
+    def dispatch(self, request, *args, **kwargs):
+        request_id = kwargs.get('request_id')
+        user = request.user
+        
+        # Check if the service request exists and belongs to the user
+        if user.is_superuser:
+            exists = ServiceRequest.objects.filter(id=request_id).exists()
+        else:
+            exists = ServiceRequest.objects.filter(id=request_id, client=user).exists()
+            
+        if not exists:
+            messages.error(request, "Cette mission n'existe plus ou vous n'y avez pas accès.")
+            return redirect('client_dashboard')
+            
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        request_id = self.kwargs.get('request_id')
+        user = self.request.user
+        
+        # Filtre de base : appartient au client OU l'utilisateur est admin
+        if user.is_superuser:
+            proposals = Proposal.objects.filter(service_request_id=request_id)
+        else:
+            proposals = Proposal.objects.filter(
+                service_request_id=request_id,
+                service_request__client=user
+            )
+            
+        proposals = proposals.select_related(
+            'provider', 
+            'provider__provider_profile', 
+            'provider__provider_profile__competence_principale',
+            'provider__provider_profile__region_obj',
+            'provider__provider_profile__quartier',
+            'service_request',
+            'service_request__region_obj',
+            'service_request__quartier_mission',
+        ).prefetch_related(
+            'provider__provider_profile__competences',
+            'service_request__competences_requises'
+        ).order_by('-created_at')
+        
+        # Attacher le score de pertinence
+        for proposal in proposals:
+            try:
+                profile = proposal.provider.provider_profile
+                proposal.pertinence_score = calculate_pertinence_score(proposal.service_request, profile)
+            except Exception:
+                proposal.pertinence_score = 0
+                
+        return proposals
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        request_id = self.kwargs.get('request_id')
+        user = self.request.user
+        
+        if user.is_superuser:
+            context['service_request'] = get_object_or_404(ServiceRequest, id=request_id)
+        else:
+            context['service_request'] = get_object_or_404(
+                ServiceRequest,
+                id=request_id,
+                client=user
+            )
+        return context
+
+
+class ClientProposalAcceptView(ClientRequiredMixin, View):
+    """Accepter une proposition"""
+    
+    def post(self, request, *args, **kwargs):
+        proposal_id = kwargs.get('proposal_id')
+        proposal = get_object_or_404(
+            Proposal,
+            id=proposal_id,
+            service_request__client=request.user
+        )
+        
+        # Accepter cette proposition
+        proposal.status = 'accepted'
+        proposal.save()
+        
+        # Refuser automatiquement les autres propositions
+        Proposal.objects.filter(
+            service_request=proposal.service_request
+        ).exclude(id=proposal.id).update(status='rejected')
+        
+        # Mettre à jour le statut de la demande
+        proposal.service_request.status = 'en_cours'
+        proposal.service_request.save()
+        
+        # Notification au prestataire
+        Notification.objects.create(
+            user=proposal.provider,
+            type=Notification.NotificationType.PROPOSAL_ACCEPTED,
+            title='Proposition acceptée !',
+            message=f'Le client a accepté votre devis pour "{proposal.service_request.title}". Il doit maintenant sécuriser les fonds en séquestre pour que la mission commence.',
+            link=reverse('provider_proposals')
+        )
+        
+        # Envoyer un email au prestataire
+        from .email_service import send_proposal_accepted_email
+        try:
+            send_proposal_accepted_email.delay(proposal.id)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Erreur d'envoi d'email (accepted) : {e}")
+        
+        messages.success(request, 'Proposition acceptée ! Veuillez maintenant sécuriser les fonds pour démarrer la mission.')
+        return redirect('client_proposals', request_id=proposal.service_request.id)
+
+
+class ClientProposalRejectView(ClientRequiredMixin, View):
+    """Refuser une proposition"""
+    
+    def post(self, request, *args, **kwargs):
+        proposal_id = kwargs.get('proposal_id')
+        proposal = get_object_or_404(
+            Proposal,
+            id=proposal_id,
+            service_request__client=request.user
+        )
+        
+        proposal.status = 'rejected'
+        proposal.save()
+        
+        # Notification au prestataire
+        Notification.objects.create(
+            user=proposal.provider,
+            type=Notification.NotificationType.PROPOSAL_REJECTED,
+            title='Proposition déclinée',
+            message=f'Votre proposition pour "{proposal.service_request.title}" n\'a pas été retenue.',
+            link=reverse('provider_proposals')
+        )
+        
+        # Envoyer un email au prestataire
+        from .email_service import send_proposal_rejected_email
+        try:
+            try:
+                send_proposal_rejected_email.delay(proposal.id)
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"Erreur d'envoi d'email (rejected) : {e}")
+        except Exception as e:
+            logger.error(f"ClientProposalRejectView: Failed to trigger email task - {str(e)}")
+            
+        messages.info(request, 'La proposition a été refusée.')
+        return redirect('client_proposals', request_id=proposal.service_request.id)
+
+class ProviderSearchView(ClientRequiredMixin, ListView):
+    """Vue de recherche avancée de prestataires avec filtres"""
+    model = User
+    template_name = 'services/client/provider_search.html'
+    context_object_name = 'providers'
+    paginate_by = 12
+    
+    def get_queryset(self):
+        from .filters import ProviderFilter
+        
+        # Récupérer tous les prestataires avec leurs profils
+        queryset = User.objects.filter(role='PRESTATAIRE').select_related('provider_profile').prefetch_related('provider_profile__competences')
+        
+        # Appliquer les filtres
+        filter_set = ProviderFilter(self.request.GET, queryset=queryset)
+        queryset = filter_set.qs
+        
+        # Annoter avec la note moyenne et le nombre d'avis
+        queryset = queryset.annotate(
+            avg_rating=Avg('reviews_received__rating'),
+            review_count=Count('reviews_received')
+        )
+        
+        # Annotation Premium pour le tri déterministe
+        from django.db.models import Case, When, Value, BooleanField
+        from django.utils import timezone
+        queryset = queryset.annotate(
+            is_premium=Case(
+                When(
+                    user_subscriptions__plan__is_featured=True, 
+                    user_subscriptions__is_active=True, 
+                    user_subscriptions__end_date__gt=timezone.now(), 
+                    then=Value(True)
+                ),
+                default=Value(False),
+                output_field=BooleanField()
+            )
+        )
+        
+        # Tri déterministe : Profil Vérifié > Premium > Score de Réputation > Note Moyenne
+        queryset = queryset.order_by(
+            '-is_verified_profile', 
+            '-is_premium', 
+            '-provider_profile__reputation_score', 
+            '-avg_rating'
+        )
+        
+        # Tri utilisateur (barre de tri de la page)
+        sort = self.request.GET.get('sort')
+        if sort == 'rating':
+            queryset = queryset.order_by('-avg_rating', '-provider_profile__reputation_score')
+        elif sort == 'experience':
+            queryset = queryset.order_by('-provider_profile__experience_years', '-avg_rating')
+        elif sort == 'missions':
+            queryset = queryset.order_by('-provider_profile__nombre_missions_realisees', '-avg_rating')
+        elif sort == 'tarif':
+            queryset = queryset.order_by('provider_profile__flat_rate_fcfa', '-avg_rating')
+        
+        return queryset
+    
+    def get_client_ip(self):
+        """Récupérer l'adresse IP du client"""
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = self.request.META.get('REMOTE_ADDR')
+        return ip
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['filter'] = ProviderFilter(self.request.GET)
+        
+        # Préserver les paramètres de filtre dans la pagination (hors page)
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        context['filter_params'] = params.urlencode()
+        
+        # Passer les IDs des prestataires favoris pour l'affichage du coeur
+        if self.request.user.is_authenticated:
+            from .models import Favorite
+            context['user_favorite_provider_ids'] = list(
+                Favorite.objects.filter(user=self.request.user, provider__isnull=False)
+                .values_list('provider_id', flat=True)
+            )
+        else:
+            context['user_favorite_provider_ids'] = []
+            
+        return context
+
+
+class ProviderCompareView(ClientRequiredMixin, TemplateView):
+    """Vue de comparaison de prestataires (jusqu'à 3)"""
+    template_name = 'services/client/provider_compare.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        provider_ids = self.request.GET.get('ids', '').split(',')
+        
+        providers = []
+        for provider_id in provider_ids:
+            if provider_id.strip():
+                try:
+                    provider = User.objects.get(
+                        id=int(provider_id.strip()),
+                        role='PRESTATAIRE'
+                    )
+                    avg_rating = provider.reviews_received.aggregate(
+                        avg_rating=Avg('rating')
+                    )['avg_rating'] or 0
+                    review_count = provider.reviews_received.count()
+                    completed_missions = provider.provider_profile.nombre_missions_realisees or 0
+                    success_rate = provider.provider_profile.taux_succes or 0
+                    experience_years = provider.provider_profile.experience_years or 0
+                    flat_rate = provider.provider_profile.flat_rate_fcfa or 0
+                    
+                    # Calculate comprehensive score (0-100)
+                    # Rating: 40% (0-5 stars)
+                    rating_score = (avg_rating / 5) * 40
+                    # Success rate: 30% (0-100%)
+                    success_score = (success_rate / 100) * 30
+                    # Experience: 15% (0-10+ years, capped at 10)
+                    experience_score = min(experience_years, 10) / 10 * 15
+                    # Completed missions: 10% (0-50+ missions, capped at 50)
+                    missions_score = min(completed_missions, 50) / 50 * 10
+                    # Reviews: 5% (0-20+ reviews, capped at 20)
+                    reviews_score = min(review_count, 20) / 20 * 5
+                    
+                    total_score = rating_score + success_score + experience_score + missions_score + reviews_score
+                    
+                    provider_data = {
+                        'user': provider,
+                        'profile': provider.provider_profile,
+                        'avg_rating': avg_rating,
+                        'review_count': review_count,
+                        'completed_missions': completed_missions,
+                        'success_rate': success_rate,
+                        'experience_years': experience_years,
+                        'flat_rate': flat_rate,
+                        'total_score': round(total_score, 1)
+                    }
+                    providers.append(provider_data)
+                except (User.DoesNotExist, ProviderProfile.DoesNotExist):
+                    continue
+        
+        # Sort providers by score and determine the best
+        providers_sorted = sorted(providers, key=lambda x: x['total_score'], reverse=True)
+        best_provider = providers_sorted[0] if providers_sorted else None
+        
+        context['providers'] = providers_sorted[:3]  # Maximum 3 prestataires
+        context['best_provider'] = best_provider
+        return context
+
+
+class ProviderPublicProfileView(ClientRequiredMixin, DetailView):
+    """Vue publique du profil d'un prestataire pour les clients"""
+    model = User
+    template_name = 'services/client/provider_profile.html'
+    context_object_name = 'provider_user'
+    
+    def get_object(self, queryset=None):
+        provider_id = self.kwargs.get('provider_id')
+        return get_object_or_404(User, id=provider_id)
+        
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        provider_user = self.get_object()
+        
+        try:
+            profile = ProviderProfile.objects.get(user=provider_user)
+            context['profile'] = profile
+        except ProviderProfile.DoesNotExist:
+            profile = None
+            context['profile'] = None
+            
+        # Vérification de la mise en relation validée (proposition acceptée) pour afficher les données privées
+        has_connection = Proposal.objects.filter(
+            provider=provider_user, 
+            service_request__client=self.request.user,
+            status='accepted'
+        ).exists()
+        
+        context['has_connection'] = has_connection
+        context['can_view_full_profile'] = has_connection
+
+        # Les services et le portfolio sont désormais publics pour attirer les clients
+        context['services'] = ServiceOffer.objects.filter(
+            provider=provider_user,
+            is_active=True,
+        ).order_by('-created_at')
+        
+        context['portfolio_items'] = PortfolioItem.objects.filter(provider=provider_user)
+
+        # Parcours : expériences et formations
+        context['experiences'] = (
+            profile.experiences.all()
+            if profile else Experience.objects.none()
+        )
+        context['educations'] = (
+            profile.educations.all()
+            if profile else Education.objects.none()
+        )
+        
+        # Les avis publics
+        context['reviews'] = Review.objects.filter(
+            provider=provider_user,
+            is_public=True,
+        ).order_by('-created_at')
+        
+        # Récupérer la dernière demande ouverte du client pour permettre la mise en relation
+        active_request = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status=ServiceRequest.Status.OPEN
+        ).order_by('-created_at').first()
+        context['active_request'] = active_request
+        
+        # Vérification si ce prestataire est en favori
+        if self.request.user.is_authenticated and context['profile']:
+            from .models import Favorite
+            context['is_favorite'] = Favorite.objects.filter(
+                user=self.request.user, 
+                provider=context['profile']
+            ).exists()
+        else:
+            context['is_favorite'] = False
+            
+        return context
+
+
+class ClientDeliveryListView(ClientRequiredMixin, ListView):
+    """Voir les livraisons pour une demande"""
+    model = Delivery
+    template_name = 'services/client/delivery_list.html'
+    context_object_name = 'deliveries'
+
+    def get_queryset(self):
+        request_id = self.kwargs.get('request_id')
+        return Delivery.objects.filter(
+            service_request_id=request_id,
+            service_request__client=self.request.user
+        ).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['service_request'] = get_object_or_404(
+            ServiceRequest, id=self.kwargs.get('request_id'), client=self.request.user
+        )
+        return context
+
+
+class ClientDeliveryAcceptView(ClientRequiredMixin, View):
+    """Accepter une livraison"""
+    
+    def post(self, request, *args, **kwargs):
+        delivery_id = kwargs.get('delivery_id')
+        delivery = get_object_or_404(
+            Delivery, id=delivery_id, service_request__client=request.user
+        )
+        
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        
+        delivery.is_accepted = True
+        delivery.accepted_at = timezone.now()
+        delivery.save()
+        
+        # Notification au prestataire
+        Notification.objects.create(
+            user=delivery.provider,
+            type=Notification.NotificationType.DELIVERY_ACCEPTED,
+            title='Livraison acceptée !',
+            message=f'Le client a accepté votre livraison pour "{delivery.service_request.title}".',
+            link=reverse('provider_deliveries')
+        )
+        
+        # Libérer les fonds automatiquement
+        service_request = delivery.service_request
+        if service_request.payment_status == 'escrow':
+            from .models import Transaction
+            transaction = Transaction.objects.filter(
+                service_request=service_request, 
+                status=Transaction.Status.ESCROW
+            ).first()
+            if transaction:
+                transaction.status = Transaction.Status.RELEASED
+                transaction.save()
+                service_request.payment_status = 'paid'
+                service_request.status = ServiceRequest.Status.COMPLETED
+                service_request.save()
+                
+                accepted_proposal = service_request.proposals.filter(status='accepted').first()
+                if accepted_proposal:
+                    wallet = accepted_proposal.provider.wallet
+                    wallet.pending_balance -= transaction.amount
+                    wallet.balance += transaction.amount
+                    wallet.save()
+                    
+                    # Inviter le prestataire à noter le client
+                    Notification.objects.create(
+                        user=accepted_proposal.provider,
+                        type=Notification.NotificationType.MISSION_ENDED,
+                        title='Mission terminée - Évaluez le client',
+                        message=f'Les fonds ont été libérés pour "{service_request.title}". Laissez un avis !',
+                        link=reverse('provider_client_review_new', kwargs={'request_id': service_request.id})
+                    )
+                    
+        review_url = reverse('client_review_create', kwargs={'request_id': service_request.id})
+        
+        if is_ajax:
+            return JsonResponse({
+                'status': 'success', 
+                'message': 'Livraison acceptée ! Les fonds ont été libérés.',
+                'redirect_url': review_url
+            })
+            
+        messages.success(request, 'Livraison acceptée et fonds libérés !')
+        return redirect(review_url)
+
+
+class ClientInvoiceListView(ClientRequiredMixin, ListView):
+    """Voir les factures pour une demande"""
+    model = Invoice
+    template_name = 'services/client/invoice_list.html'
+    context_object_name = 'invoices'
+
+    def get_queryset(self):
+        request_id = self.kwargs.get('request_id')
+        return Invoice.objects.filter(
+            service_request_id=request_id,
+            service_request__client=self.request.user
+        ).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['service_request'] = get_object_or_404(
+            ServiceRequest, id=self.kwargs.get('request_id'), client=self.request.user
+        )
+        return context
+
+
+class ClientInvoicePayView(ClientRequiredMixin, View):
+    """Payer une facture (Simulation)"""
+    
+    def post(self, request, *args, **kwargs):
+        invoice_id = kwargs.get('invoice_id')
+        invoice = get_object_or_404(
+            Invoice, id=invoice_id, service_request__client=request.user
+        )
+        
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        
+        if invoice.status == Invoice.Status.PAID:
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': 'Déjà payée'})
+            messages.info(request, 'Cette facture est déjà payée.')
+            return redirect('client_request_invoices', request_id=invoice.service_request.id)
+            
+        invoice.status = Invoice.Status.PAID
+        invoice.paid_at = timezone.now()
+        invoice.save()
+        
+        # Mettre à jour le gain total du prestataire
+        provider_profile = invoice.provider.provider_profile
+        provider_profile.total_earned_fcfa += invoice.amount_fcfa
+        provider_profile.save()
+
+        # Clôturer la mission si nécessaire (logique : paiement facture = fin de mission)
+        service_request = invoice.service_request
+        if service_request.status != ServiceRequest.Status.COMPLETED:
+            service_request.status = ServiceRequest.Status.COMPLETED
+            service_request.completed_at = timezone.now()
+            service_request.save()
+            
+            # Incrémenter le nombre de missions réussies du prestataire
+            provider_profile.nombre_missions_realisees += 1
+            provider_profile.save()
+
+        # Notification au prestataire
+        Notification.objects.create(
+            user=invoice.provider,
+            type=Notification.NotificationType.INVOICE_PAID,
+            title='Paiement reçu & Mission Terminée !',
+            message=f'Le client a payé la facture de {invoice.amount_fcfa} FCFA. La mission "{service_request.title}" est désormais marquée comme terminée.',
+            link=reverse('provider_invoices')
+        )
+        
+        if is_ajax:
+            return JsonResponse({'status': 'success', 'message': f'Paiement de {invoice.amount_fcfa} FCFA effectué !'})
+            
+        messages.success(request, f'Paiement de {invoice.amount_fcfa} FCFA effectué avec succès !')
+        return redirect('client_request_invoices', request_id=invoice.service_request.id)
+
+
+class ReportIssueView(ClientRequiredMixin, CreateView):
+    """Signaler un problème sur une mission"""
+    model = IssueReport
+    form_class = IssueReportForm
+    template_name = 'services/client/report_issue.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        request_id = self.kwargs.get('request_id')
+        if request_id:
+            context['service_request'] = get_object_or_404(
+                ServiceRequest, 
+                id=request_id, 
+                client=self.request.user
+            )
+        return context
+    
+    def form_valid(self, form):
+        request_id = self.kwargs.get('request_id')
+        if request_id:
+            service_request = get_object_or_404(
+                ServiceRequest, 
+                id=request_id, 
+                client=self.request.user
+            )
+            form.instance.service_request = service_request
+        
+        form.instance.reporter = self.request.user
+        
+        # Créer le signalement
+        response = super().form_valid(form)
+        
+        # Notifier les administrateurs
+        from django.contrib.auth.models import User
+        from django.core.mail import send_mail
+        from django.conf import settings
+        
+        admin_users = User.objects.filter(is_staff=True, is_active=True)
+        
+        # Envoyer un email aux administrateurs
+        subject = f"🚨 Nouveau signalement de problème - {form.instance.title}"
+        message = f"""
+Un nouveau problème a été signalé sur Linker :
+
+Type : {form.instance.get_issue_type_display()}
+Priorité : {form.instance.get_priority_display()}
+Signaleur : {self.request.user.get_full_name() or self.request.user.username}
+Mission : {form.instance.service_request.title if form.instance.service_request else 'Non spécifiée'}
+
+Description :
+{form.instance.description}
+
+Date : {form.instance.created_at.strftime('%d/%m/%Y %H:%M')}
+
+Veuillez examiner ce signalement dans l'administration.
+        """
+        
+        try:
+            send_mail(
+                subject=subject,
+                message=message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[admin.email for admin in admin_users],
+                fail_silently=False
+            )
+        except Exception as e:
+            logger.error(f"Erreur lors de l'envoi de l'email aux administrateurs: {e}")
+        
+        # Créer une notification pour l'utilisateur
+        Notification.objects.create(
+            user=self.request.user,
+            type=Notification.NotificationType.REQUEST_UPDATED,
+            title='Problème signalé',
+            message=f'Votre signalement "{form.instance.title}" a été transmis à notre équipe d\'administrateurs.',
+            link=f'/services/client/issue/{form.instance.id}/'
+        )
+        
+        messages.success(
+            self.request, 
+            'Votre signalement a été enregistré avec succès. Notre équipe d\'administrateurs examinera votre demande dans les plus brefs délais.'
+        )
+        
+        return response
+    
+    def get_success_url(self):
+        return reverse_lazy('client_request_list')
+
+
+class IssueDetailView(ClientRequiredMixin, DetailView):
+    """Voir les détails d'un signalement"""
+    model = IssueReport
+    template_name = 'services/client/issue_detail.html'
+    context_object_name = 'issue'
+    
+    def get_object(self, queryset=None):
+        issue_id = self.kwargs.get('issue_id')
+        return get_object_or_404(
+            IssueReport, 
+            id=issue_id, 
+            reporter=self.request.user
+        )
+
+
+class ClientArchivesView(ClientRequiredMixin, ListView):
+    """Vue des archives demandes terminées"""
+    model = ServiceRequest
+    template_name = 'services/client/archives.html'
+    context_object_name = 'archived_requests'
+    paginate_by = 12
+    
+    def get_queryset(self):
+        queryset = ServiceRequest.objects.filter(
+            client=self.request.user,
+            status__in=['terminee', 'annulee']
+        ).select_related('category', 'subcategory')\
+         .prefetch_related('proposals', 'proposals__provider')\
+         .order_by('-updated_at')
+        
+        # Filtres
+        status = self.request.GET.get('status')
+        category = self.request.GET.get('category')
+        date_from = self.request.GET.get('date_from')
+        date_to = self.request.GET.get('date_to')
+        
+        if status:
+            queryset = queryset.filter(status=status)
+        
+        if category:
+            queryset = queryset.filter(category_id=category)
+        
+        if date_from:
+            try:
+                queryset = queryset.filter(created_at__gte=date_from)
+            except ValueError:
+                pass
+        
+        if date_to:
+            try:
+                queryset = queryset.filter(created_at__lte=date_to)
+            except ValueError:
+                pass
+        
+        return queryset
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
+        context['current_status'] = self.request.GET.get('status', '')
+        context['current_category'] = self.request.GET.get('category', '')
+        context['current_date_from'] = self.request.GET.get('date_from', '')
+        context['current_date_to'] = self.request.GET.get('date_to', '')
+        
+        # Statistiques des archives
+        archived_requests = self.get_queryset()
+        context['total_archived'] = archived_requests.count()
+        context['completed_count'] = archived_requests.filter(status='terminee').count()
+        context['cancelled_count'] = archived_requests.filter(status='annulee').count()
+        
+        # Budget total des missions terminées
+        total_spent = archived_requests.filter(
+            status='terminee'
+        ).aggregate(total=Sum('budget_fcfa'))['total'] or 0
+        context['total_spent'] = total_spent
+        
+        # Temps moyen de complétion
+        completed_requests = archived_requests.filter(status='terminee', completed_at__isnull=False)
+        if completed_requests.exists():
+            avg_duration = completed_requests.aggregate(
+                avg_duration=Avg(F('completed_at') - F('created_at'))
+            )['avg_duration']
+            context['avg_completion_days'] = avg_duration.days if avg_duration else 0
+        else:
+            context['avg_completion_days'] = 0
+        
+        return context
+
+
+class ClientAnalyticsView(ClientRequiredMixin, TemplateView):
+    """Vue du dashboard analytics avec graphiques dynamiques"""
+    template_name = 'services/client/dashboard_analytics.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        
+        # Importer les utilitaires d'analyse
+        from .utils_analytics import get_client_spending_analytics, get_category_analytics
+        
+        # Récupérer les données analytiques
+        months = int(self.request.GET.get('months', 12))
+        spending_analytics = get_client_spending_analytics(user, months)
+        category_analytics = get_category_analytics(user, months)
+        
+        # Préparer les données pour le template
+        context['analytics'] = spending_analytics
+        context['category_analytics_raw'] = category_analytics
+        
+        return context
+
+
+class ClientSpendingAnalyticsAPIView(ClientRequiredMixin, View):
+    """API endpoint pour les données analytiques du client"""
+    
+    def get(self, request, *args, **kwargs):
+        from django.http import JsonResponse
+        from .utils_analytics import get_client_spending_analytics, get_category_analytics
+        
+        months = int(request.GET.get('months', 12))
+        spending_data = get_client_spending_analytics(request.user, months)
+        category_data = get_category_analytics(request.user, months)
+        
+        spending_data['category_analytics'] = category_data
+        
+        return JsonResponse(spending_data)
+class ServiceOfferListView(ListView):
+    """Catalogue des offres de services publiées par les prestataires"""
+    model = ServiceOffer
+    template_name = 'services/client/service_offer_list.html'
+    context_object_name = 'offers'
+    paginate_by = 12
+
+    def get_queryset(self):
+        queryset = ServiceOffer.objects.filter(is_active=True).select_related('provider', 'category')
+        
+        # Filtrage par catégorie
+        category_id = self.request.GET.get('category')
+        if category_id:
+            queryset = queryset.filter(category_id=category_id)
+            
+        # Recherche par mot-clé
+        q = self.request.GET.get('q')
+        if q:
+            queryset = queryset.filter(
+                Q(title__icontains=q) | 
+                Q(description__icontains=q) |
+                Q(provider__username__icontains=q)
+            )
+            
+        return queryset.order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.exclude(name__icontains='informatique').order_by('name')
+        return context
+
+
+class ServiceOfferDetailView(DetailView):
+    """Détail d'une offre de service spécifique"""
+    model = ServiceOffer
+    template_name = 'services/client/service_offer_detail.html'
+    context_object_name = 'offer'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Autres offres du même prestataire
+        context['other_offers'] = ServiceOffer.objects.filter(
+            provider=self.object.provider,
+            is_active=True
+        ).exclude(id=self.object.id)[:3]
+        
+        # Vérifier si le client a déjà commandé cette offre
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'role') and self.request.user.role == 'client':
+            from .models import ServiceRequest
+            context['already_ordered'] = ServiceRequest.objects.filter(
+                client=self.request.user,
+                service_offer=self.object,
+                status__in=[ServiceRequest.Status.OPEN, ServiceRequest.Status.IN_PROGRESS]
+            ).exists()
+        else:
+            context['already_ordered'] = False
+            
+        return context
+
+
+
+
+class ServiceOfferCheckoutView(ClientRequiredMixin, View):
+    """
+    Checkout pour l'achat direct d'une offre de service.
+    Crée la ServiceRequest et redirige vers le paiement.
+    """
+    def dispatch(self, request, *args, **kwargs):
+        offer_id = kwargs.get('pk')
+        if offer_id and request.user.is_authenticated:
+            existing = ServiceRequest.objects.filter(
+                client=request.user,
+                service_offer_id=offer_id,
+                status__in=[ServiceRequest.Status.OPEN, ServiceRequest.Status.IN_PROGRESS]
+            ).first()
+            if existing:
+                messages.error(request, "Vous avez déjà une commande en cours pour ce service.")
+                return redirect('client_request_list')
+        return super().dispatch(request, *args, **kwargs)
+    def get(self, request, pk):
+        offer = get_object_or_404(ServiceOffer, pk=pk, is_active=True)
+        return render(request, 'services/client/checkout_service_offer.html', {'offer': offer})
+
+    def post(self, request, pk):
+        offer = get_object_or_404(ServiceOffer, pk=pk, is_active=True)
+        brief = request.POST.get('brief', '')
+
+        # Quota mensuel de missions publiées (même règle que ClientRequestCreateView)
+        from .utils import check_user_subscription_limits
+        is_allowed, message = check_user_subscription_limits(request.user, 'requests')
+        if not is_allowed:
+            messages.warning(request, message)
+            return redirect('subscription_upgrade')
+
+        wallet, _ = Wallet.objects.get_or_create(user=request.user)
+        if wallet.balance < offer.price_fcfa:
+            missing = offer.price_fcfa - wallet.balance
+            messages.error(
+                request,
+                f"Fonds insuffisants pour commander cette offre. Il vous manque {missing} FCFA. Veuillez recharger votre portefeuille avant de poursuivre."
+            )
+            return redirect('client_wallet')
+
+        # 1. Création de la mission (ServiceRequest)
+        service_request = ServiceRequest.objects.create(
+            client=request.user,
+            title=f"Commande : {offer.title}",
+            description=f"Commande directe de l'offre '{offer.title}'.\n\nBrief du client :\n{brief}",
+            category=offer.category,
+            service_offer=offer,
+            budget_fcfa=offer.price_fcfa,
+            deadline=timezone.now() + timezone.timedelta(days=offer.delivery_days),
+            status=ServiceRequest.Status.IN_PROGRESS,
+            payment_status='pending'
+        )
+        
+        # 2. Création de la proposition acceptée
+        Proposal.objects.create(
+            provider=offer.provider,
+            service_request=service_request,
+            price_fcfa=offer.price_fcfa,
+            message="Commande automatique issue de l'offre de service.",
+            delivery_days=offer.delivery_days,
+            status=Proposal.Status.ACCEPTED
+        )
+        
+        # 3. Notification et Conversation
+        Notification.objects.create(
+            user=offer.provider,
+            type=Notification.NotificationType.REQUEST_UPDATED,
+            title="Nouvelle commande de service !",
+            message=f"{request.user.username} a commandé votre service : {offer.title}.",
+            link=reverse('provider_ongoing_missions')
+        )
+        
+        conversation, _ = Conversation.objects.get_or_create(
+            client=request.user,
+            provider=offer.provider,
+            service_request=service_request
+        )
+        
+        if brief:
+            Message.objects.create(
+                conversation=conversation,
+                sender=request.user,
+                content=f"Bonjour, je viens de commander votre service '{offer.title}'.\n\nVoici mon brief :\n{brief}"
+            )
+        
+        messages.success(request, "Commande initiée ! Veuillez procéder au dépôt des fonds sur le séquestre pour valider le démarrage.")
+        
+        # 4. Transfert vers le paiement du projet au lieu d'une redirection GET (qui cause un 405 Method Not Allowed)
+        from .payment_views import InitiateProjectPaymentView
+        return InitiateProjectPaymentView.as_view()(request, request_id=service_request.id)
+
+class ClientWalletView(ClientRequiredMixin, TemplateView):
+    """Affiche le portefeuille client, le solde et l'historique"""
+    template_name = 'services/client/wallet.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from .models import Wallet
+        wallet, _ = Wallet.objects.get_or_create(user=self.request.user)
+        context['wallet'] = wallet
+        return context
+
+class ClientDepositView(ClientRequiredMixin, View):
+    """Crée une transaction de dépôt et redirige vers le simulateur"""
+    def post(self, request, *args, **kwargs):
+        amount_str = request.POST.get('amount')
+        from decimal import Decimal, InvalidOperation
+        from .models import Transaction
+        import uuid
+        
+        try:
+            amount = Decimal(amount_str)
+            if amount <= 0:
+                raise ValueError
+        except (ValueError, TypeError, InvalidOperation):
+            messages.error(request, "Montant invalide.")
+            return redirect('client_wallet')
+            
+        txn = Transaction.objects.create(
+            user=request.user,
+            amount=amount,
+            transaction_type=Transaction.Type.DEPOSIT,
+            status=Transaction.Status.PENDING,
+            payment_id=str(uuid.uuid4())
+        )
+        return redirect('payment_simulator', transaction_id=txn.payment_id)
+

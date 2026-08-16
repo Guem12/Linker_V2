@@ -1,0 +1,606 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Prestataires | Linker Admin{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+    /* ── Hero ── */
+    .prov-hero {
+        background: var(--gradient-primary);
+        border-radius: var(--radius);
+        padding: 1.5rem 2rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(79, 70, 229, 0.25);
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .prov-hero::before {
+        content: ''; position: absolute; top: -80px; right: -80px; width: 300px; height: 300px;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+        animation: orb 8s ease-in-out infinite;
+    }
+    .prov-hero::after {
+        content: ''; position: absolute; bottom: -60px; left: 40px; width: 220px; height: 220px;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+        animation: orb 10s ease-in-out infinite reverse;
+    }
+    @keyframes orb { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.4); opacity: 1; } }
+    .prov-hero .badge-label {
+        background: rgba(167, 139, 250, 0.2);
+        color: #c4b5fd;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        padding: 0.5rem 1.25rem;
+        border-radius: 30px;
+        display: inline-block;
+        margin-bottom: 1rem;
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* ── Mini stat pills ── */
+    .hero-stat {
+        background:rgba(255,255,255,.08); border-radius:14px; padding:.75rem 1.25rem;
+        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.1);
+    }
+    .hero-stat .hs-val { font-size:1.5rem; font-weight:900; color:#fff; letter-spacing:-1px; }
+    .hero-stat .hs-lbl { font-size:.6rem; font-weight:700; letter-spacing:.1em; color:rgba(255,255,255,.5); text-transform:uppercase; }
+
+    /* ── Filter Card ── */
+    .filter-card {
+        background: var(--card);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-premium);
+        padding: 1rem;
+        margin-bottom: 1.25rem;
+        transition: all 0.3s;
+    }
+    .filter-card:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(0,0,0,0.05); }
+
+    .filter-card .form-control, .filter-card .form-select {
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        background: var(--bg);
+        font-weight: 600;
+        color: var(--txt);
+        padding: 0.5rem 0.75rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .filter-card .form-control:focus, .filter-card .form-select:focus {
+        border-color: var(--p);
+        box-shadow: 0 0 0 4px var(--p-glow);
+        background: #fff;
+    }
+
+    /* ── Table ── */
+    .prov-table {
+        background: var(--card);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--shadow-premium);
+    }
+    .prov-table thead th {
+        background: var(--gradient-primary);
+        color: rgba(199, 210, 254, 0.9) !important;
+        border: 0 !important;
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+        font-weight: 800;
+        padding: 0.75rem 1rem;
+        text-transform: uppercase;
+    }
+    .prov-table tbody tr { border-bottom: 1px solid var(--border); transition: all 0.3s; }
+    .prov-table tbody tr:hover { background: var(--p-glow); }
+
+    /* ── Provider Avatar ── */
+    .prov-avatar {
+        width:44px; height:44px; border-radius:12px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.1rem; font-weight:900; color:#fff;
+        background: var(--gradient-primary);
+        box-shadow:0 6px 16px rgba(99,102,241,.35);
+    }
+    .online-dot {
+        position:absolute; bottom:-2px; right:-2px;
+        width:14px; height:14px; border-radius:50%;
+        background:#10b981; border:2px solid var(--card);
+        box-shadow:0 0 8px rgba(16,185,129,.5);
+    }
+
+    /* ── Skill badges ── */
+    .skill-pill {
+        background: var(--gradient-primary);
+        color:#fff !important; border:1px solid rgba(255,255,255,.2);
+        border-radius:20px; padding:.25rem .75rem;
+        font-size:.7rem; font-weight:700; display:inline-block;
+    }
+
+    /* ── Stars ── */
+    .star-val { font-size:1.1rem; font-weight:900; color:#fff; }
+    .star-wrap {
+        background: var(--gradient-primary);
+        border-radius:12px; padding:.4rem .8rem;
+        display:inline-flex; align-items:center; gap:.4rem;
+        box-shadow:0 4px 12px rgba(217,119,6,.3);
+    }
+
+    /* ── Status ── */
+    .badge-actif    { background: var(--gradient-primary);color:#fff;padding:.35rem .9rem;border-radius:20px;font-size:.62rem;font-weight:800; }
+    .badge-suspendu { background: var(--gradient-primary);color:#fff;padding:.35rem .9rem;border-radius:20px;font-size:.62rem;font-weight:800; }
+
+    /* ── Dropdown ── */
+    .dropdown-menu { border:1px solid var(--border)!important; border-radius:16px!important; box-shadow:var(--shadow-lg)!important; padding:.5rem!important; background:#ffffff!important; z-index: 1050 !important; }
+    body.dark-mode .dropdown-menu, [data-bs-theme="dark"] .dropdown-menu { background:#1e293b!important; }
+    .dropdown-item { border-radius:10px!important; font-weight:700!important; font-size:.85rem!important; color:var(--txt)!important; }
+    .dropdown-item:hover { background:var(--p-glow)!important; color:var(--p)!important; }
+
+    /* ── Pagination ── */
+    .page-link-fancy {
+        width:34px;height:34px;border-radius:9px;border:1px solid var(--border);
+        display:inline-flex;align-items:center;justify-content:center;
+        font-weight:800;font-size:.82rem;transition:all .2s;cursor:pointer;
+        background:var(--card);color:var(--txt-m);text-decoration:none;
+    }
+    .page-link-fancy:hover{background:var(--p-glow);color:var(--p);border-color:var(--p);}
+    .page-link-fancy.active{background: var(--gradient-primary);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(99,102,241,.35);}
+
+    /* ── Utility Classes ── */
+    .hero-title { color: #fff !important; font-size: 2.1rem; }
+    .hero-desc { color: rgba(199, 210, 254, 0.7); font-weight: 600; }
+    .btn-create-prov { background: var(--gradient-primary); color: #fff; box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3); border: none; }
+    .btn-create-prov:hover { background: var(--gradient-primary); color: #fff; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4); }
+    .dropdown-btn { background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 0.85rem; color: #1e293b; transition: all 0.2s; }
+    body.dark-mode .dropdown-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--txt); }
+    body.dark-mode .dropdown-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .modal-icon { width: 60px; height: 60px; border-radius: 16px; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.5rem; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3); }
+    .prov-name { font-size: 0.95rem; }
+    .prov-email { font-size: 0.8rem; }
+    .prov-phone { font-size: 0.75rem; color: #6366f1; }
+    .skill-count { font-size: 0.8rem; align-self: center; }
+    .star-val { font-size: 1.1rem; font-weight: 900; color: #fff; }
+    .star-note { font-size: 0.65rem; }
+    .rate-value { font-size: 1.05rem; }
+    .rate-label { font-size: 0.62rem; letter-spacing: 0.08em; color: #6366f1; }
+    .icon-tiny { font-size: 0.4rem; vertical-align: middle; }
+    .pagination-nav { border-top: 1px solid var(--border); }
+    .chevron-icon { font-size: 1rem; }
+    .toggle-password-btn { border: 1.5px solid var(--border); border-left: none; background: var(--bg); color: var(--txt-m); padding: 0 0.75rem; border-radius: 0 10px 10px 0; }
+    .eye-icon { font-size: 0.8rem; }
+    .modal-title { color: var(--txt); font-size: 1.4rem; letter-spacing: -0.01em; }
+    .modal-desc { font-size: 0.85rem; color: var(--txt-m); font-weight: 500; }
+    .btn-modal-submit { background: var(--gradient-primary); border: none; font-size: 0.9rem; }
+    .z-index-1 { z-index: 1; }
+    .min-width-220 { min-width: 220px; }
+    .min-width-200 { min-width: 200px; }
+    .min-width-175 { min-width: 175px; }
+    .animation-delay-1 { animation-delay: 0.1s; }
+    .animation-delay-2 { animation-delay: 0.2s; }
+    .star-icon { font-size: 0.85rem; }
+    .dropdown-min-width { min-width: 200px; }
+    .icon-eye { color: #6366f1; }
+    .icon-edit { color: #d97706; }
+    .verified-badge { font-size: 0.85rem; }
+    .btn-export { background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .avatar-img { width: 44px; height: 44px; object-fit: cover; border-radius: 12px; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+
+<!-- ── Hero ── -->
+<div class="prov-hero animate-up">
+    <div class="position-relative z-index-1">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <span class="badge-label"><i class="fas fa-tools me-1"></i> TALENT POOL</span>
+                <h1 class="admin-title mb-1 hero-title">Répertoire Prestataires</h1>
+                <p class="mb-3 hero-desc">
+                    Auditez et gérez tous les experts de la plateforme.
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2 align-self-start">
+                <a href="{% url 'admin_export_providers' %}" class="btn fw-800 px-4 py-2 rounded-pill btn-export">
+                    <i class="fas fa-file-csv me-2"></i> Exporter CSV
+                </a>
+                <button type="button" id="openCreateProvider" class="btn fw-800 px-4 py-2 rounded-pill shadow-lg btn-create-prov">
+                    <i class="fas fa-plus-circle me-2"></i> Nouveau Prestataire
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Filters ── -->
+<div class="filter-card animate-up animation-delay-1">
+    <form method="get">
+        <div class="d-flex flex-wrap gap-3 align-items-end">
+            <div class="flex-grow-1 min-width-220">
+                <label class="form-label small fw-800 text-muted text-uppercase mb-2">Recherche</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="search" class="form-control border-0 bg-light"
+                           placeholder="Nom, ID ou email..." value="{{ request.GET.search }}">
+                </div>
+            </div>
+            <div class="min-width-200">
+                <label class="form-label small fw-800 text-muted text-uppercase mb-2">Compétence</label>
+                <select name="skill" class="form-select border-0 bg-light fw-600" title="Filtrer par compétence">
+                    <option value="">Toutes les expertises</option>
+                    {% for skill in skills %}
+                        <option value="{{ skill.id }}" {% if request.GET.skill == skill.id|stringformat:"s" %}selected{% endif %}>
+                            {{ skill.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="min-width-175">
+                <label class="form-label small fw-800 text-muted text-uppercase mb-2">Réputation</label>
+                <select name="rating" class="form-select border-0 bg-light fw-600" title="Filtrer par réputation">
+                    <option value="">Toute note</option>
+                    <option value="4" {% if request.GET.rating == "4" %}selected{% endif %}>4+ ★ Elite</option>
+                    <option value="3" {% if request.GET.rating == "3" %}selected{% endif %}>3+ ★ Confirmé</option>
+                </select>
+            </div>
+            <div class="d-flex gap-2 flex-shrink-0">
+                <button type="submit" class="btn rounded-pill px-4 fw-700 btn-filter">
+                    <i class="fas fa-sliders-h me-2"></i>Filtrer
+                </button>
+                <a href="{% url 'admin_providers' %}" class="btn btn-light rounded-pill border fw-700">
+                    <i class="fas fa-undo me-1"></i>Reset
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- ── Table ── -->
+<div class="prov-table animate-up animation-delay-2">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 text-nowrap">
+            <thead>
+                <tr>
+                    <th class="ps-4">Expert</th>
+                    <th>Domaines d'activité</th>
+                    <th class="text-center">Réputation</th>
+                    <th class="text-center">Tarif / h</th>
+                    <th class="text-center">Statut</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in providers %}
+                <tr>
+                    <!-- Expert -->
+                    <td class="ps-4 py-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="position-relative flex-shrink-0">
+                                {% if p.user.avatar %}
+                                    <img src="{{ p.user.avatar.url }}" class="rounded-3 shadow avatar-img" alt="Avatar de {{ p.user.get_full_name|default:p.user.display_name }}">
+                                {% else %}
+                                    <div class="prov-avatar">{{ p.user.display_name|first|upper }}</div>
+                                {% endif %}
+                                {% if p.user.is_active_account %}<div class="online-dot"></div>{% endif %}
+                            </div>
+                            <div>
+                                <div class="fw-900 mb-1 prov-name">
+                                    {{ p.user.get_full_name|default:p.user.display_name }}
+                                    {% if p.user.is_verified_profile %}
+                                        <span class="text-success ms-1 verified-badge" title="Profil vérifié"><i class="fa-solid fa-circle-check"></i></span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted fw-600 prov-email">{{ p.user.email }}</div>
+                                <div class="fw-700 prov-phone">
+                                    {{ p.user.phone_number|default:"Pas de numéro" }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- Compétences -->
+                    <td class="py-2">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for skill in p.competences.all|slice:":3" %}
+                                <span class="skill-pill">{{ skill.nom }}</span>
+                            {% endfor %}
+                            {% if p.competences.count > 3 %}
+                                <span class="text-muted fw-700 skill-count">
+                                    +{{ p.competences.count|add:"-3" }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <!-- Réputation -->
+                    <td class="text-center py-2">
+                        <div class="star-wrap">
+                            <i class="fas fa-star text-white star-icon"></i>
+                            <span class="star-val">{{ p.reputation_score|floatformat:1 }}</span>
+                        </div>
+                        <div class="text-muted small fw-700 mt-1 star-note">/5</div>
+                    </td>
+
+                    <!-- Tarif -->
+                    <td class="text-center py-2">
+                        <div class="rate-label">Tarif Forfaitaire</div>
+                        <div class="fw-900 rate-value">{{ p.flat_rate_fcfa|default:0|intcomma }}</div>
+                        <div class="rate-currency">FCFA / mission</div>
+                    </td>
+
+                    <!-- Statut -->
+                    <td class="text-center py-2">
+                        {% if p.user.is_active_account %}
+                            <span class="badge-actif"><i class="fas fa-circle me-1 icon-tiny"></i>Actif</span>
+                        {% else %}
+                            <span class="badge-suspendu"><i class="fas fa-circle me-1 icon-tiny"></i>Suspendu</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="text-end pe-4 py-2">
+                        <div class="dropdown">
+                            <button class="btn rounded-pill px-4 py-2 fw-800 dropdown-toggle dropdown-btn"
+                                    data-bs-toggle="dropdown">
+                                Actions
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end dropdown-min-width"><li>
+                                    <a class="dropdown-item py-2" href="{% url 'admin_user_detail' p.user.id %}" title="Voir le profil complet">
+                                        <i class="fas fa-eye me-2 icon-eye"></i>Voir le profil
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-2" href="{% url 'admin_user_edit' p.user.id %}" title="Modifier ce prestataire">
+                                        <i class="fas fa-edit me-2 icon-edit"></i>Modifier
+                                    </a>
+                                </li>
+                                {% if p.user != request.user %}
+                                <li>
+                                    <a class="dropdown-item py-2 text-danger" href="{% url 'admin_user_delete' p.user.id %}" title="Supprimer ce prestataire">
+                                        <i class="fas fa-trash me-2"></i>Supprimer
+                                    </a>
+                                </li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider my-1 opacity-10"></li>
+                                <li>
+                                    <form action="{% url 'admin_user_toggle' p.user.id %}" method="post">
+                                        {% csrf_token %}
+                                        <button type="submit"
+                                                class="dropdown-item py-2 {% if p.user.is_active_account %}text-danger{% else %}text-success{% endif %}">
+                                            <i class="fas {% if p.user.is_active_account %}fa-user-slash{% else %}fa-user-check{% endif %} me-2"></i>
+                                            {% if p.user.is_active_account %}Suspendre{% else %}Réactiver{% endif %}
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <i class="fas fa-user-tie fa-3x mb-3 opacity-25"></i>
+                        <h6 class="fw-900 text-muted">Aucun prestataire trouvé</h6>
+                        <p class="small text-muted mb-0">Affinez vos critères de recherche.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="p-4 d-flex justify-content-center pagination-nav">
+        <nav>
+            <ul class="pagination justify-content-center mb-0 gap-2">{% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link-fancy" href="?page={{ page_obj.previous_page_number }}" title="Page précédente"><i class="fas fa-chevron-left"></i></a>
+                    </li>
+                {% endif %}
+                <li class="page-item"><span class="page-link-fancy active">{{ page_obj.number }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link-fancy" href="?page={{ page_obj.next_page_number }}" title="Page suivante"><i class="fas fa-chevron-right"></i></a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal is now part of admin_content -->
+<!-- ── Custom Modal Overlay Provider ── -->
+<style>
+#providerCreateOverlay {
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;
+  animation:fadeInOvl .2s ease;
+}
+#providerCreateOverlay.show{display:flex;}
+@keyframes fadeInOvl{from{opacity:0}to{opacity:1}}
+.cp-modal{
+  background:var(--card,#fff);border:1px solid var(--border,rgba(0,0,0,.1));
+  border-radius:24px;width:100%;max-width:600px;max-height:90vh;
+  overflow-y:auto;box-shadow:0 25px 60px -10px rgba(79,70,229,.3);
+  animation:slideUpOvl .25s cubic-bezier(.4,0,.2,1);margin:1rem;
+}
+@keyframes slideUpOvl{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.cp-header{
+  background: var(--gradient-primary);
+  border-radius:23px 23px 0 0;padding:1.5rem 2rem;text-align:center;position:relative;
+}
+.cp-header-icon{
+  width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  color:#fff;margin:0 auto .85rem;box-shadow:0 8px 20px rgba(0,0,0,.2);
+}
+.cp-close{
+  position:absolute;top:.85rem;right:.85rem;width:30px;height:30px;
+  border-radius:8px;background:rgba(255,255,255,.15);border:0;
+  color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .2s;
+}
+.cp-close:hover{background:rgba(255,255,255,.3);}
+.cp-body{padding:1.5rem 2rem;}
+.cp-label{display:block;font-size:.65rem;font-weight:800;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--txt-m,#64748b);margin-bottom:.4rem;}
+.cp-ig{display:flex;border-radius:10px;overflow:hidden;
+  border:1.5px solid var(--border,rgba(0,0,0,.1));
+  transition:border-color .2s,box-shadow .2s;margin-bottom:.85rem;}
+.cp-ig:focus-within{border-color:var(--p,#6366f1);box-shadow:0 0 0 3px var(--p-glow,rgba(99,102,241,.12));}
+.cp-ig-icon{padding:.6rem .8rem;background:var(--bg,#f8fafc);
+  border-right:1.5px solid var(--border,rgba(0,0,0,.1));color:var(--p,#6366f1);
+  font-size:.85rem;display:flex;align-items:center;}
+.cp-ig input,.cp-ig select{flex:1;border:0;outline:0;padding:.6rem .8rem;
+  background:var(--bg,#f8fafc);color:var(--txt,#1e293b);font-size:.88rem;font-weight:500;}
+.cp-footer{padding:1rem 2rem 1.5rem;border-top:1px solid var(--border,rgba(0,0,0,.08));
+  display:flex;justify-content:flex-end;gap:.75rem;}
+.cp-btn-cancel{padding:.5rem 1.1rem;border-radius:10px;
+  background:var(--bg,#f8fafc);border:1.5px solid var(--border,rgba(0,0,0,.1));
+  color:var(--txt,#1e293b);font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;}
+.cp-btn-cancel:hover{border-color:var(--p,#6366f1);color:var(--p,#6366f1);}
+.cp-btn-submit{padding:.5rem 1.5rem;border-radius:10px;border:0;
+  background: var(--gradient-primary);
+  color:#fff;font-weight:800;font-size:.85rem;cursor:pointer;
+  box-shadow:0 6px 16px rgba(99,102,241,.3);transition:all .2s;}
+.cp-btn-submit:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(99,102,241,.4);}
+.cp-pwd-wrap{position:relative;}
+.cp-pwd-toggle{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);
+  border:0;background:0;color:var(--txt-m,#64748b);cursor:pointer;font-size:.85rem;}
+@media (max-width: 768px) {
+  .cp-body > div { grid-template-columns: 1fr !important; gap: 1rem !important; }
+  .cp-modal {
+    margin: 1rem;
+    width: calc(100% - 2rem);
+    height: auto;
+    max-height: 90vh;
+    border-radius: 16px;
+    background: var(--bg) !important;
+  }
+  .cp-header { border-radius: 16px 16px 0 0; }
+}
+</style>
+
+<div id="providerCreateOverlay">
+  <div class="cp-modal">
+    <div class="cp-header">
+      <button class="cp-close" id="closeCreateProvider" title="Fermer"><i class="fas fa-times"></i></button>
+      <div class="cp-header-icon"><i class="fas fa-user-plus"></i></div>
+      <h5 style="color:#fff;font-size:1.25rem;font-weight:900;margin:0 0 .2rem;">Nouveau Prestataire</h5>
+      <div style="color:rgba(199,210,254,.75);font-size:.82rem;">Ajoutez un expert à la plateforme.</div>
+    </div>
+    <form action="{% url 'admin_user_create' %}" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="role" value="PRESTATAIRE">
+      <div class="cp-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 1.1rem;">
+          <div>
+            <label class="cp-label">Prénom *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-user"></i></span>
+              <input type="text" name="first_name" placeholder="Sékou" required>
+            </div>
+          </div>
+          <div>
+            <label class="cp-label">Nom *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="far fa-user"></i></span>
+              <input type="text" name="last_name" placeholder="Diarra" required>
+            </div>
+          </div>
+          <div style="grid-column:1/-1">
+            <label class="cp-label">Email *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-envelope"></i></span>
+              <input type="email" name="email" placeholder="expert@email.com" required>
+            </div>
+          </div>
+          <div style="grid-column:1/-1">
+            <label class="cp-label">Photo de profil (Optionnel)</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-camera"></i></span>
+              <input type="file" name="avatar" accept="image/*" style="padding: .4rem .8rem;">
+            </div>
+          </div>
+          <div>
+            <label class="cp-label">Téléphone *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-phone"></i></span>
+              <input type="text" name="phone_number" placeholder="+223 70 00..." required>
+            </div>
+          </div>
+          <div>
+            <label class="cp-label">Ville *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-map-marker-alt"></i></span>
+              <select name="city" required>
+                <option value="bamako" selected>Bamako</option>
+                <option value="kayes">Kayes</option>
+                <option value="mopti">Mopti</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="cp-label">Pays *</label>
+            <div class="cp-ig"><span class="cp-ig-icon"><i class="fas fa-globe-africa"></i></span>
+              <input type="text" name="country" value="Mali" required>
+            </div>
+          </div>
+          <div style="grid-column:1/-1">
+            <label class="cp-label">Mot de passe * (8 min.)</label>
+            <div class="cp-ig cp-pwd-wrap" style="margin-bottom:0;">
+              <span class="cp-ig-icon"><i class="fas fa-lock"></i></span>
+              <input type="password" name="password" id="cp-pwd" placeholder="••••••••" required minlength="8" style="padding-right:2.2rem;">
+              <button type="button" class="cp-pwd-toggle" id="cp-pwd-toggle"><i class="fas fa-eye" id="cp-pwd-icon"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cp-footer">
+        <button type="button" class="cp-btn-cancel" id="closeCreateProvider2">Annuler</button>
+        <button type="submit" class="cp-btn-submit"><i class="fas fa-user-plus me-2"></i>Créer le compte expert</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  var ov = document.getElementById('providerCreateOverlay');
+  document.getElementById('openCreateProvider').addEventListener('click', function() {
+    ov.classList.add('show'); document.body.style.overflow='hidden';
+  });
+  function close() { ov.classList.remove('show'); document.body.style.overflow=''; }
+  document.getElementById('closeCreateProvider').addEventListener('click', close);
+  document.getElementById('closeCreateProvider2').addEventListener('click', close);
+  ov.addEventListener('click', function(e){ if(e.target===ov) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+  var pi=document.getElementById('cp-pwd'), pt=document.getElementById('cp-pwd-toggle'), pico=document.getElementById('cp-pwd-icon');
+  if(pt) pt.addEventListener('click', function(){
+    var h=pi.type==='password'; pi.type=h?'text':'password';
+    pico.className=h?'fas fa-eye-slash':'fas fa-eye';
+  });
+})();
+</script>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-width]').forEach(function (el) {
+            var w = parseFloat(el.getAttribute('data-width')) || 0;
+            el.style.width = Math.min(w, 100) + '%';
+        });
+    });
+</script>
+{% endblock %}
+
+
+

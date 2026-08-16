@@ -1,0 +1,101 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Statistiques Plateforme | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.stats-hero { background: var(--gradient-primary); border-radius:24px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; position:relative; overflow:hidden; box-shadow:0 10px 30px rgba(99,102,241,.15); }
+body.dark-mode .stats-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+
+.stats-metric { background: #ffffff; border:1px solid var(--border); border-radius:14px; padding:.75rem 1rem; position:relative; overflow:hidden; transition:transform .3s; box-shadow: var(--shadow); }
+body.dark-mode .stats-metric { background: var(--card); }
+.stats-metric:hover { transform:translateY(-5px); box-shadow: var(--shadow-premium); }
+
+.sm-icon { width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.7rem;margin-bottom:.3rem; }
+.sm-v .sm-icon{background:rgba(99,102,241,.1);color:var(--p);}
+.sm-c .sm-icon{background:rgba(16,185,129,.1);color:var(--success);}
+.sm-e .sm-icon{background:rgba(245,158,11,.1);color:var(--warning);}
+.sm-a .sm-icon{background:rgba(239,68,68,.1);color:var(--danger);}
+
+.sm-label{font-size:.6rem;font-weight:800;letter-spacing:.08em;color:var(--txt-m);text-transform:uppercase;margin-bottom:.1rem;}
+.sm-val{font-size:1.2rem;font-weight:800;color:var(--txt);letter-spacing:-1px;line-height:1;}
+.sm-sub{font-size:.65rem;color:var(--txt-m);font-weight:600;margin-top:.1rem;}
+
+.chart-panel{background: var(--card);border:1px solid var(--border);border-radius:18px;box-shadow: var(--shadow);transition:box-shadow .3s;}
+.chart-panel:hover{box-shadow: var(--shadow-premium);}
+.chart-panel .cp-head{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.chart-panel .cp-body{padding:1rem;}
+
+.live-badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.6rem;font-weight:800;letter-spacing:.08em;color:#fff;text-transform:uppercase;background:rgba(255,255,255,0.2);padding:.3rem .75rem;border-radius:20px;}
+.live-badge::before{content:'';width:7px;height:7px;border-radius:50%;background:#fff;animation:ping 1.5s ease-in-out infinite;flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Hero -->
+<div class="stats-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(139,92,246,.2);color:#c4b5fd;font-size:.6rem;letter-spacing:.1em;"><i class="fas fa-chart-line me-1"></i>Analytique Globale</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:1.6rem;">Performances de la Plateforme</h1>
+        <p class="mb-0" style="color:rgba(199,210,254,.7);font-weight:500;font-size:.85rem;">Analyse détaillée des activités et des flux financiers.</p>
+      </div>
+      <div class="live-badge">Données à jour</div>
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-v"><div class="sm-icon"><i class="fas fa-file-invoice"></i></div><div class="sm-label">Factures</div><div class="sm-val">{{ stats.total_invoices|default:0 }}</div><div class="sm-sub">Total généré</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-c"><div class="sm-icon"><i class="fas fa-check-double"></i></div><div class="sm-label">Paiements</div><div class="sm-val">{{ stats.paid_invoices|default:0 }}</div><div class="sm-sub">Factures payées</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-e"><div class="sm-icon"><i class="fas fa-box"></i></div><div class="sm-label">Livraisons</div><div class="sm-val">{{ stats.total_delivery|default:0 }}</div><div class="sm-sub">Livrables soumis</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-a"><div class="sm-icon"><i class="fas fa-comments"></i></div><div class="sm-label">Échanges</div><div class="sm-val">{{ stats.active_conversations|default:0 }}</div><div class="sm-sub">Discussions actives</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4 animate-up" style="animation-delay:.1s;">
+  <div class="col-lg-6">
+    <div class="chart-panel h-100">
+      <div class="cp-head"><div><h6 class="fw-800 mb-1" style="color:var(--txt);">Distribution des Compétences</h6><p class="small mb-0" style="color:var(--txt-m);">Prestataires par domaine</p></div><span class="badge rounded-pill px-3 py-2 fw-800" style="background:var(--p-glow);color:var(--p);font-size:.6rem;"><i class="fas fa-users me-1"></i>Talents</span></div>
+      <div class="cp-body"><canvas id="skillsChart" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="chart-panel h-100">
+      <div class="cp-head"><div><h6 class="fw-800 mb-1" style="color:var(--txt);">Budget Moyen par Catégorie</h6><p class="small mb-0" style="color:var(--txt-m);">En FCFA — Tendance marché</p></div><span class="badge rounded-pill px-3 py-2 fw-800" style="background:rgba(8,145,178,.1);color:#0891b2;font-size:.6rem;"><i class="fas fa-chart-line me-1"></i>Marché</span></div>
+      <div class="cp-body"><canvas id="priceChart" height="200"></canvas></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const skillLabels=[], skillCounts=[];
+/* {% for s in skill_distribution %}{% if s.provider_count > 0 %} */
+skillLabels.push("{{ s.nom|escapejs }}");
+skillCounts.push(Number("{{ s.provider_count|default:0 }}"));
+/* {% endif %}{% endfor %} */
+if(!skillLabels.length){skillLabels.push("Dev Web","Design","Marketing","Consulting","Rédaction");skillCounts.push(15,12,8,6,4);}
+
+const priceLabels=[], priceData=[];
+/* {% for c in price_by_category %}{% if c.avg_price %} */
+priceLabels.push("{{ c.name|escapejs }}");
+priceData.push(Number("{{ c.avg_price|default:0 }}"));
+/* {% endif %}{% endfor %} */
+if(!priceLabels.length){priceLabels.push("Informatique","Design","Marketing","Rédaction","Juridique");priceData.push(250000,150000,95000,65000,300000);}
+
+const grid=document.body.classList.contains('dark-mode')?'rgba(255,255,255,.05)':'rgba(0,0,0,.04)';
+const tick='#94a3b8';
+
+const sCtx=document.getElementById('skillsChart').getContext('2d');
+const g1=sCtx.createLinearGradient(0,0,0,280);g1.addColorStop(0,'rgba(124,58,237,.8)');g1.addColorStop(1,'rgba(79,70,229,.2)');
+new Chart(sCtx,{type:'bar',data:{labels:skillLabels,datasets:[{label:'Prestataires',data:skillCounts,backgroundColor:g1,borderColor:'#6366f1',borderWidth:2,borderRadius:8,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{padding:10,cornerRadius:10}},scales:{y:{beginAtZero:true,grid:{color:grid},ticks:{color:tick,font:{weight:'600'}}},x:{grid:{display:false},ticks:{color:tick,font:{weight:'600'}}}}}});
+
+const pCtx=document.getElementById('priceChart').getContext('2d');
+const g2=pCtx.createLinearGradient(0,0,0,280);g2.addColorStop(0,'rgba(6,182,212,.3)');g2.addColorStop(1,'rgba(6,182,212,0)');
+new Chart(pCtx,{type:'line',data:{labels:priceLabels,datasets:[{label:'Budget moyen (FCFA)',data:priceData,fill:true,backgroundColor:g2,borderColor:'#0891b2',borderWidth:2.5,tension:.4,pointRadius:4,pointBackgroundColor:'#0891b2',pointBorderColor:'#fff',pointBorderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{padding:10,cornerRadius:10}},scales:{y:{grid:{color:grid},ticks:{color:tick,font:{weight:'600'}}},x:{grid:{display:false},ticks:{color:tick,font:{weight:'600'}}}}}});
+</script>
+{% endblock %}

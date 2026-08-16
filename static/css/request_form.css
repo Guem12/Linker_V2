@@ -1,0 +1,268 @@
+/* CSS extrait de templates\services\request_form.html */
+
+/* ANIMATIONS */
+    @keyframes gradientBG {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+        100% { transform: translateY(0px); }
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up {
+        opacity: 1;
+    }
+
+
+    /* Hero Area */
+    .form-hero {
+        background: var(--primary);
+        padding: 3rem 0 4rem;
+        margin-top: -1rem;
+        margin-bottom: -4rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(16, 185, 129, 0.15);
+    }
+    .form-hero::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: url('data:image/svg+xml;utf8,<svg width="40" height="40" xmlns="http://www.w3.org/2000/svg"><circle cx="2" cy="2" r="1" fill="rgba(255,255,255,0.08)"/></svg>');
+        z-index: 1;
+    }
+    .form-hero::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        height: 60px;
+        background: linear-gradient(to top, var(--bg-body), transparent);
+        z-index: 2;
+    }
+
+    body.dark-mode .form-hero {
+        background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        color: #f8fafc !important;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    body.dark-mode .form-hero h1 {
+        color: #ffffff !important;
+    }
+    body.dark-mode .form-hero p {
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .form-hero::after {
+        background: linear-gradient(to top, var(--bg-body-dark, #1e293b), transparent);
+    }
+
+    /* Glassmorphism Card */
+    .form-card {
+        background: var(--bg-card);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0,0,0,0.02);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .dark-mode .form-card {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Labels & Inputs */
+    .input-label {
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: var(--text-main);
+        margin-bottom: 0.6rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .dark-mode .input-label {
+        color: var(--text-muted-dark, #cbd5e1);
+    }
+
+    .custom-form-control {
+        background: rgba(241, 245, 249, 0.6) !important;
+        border: 2px solid transparent !important;
+        border-radius: 16px !important;
+        padding: 1rem 1.25rem !important;
+        font-weight: 500;
+        color: var(--text-main) !important;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .dark-mode .custom-form-control {
+        background: rgba(30, 41, 59, 0.5) !important;
+        color: #f8fafc !important;
+    }
+    .custom-form-control:focus {
+        border-color: #10B981 !important;
+        background: var(--bg-card) !important;
+        box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1) !important;
+        transform: translateY(-2px);
+    }
+    .dark-mode .custom-form-control:focus {
+        background: rgba(30, 41, 59, 0.9) !important;
+        border-color: #8b5cf6 !important;
+        box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.15) !important;
+    }
+
+    /* Divider */
+    .section-divider {
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.2), transparent);
+        margin: 3.5rem 0;
+        border: none;
+    }
+    .dark-mode .section-divider {
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+        background: rgba(16, 185, 129, 0.02);
+        border: 2px dashed rgba(16, 185, 129, 0.25);
+        border-radius: 20px;
+        padding: 2.5rem 1.5rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+    }
+    .upload-zone:hover {
+        background: rgba(16, 185, 129, 0.05);
+        border-color: var(--primary);
+        transform: scale(1.02);
+    }
+    .upload-zone i {
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        color: var(--primary);
+    }
+    .upload-zone:hover i {
+        transform: translateY(-8px) scale(1.15);
+    }
+    .dark-mode .upload-zone {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+    .dark-mode .upload-zone:hover {
+        border-color: var(--primary-light);
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Side Tip */
+    .side-tip {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-radius: 24px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.04);
+        animation: float 6s ease-in-out infinite;
+    }
+    .dark-mode .side-tip {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.6));
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .dark-mode .side-tip h5 {
+        color: #f8fafc !important;
+    }
+
+    /* Buttons */
+    .btn-publish {
+        background: linear-gradient(45deg, var(--primary), #06b6d4);
+        border: none;
+        color: white;
+        box-shadow: 0 10px 20px rgba(16, 185, 129, 0.25);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+    }
+    .btn-publish::before {
+        content: '';
+        position: absolute;
+        top: 0; left: -100%; width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        transition: left 0.6s ease;
+        z-index: -1;
+    }
+    .btn-publish:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 15px 30px rgba(16, 185, 129, 0.4);
+        color: white;
+    }
+    .btn-publish:hover::before {
+        left: 100%;
+    }
+
+    /* Responsive mobile */
+    @media (max-width: 768px) {
+        .form-hero {
+            padding: 2rem 1rem 3rem;
+            border-radius: 16px;
+        }
+        .form-card {
+            padding: 1.5rem 1rem !important;
+            border-radius: 16px;
+        }
+        .btn-cancel-mobile {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: var(--text-muted) !important;
+            border: 1px solid var(--glass-border) !important;
+        }
+    }
+
+
+    /* Section Titles */
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .section-title .icon-box {
+        width: 42px; height: 42px;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(6, 182, 212, 0.1));
+        color: var(--primary);
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem;
+        box-shadow: inset 0 2px 4px rgba(255,255,255,0.5);
+    }
+    .dark-mode .section-title { color: white; }
+    .dark-mode .section-title .icon-box { 
+        background: rgba(139, 92, 246, 0.15); 
+        color: #a78bfa; 
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Error Text */
+    .error-text {
+        font-size: 0.8rem;
+        color: #ef4444;
+        font-weight: 600;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        animation: fadeInUp 0.3s ease forwards;
+    }

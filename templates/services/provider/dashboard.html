@@ -1,0 +1,546 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+{% load fcfa_filters %}
+
+{% block title %}Tableau de Bord Prestataire | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_dashboard.css' %}">
+{% endblock %}
+
+
+
+{% block user_content %}
+    <div class="row g-4">
+        <!-- Bouton Mobile (Désormais dans la navbar) -->
+
+        <!-- Main Content Area (Pleine largeur) -->
+        <div class="col-12">
+        
+        <!-- Dashboard Hero Banner -->
+        <div class="hero-banner-v2 position-relative overflow-hidden mb-4 mb-lg-5 shadow-sm" style="background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.05) 100%); border-radius: 24px; border: 1px solid var(--primary); padding: clamp(1.5rem, 4vw, 2.5rem);">
+            <!-- Decorative background elements -->
+            <div class="position-absolute top-0 end-0" style="width: 300px; height: 300px; background: radial-gradient(circle, rgba(16, 185, 129,0.1) 0%, transparent 70%); border-radius: 50%; transform: translate(30%, -30%);"></div>
+            <div class="position-absolute bottom-0 start-0" style="width: 200px; height: 200px; background: radial-gradient(circle, rgba(6,182,212,0.08) 0%, transparent 70%); border-radius: 50%; transform: translate(-30%, 30%);"></div>
+            
+            <div class="row align-items-center position-relative z-index-2 g-4">
+                <div class="col-lg-7 text-center text-lg-start">
+                    <h2 class="fw-900 mb-2" style="color: var(--text-main); letter-spacing: -0.04em; font-size: clamp(1.5rem, 4vw, 2.2rem);">
+                        {% now "H" as current_hour %}
+                        {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.first_name }} {{ user.last_name }} ! <span class="d-inline-block animate-wave">👋</span>
+                    </h2>
+                    <p class="text-muted fw-500 mb-4 fs-6">Gérez vos prestations et développez votre activité professionnelle avec les meilleurs outils.</p>
+                    <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill w-100 w-sm-auto px-4 py-3 shadow-sm fw-800 d-inline-flex justify-content-center align-items-center gap-2 hover-lift">
+                        <i class="fas fa-search"></i> Trouver des missions
+                    </a>
+                </div>
+                <div class="col-lg-5">
+                    <div class="glass-panel p-3 p-sm-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: 0 8px 32px rgba(16, 185, 129,0.05); backdrop-filter: blur(10px);">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-800 mb-0" style="color: var(--text-main); font-size: 0.9rem;">Performance Globale</h6>
+                            <div class="badge badge-soft-success"><i class="fas fa-star text-warning me-1"></i> Presta Pro</div>
+                        </div>
+                        <div class="row align-items-end mb-2 g-3">
+                            <div class="col-7">
+                                <div class="small text-muted fw-700 text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em; white-space: nowrap;">Gains Estimés</div>
+                                <div class="fs-3 fw-900 text-primary animate-num text-truncate" style="font-size: clamp(1.3rem, 3.5vw, 1.8rem);">{{ estimated_revenue|default:"0"|floatformat:"0"|intcomma }} <small>F</small></div>
+                            </div>
+                            <div class="col-5 text-end">
+                                <div class="small text-muted fw-700 text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em; white-space: nowrap;">Réputation</div>
+                                <div class="fs-3 fw-900 text-dark animate-num" style="font-size: clamp(1.3rem, 3.5vw, 1.8rem);">{{ reputation_score|default:"0.0"|floatformat:"1" }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portefeuille et Quotas Horizontal -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <div class="p-3 rounded-4 position-relative" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: var(--shadow-sm);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-800 text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Solde Disponible</span>
+                        <div class="icon-box icon-box-emerald" style="width: 32px; height: 32px; font-size: 0.8rem;"><i class="fas fa-wallet"></i></div>
+                    </div>
+                    <div class="fs-4 fw-900 text-primary mb-2">{{ wallet.balance|floatformat:"0"|intcomma }} <small>F</small></div>
+                    <div class="d-flex gap-2 mt-2">
+                        <a href="{% url 'provider_withdrawal_create' %}" class="btn btn-sm btn-outline-primary fw-bold" style="font-size: 0.75rem;">Demander un retrait</a>
+                        <a href="{% url 'provider_transaction_history' %}" class="btn btn-sm btn-light fw-bold" style="font-size: 0.75rem;"><i class="fas fa-history"></i> Historique</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="p-3 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: var(--shadow-sm);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-800 text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Fonds Séquestrés</span>
+                        <div class="icon-box icon-box-amber" style="width: 32px; height: 32px; font-size: 0.8rem;"><i class="fas fa-lock"></i></div>
+                    </div>
+                    <div class="fs-4 fw-900 text-secondary mb-2">{{ wallet.pending_balance|floatformat:"0"|intcomma }} <small>F</small></div>
+                    <div class="text-muted" style="font-size: 0.75rem;"><i class="fas fa-info-circle"></i> Disponibles après validation</div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="p-3 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: var(--shadow-sm);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-800 text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Quota Candidatures</span>
+                        <span class="small fw-850 text-dark">{{ quota_proposals.used }}/{{ quota_proposals.total }}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 6px; border-radius: 10px; background: rgba(0,0,0,0.08);">
+                        <div class="progress-bar {% if quota_proposals.percentage > 80 %}bg-danger{% else %}bg-primary{% endif %}" 
+                             data-width="{{ quota_proposals.percentage|default:0 }}"
+                             style="border-radius: 10px;"></div>
+                    </div>
+                    {% if quota_proposals.percentage > 85 %}
+                        <a href="{% url 'subscription_upgrade' %}" class="btn btn-sm btn-link text-danger p-0 fw-800 text-decoration-none" style="font-size: 0.7rem;">
+                            <i class="fa-solid fa-rocket me-1"></i> Passer au Premium
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Gestionnaire de compte dédié -->
+        {% if account_manager %}
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="p-3 p-md-4 rounded-4 card-default">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 56px; height: 56px; background: var(--gradient-primary); font-size: 1.2rem; flex-shrink: 0;">
+                                {{ account_manager.display_name|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <h6 class="fw-800 mb-0" style="color: var(--text-main);">{{ account_manager.display_name }}</h6>
+                                    <span class="badge rounded-pill" style="background: rgba(16,185,129,0.12); color: #047857; font-size: 0.65rem;">
+                                        <i class="fa-solid fa-user-tie me-1"></i>{{ account_manager.title|default:"Gestionnaire de compte" }}
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-1"><i class="fa-solid fa-headset me-1"></i>Votre gestionnaire de compte dédié — accompagnement et support prioritaire</p>
+                                {% if account_manager.bio %}<p class="small text-muted mb-0">{{ account_manager.bio }}</p>{% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                            {% if account_manager.email %}
+                            <a href="mailto:{{ account_manager.email }}" class="btn btn-sm btn-primary rounded-pill fw-700">
+                                <i class="fa-solid fa-envelope me-1"></i> Contacter
+                            </a>
+                            {% endif %}
+                            {% if account_manager.phone_number %}
+                            <a href="tel:{{ account_manager.phone_number }}" class="btn btn-sm btn-outline-primary rounded-pill fw-700">
+                                <i class="fa-solid fa-phone me-1"></i> {{ account_manager.phone_number }}
+                            </a>
+                            {% endif %}
+                            {% if account_manager.whatsapp_available and account_manager.phone_number %}
+                            <a href="https://wa.me/{{ account_manager.phone_number|cut:' '|cut:'+' }}" target="_blank" rel="noopener" class="btn btn-sm fw-700" style="background:#25D366; color:#fff;">
+                                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- KPIs Header -->
+        <div class="row g-3 mb-5">
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-violet">
+                    <div class="kpi-icon"><i class="fa-solid fa-star"></i></div>
+                    <div>
+                        <div class="kpi-value">{{ reputation_score|default:"0.0"|floatformat:"1" }}</div>
+                        <div class="kpi-label">Réputation</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-emerald">
+                    <div class="kpi-icon"><i class="fa-solid fa-check-double"></i></div>
+                    <div>
+                        <div class="kpi-value">{{ completed_missions }}</div>
+                        <div class="kpi-label">Missions OK</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-rose">
+                    <div class="kpi-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div>
+                        <div class="kpi-value">{{ success_rate|default:"0"|floatformat:"1" }}%</div>
+                        <div class="kpi-label">Succès</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-gradient">
+                    <div class="kpi-icon"><i class="fa-solid fa-wallet"></i></div>
+                    <div>
+                        <div class="kpi-value text-truncate" style="font-size: 1.3rem; max-width: 150px;">{{ estimated_revenue|default:"0"|floatformat:"0" }}</div>
+                        <div class="kpi-label">Gains (FCFA)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Feed of Suggestions & Analytics -->
+            <div class="col-lg-8">
+                <!-- Nouveau: Graphique des revenus -->
+                <div class="card shadow-sm p-4 mb-4 rounded-4 position-relative overflow-hidden" style="min-height: 400px; background: var(--bg-card); border: 1px solid var(--primary);">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h4 class="fw-800 text-gradient mb-1">Évolution de vos Gains</h4>
+                            <p class="small text-muted mb-0">Suivez la progression de votre chiffre d'affaires</p>
+                        </div>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary active chart-control" data-period="6">6 mois</button>
+                            <button class="btn btn-outline-primary chart-control" data-period="12">12 mois</button>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 400px;">
+                        <canvas id="earningsChart"></canvas>
+                        <div id="chartLoading" class="position-absolute top-50 start-50 translate-middle" style="display: none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if current_missions %}
+                <div class="mb-5">
+                    <div class="section-header d-flex justify-content-between align-items-center">
+                        <h4 class="section-title-v2">Missions en Cours</h4>
+                        <a href="{% url 'provider_ongoing_missions' %}" class="btn btn-sm btn-link text-primary text-decoration-none fw-700">Tout voir</a>
+                    </div>
+                    <div class="row g-3">
+                        {% for proposal in current_missions|slice:":2" %}
+                        <div class="col-12">
+                            <div class="mission-row">
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
+                                    <div class="d-flex gap-3 small fw-600 text-muted">
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}</span>
+                                        <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|intcomma }} FCFA</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    {% if proposal.service_request.status == 'en_cours' and proposal.service_request.payment_status == 'pending' %}
+                                    <span class="badge bg-soft-warning text-warning fw-700 px-3 py-2 rounded-pill"><i class="fa-solid fa-hourglass-half me-1"></i> Attente paiement (Ne pas commencer)</span>
+                                    {% elif proposal.service_request.status == 'en_cours' and proposal.service_request.payment_status == 'escrow' %}
+                                    <span class="badge bg-soft-success text-success fw-700 px-3 py-2 rounded-pill"><i class="fa-solid fa-lock me-1"></i> Fonds sécurisés</span>
+                                    <a href="{% url 'provider_delivery_new' proposal.service_request.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" title="Livrer le travail">
+                                        <i class="fa-solid fa-upload"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if proposal.service_request.status == 'terminee' and proposal.service_request.payment_status == 'paid' %}
+                                    <a href="{% url 'provider_client_review_new' proposal.service_request.id %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm" title="Évaluer le client">
+                                        <i class="fa-solid fa-star"></i> Noter le client
+                                    </a>
+                                    {% endif %}
+                                    {% if proposal.service_request.status == 'terminee' %}
+                                    <a href="{% url 'provider_invoice_new' proposal.service_request.id %}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Générer une facture">
+                                        <i class="fa-solid fa-file-invoice-dollar me-1"></i> Facturer
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn btn-light btn-sm border rounded-pill px-3">
+                                        <i class="fa-solid fa-message"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if completed_missions_to_review %}
+                <div class="mb-5">
+                    <div class="alert alert-warning border-0 shadow-sm p-4 mb-4 rounded-4" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.05)); border-left: 5px solid var(--bs-warning) !important;">
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="rounded-circle bg-warning text-white d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm" style="width: 48px; height: 48px;">
+                                <i class="fa-solid fa-star fs-5"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-800 mb-1 text-warning">Action Requise : Évaluez vos clients</h5>
+                                <p class="mb-0 text-muted fw-500" style="font-size: 0.9rem;">
+                                    Vous avez des missions terminées en attente d'évaluation. Vous <strong>devez</strong> noter le client pour que son avis apparaisse sur votre profil public. C'est le principe de l'évaluation à l'aveugle.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="section-header">
+                        <h4 class="section-title-v2 text-warning"><i class="fa-solid fa-list-check me-2"></i> Missions à évaluer</h4>
+                    </div>
+                    <div class="row g-3">
+                        {% for proposal in completed_missions_to_review %}
+                        <div class="col-12">
+                            <div class="mission-row" style="border-left: 4px solid var(--bs-warning);">
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
+                                    <div class="d-flex gap-3 small fw-600 text-muted">
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}</span>
+                                        <span class="text-success"><i class="fa-solid fa-check-circle me-1"></i> Mission Terminée</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'provider_client_review_new' proposal.service_request.id %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm" title="Évaluer le client">
+                                        <i class="fa-solid fa-star"></i> Noter le client
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- La section Missions Recommandées a été déplacée plus bas pour prendre toute la largeur -->
+            </div>
+
+            <!-- Side Cards -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm p-4 rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+                    <div class="section-header">
+                        <h5 class="section-title-v2">Avis Récents</h5>
+                    </div>
+                    
+                    {% if hidden_reviews_count > 0 %}
+                    <div class="alert alert-info border-0 shadow-sm p-3 mb-4 rounded-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(16, 185, 129, 0.05)); border-left: 4px solid var(--accent) !important;">
+                        <div class="d-flex gap-2">
+                            <i class="fa-solid fa-lock-open mt-1" style="color: var(--accent);"></i>
+                            <div>
+                                <h6 class="fw-800 mb-1" style="color: var(--accent); font-size: 0.85rem;">{{ hidden_reviews_count }} avis à débloquer</h6>
+                                <p class="mb-0 opacity-75" style="font-size: 0.7rem;">Évaluez le client sur les missions terminées pour débloquer ces avis (Évaluation à l'aveugle).</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        {% for review in recent_reviews %}
+                        <div class="col-12">
+                            <div class="p-3 border rounded-4 transition-all hover-bg-light" style="background: var(--bg-body); border-color: var(--glass-border) !important;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex gap-1" style="color: var(--accent-warm);">
+                                        {% for i in "12345"|make_list %}<i class="fa-{% if forloop.counter <= review.rating %}solid{% else %}regular{% endif %} fa-star" style="font-size: 0.6rem;"></i>{% endfor %}
+                                    </div>
+                                    <span class="text-dim" style="font-size: 0.6rem; font-weight: 700;">{{ review.created_at|date:"d M" }}</span>
+                                </div>
+                                <p class="small italic mb-3 text-muted" style="font-size: 0.78rem; line-height: 1.4; font-weight: 500;">"{{ review.comment|truncatechars:80 }}"</p>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm" style="width: 22px; height: 22px; font-size: 0.55rem; background: var(--gradient-primary);">{{ review.client.display_name|slice:":1"|upper }}</div>
+                                    <div class="fw-800 small text-main" style="font-size: 0.75rem;">{{ review.client.display_name }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 text-center py-5 border border-dashed rounded-4 opacity-50">
+                            <i class="fa-solid fa-star-half-stroke fa-2x mb-2 text-dim"></i>
+                            <p class="small mb-0 fw-600">Aucun avis reçu.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-lg p-4 rounded-4 bg-primary text-white position-relative overflow-hidden" style="background: var(--gradient-primary) !important;">
+                    <div style="position: relative; z-index: 2;">
+                        <h5 class="fw-900 mb-2" style="letter-spacing: -0.02em;">Boostez vos chances !</h5>
+                        <p class="small opacity-90 mb-4 fw-500">Un portfolio illustré multiplie par 3 vos chances d'être sélectionné.</p>
+                        <a href="{% url 'provider_portfolio_new' %}" class="btn btn-white btn-sm fw-800 rounded-pill w-100 py-2">
+                            <i class="fa-solid fa-plus-circle me-2"></i>Ajouter un projet
+                        </a>
+                    </div>
+                    <i class="fa-solid fa-rocket position-absolute bottom-0 end-0 m-2 opacity-20" style="font-size: 5rem; transform: rotate(-15deg);"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Missions Recommandées (Pleine largeur du bloc central) -->
+        <div class="mt-4">
+            <!-- En-tête + Filtres Missions Recommandées -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+                <div>
+                    <h4 class="fw-800 text-gradient mb-2">Missions Recommandées</h4>
+                    <p class="small text-muted mb-0">Découvrez les projets qui correspondent à vos compétences.</p>
+                </div>
+                
+                <!-- Onglets de tri -->
+                <div class="nav nav-pills custom-tabs-pills p-1 rounded-pill" style="border: 1px solid var(--glass-border); background: var(--bg-card);">
+                    <a href="?sort=relevant" class="nav-link rounded-pill px-3 py-1 text-sm fw-600 {% if current_sort == 'relevant' or not current_sort %}active{% endif %}" style="font-size: 0.8rem;">Pour vous</a>
+                    <a href="?sort=budget" class="nav-link rounded-pill px-3 py-1 text-sm fw-600 {% if current_sort == 'budget' %}active{% endif %}" style="font-size: 0.8rem;">Mieux payées</a>
+                    <a href="?sort=recent" class="nav-link rounded-pill px-3 py-1 text-sm fw-600 {% if current_sort == 'recent' %}active{% endif %}" style="font-size: 0.8rem;">Plus récentes</a>
+                </div>
+            </div>
+
+            <!-- Grille de Missions -->
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-5" id="missionFeed">
+                {% for request in available_missions %}
+                <div class="col">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 mission-grid-card position-relative overflow-hidden transition-all" style="background: var(--bg-card); cursor: pointer;" onclick="window.location.href=`{% url 'provider_propose' request.id %}`">
+                        
+                        <!-- Header de carte: Badge & Menu -->
+                        <div class="card-body p-3 pb-0 d-flex justify-content-between align-items-start">
+                            <span class="badge bg-soft-primary text-primary rounded-pill border border-primary border-opacity-10 px-2 py-1 fw-700" style="font-size: 0.65rem;">
+                                {{ request.category.name|default:"Mission"|truncatechars:15 }}
+                            </span>
+                            {% if current_sort == 'relevant' or not current_sort %}
+                            <div class="badge bg-warning text-dark px-2 py-1 rounded-pill fw-800 shadow-sm" style="font-size: 0.55rem; letter-spacing: 0.05em;">
+                                <i class="fa-solid fa-star"></i> SUGGESTION
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Contenu principal -->
+                        <div class="card-body p-3 pt-2 flex-grow-1">
+                            <h6 class="fw-800 mb-2 line-clamp-2" style="color: var(--primary); font-size: 0.95rem; line-height: 1.3;">
+                                {{ request.title }}
+                            </h6>
+                            <p class="small text-muted mb-3 line-clamp-2" style="font-size: 0.8rem; line-height: 1.4;">
+                                {{ request.description }}
+                            </p>
+                        </div>
+
+                        <!-- Pied de carte -->
+                        <div class="card-footer bg-transparent border-0 p-3 pt-0">
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div class="d-flex align-items-center gap-1 text-muted" style="font-size: 0.75rem;">
+                                    <i class="fa-solid fa-location-dot text-coral"></i>
+                                    <span class="fw-600 line-clamp-1">{% if request.quartier_mission %}Bamako - {{ request.quartier_mission.nom }}{% elif request.region_obj %}Mali - {{ request.region_obj.nom }}{% elif request.quartier %}Bamako - {{ request.quartier }}{% elif request.region %}Mali - {{ request.region }}{% else %}{{ request.city|default:"À distance" }}{% endif %}</span>
+                                </div>
+                                <div class="fw-900 text-end" style="color: var(--accent-warm); font-size: 0.9rem;">
+                                    {{ request.budget_fcfa|intcomma }} <small class="text-muted fw-600" style="font-size: 0.6rem;">FCFA</small>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-outline-primary btn-sm w-100 fw-700 rounded-pill grid-apply-btn" style="font-size: 0.8rem; transition: all 0.2s;">
+                                Postuler <i class="fa-solid fa-arrow-right ms-1" style="font-size: 0.7rem;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 w-100">
+                    <div class="card p-5 text-center border-0 shadow-sm rounded-4" style="background: var(--bg-card);">
+                        <i class="fa-solid fa-ghost fa-3x mb-3 opacity-25 text-primary"></i>
+                        <h6 class="fw-800 text-muted mb-1">Aucune mission trouvée</h6>
+                        <p class="small text-muted mb-0">Revenez plus tard pour de nouvelles opportunités.</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let earningsChart = null;
+
+    function initEarningsChart(months = 6) {
+        const ctx = document.getElementById('earningsChart').getContext('2d');
+        const loading = document.getElementById('chartLoading');
+        // Couleurs du graphique : pas de vert en mode sombre
+        const isDark = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
+        const chartLine = isDark ? '#e2e8f0' : '#10B981';
+        const chartFill = isDark ? 'rgba(226, 232, 240, 0.1)' : 'rgba(16, 185, 129, 0.1)';
+        
+        loading.style.display = 'block';
+        
+        fetch(`{% url 'provider_earnings_analytics_api' %}?months=${months}`)
+            .then(res => res.json())
+            .then(data => {
+                const config = {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Gains (FCFA)',
+                            data: data.earned,
+                            borderColor: chartLine,
+                            backgroundColor: chartFill,
+                            borderWidth: 4,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: chartLine,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#1E293B',
+                                padding: 12,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    label: (ctx) => `Gains: ${new Intl.NumberFormat('fr-FR').format(ctx.parsed.y)} FCFA`
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                suggestedMax: 100000,
+                                ticks: { 
+                                    callback: function(value) {
+                                        if (value >= 1000000) {
+                                            return (value / 1000000).toFixed(1) + 'M F';
+                                        } else if (value >= 1000) {
+                                            return (value / 1000).toFixed(0) + 'k F';
+                                        }
+                                        return value + ' F';
+                                    }
+                                },
+                                grid: { color: 'rgba(0,0,0,0.05)' }
+                            },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                };
+
+                if (earningsChart) earningsChart.destroy();
+                earningsChart = new Chart(ctx, config);
+            })
+            .finally(() => loading.style.display = 'none');
+    }
+
+    document.querySelectorAll('.chart-control').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.chart-control').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            initEarningsChart(this.dataset.period);
+        });
+    });
+
+    document.getElementById('refreshMissions')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        const icon = this.querySelector('i');
+        icon.classList.add('fa-spin');
+        
+        // Simuler ou faire un fetch vers une API de missions recommandées
+        setTimeout(() => {
+            window.location.reload(); // Pour l'instant on reload mais on pourrait faire un fetch AJAX
+        }, 500);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initialiser la largeur des barres de progression dynamiques depuis l'attribut data-width
+        // afin d'éviter les avertissements de validation CSS du linter
+        document.querySelectorAll('.progress-bar[data-width]').forEach(bar => {
+            bar.style.width = bar.getAttribute('data-width') + '%';
+        });
+
+        initEarningsChart(6);
+    });
+</script>
+{% endblock %}
+
+
+

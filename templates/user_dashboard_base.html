@@ -1,0 +1,507 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mon Compte | Linker{% endblock %}
+
+{% block body_class %}dashboard-body{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content_wrapper %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=2">
+
+<div class="user-wrapper {% if user.role == 'PRESTATAIRE' %}role-prestataire{% endif %}">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-logo"><i class="fa-solid fa-link"></i></div>
+      <div class="sb-brand-text d-flex align-items-center gap-2">
+        LINKER
+        {% if user.role == 'CLIENT' %}
+        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(14, 165, 233, 0.1); color: #0ea5e9; border: 1px solid rgba(14, 165, 233, 0.2); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
+          CLIENT
+        </span>
+        {% else %}
+        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(16, 185, 129, 0.1); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.2); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
+          PRESTATAIRE
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Switcher de mode (mobile uniquement, visible seulement pour les comptes prestataire) -->
+    {% if user.providerprofile %}
+    <div class="d-md-none p-3 border-bottom sb-mobile-switcher" style="border-color: rgba(255,255,255,0.1);">
+      <div class="d-flex align-items-center gap-1 p-1 rounded-pill mode-toggle-pill" style="background-color: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);">
+        <a href="{% url 'switch_role' %}?role=CLIENT"
+           class="btn btn-sm rounded-pill px-2 py-1 fw-700 text-decoration-none w-50 text-center mode-btn {% if user.role == 'CLIENT' %}mode-btn-active-client{% endif %}">
+           Client
+        </a>
+        <a href="{% url 'switch_role' %}?role=PRESTATAIRE"
+           class="btn btn-sm rounded-pill px-2 py-1 fw-700 text-decoration-none w-50 text-center mode-btn {% if user.role == 'PRESTATAIRE' %}mode-btn-active-pro{% endif %}">
+           PRO
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="sb-nav">
+      {% if user.role == 'CLIENT' %}
+          <div class="sb-group" data-sb-section="mon-espace">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Mon Espace</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'client_dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'client_dashboard' %}active{% endif %}">
+            <span><i class="fa-solid fa-chart-line"></i> <span>Tableau de bord</span></span>
+          </a>
+          <a href="{% url 'client_wallet' %}" class="sb-item {% if request.resolver_match.url_name == 'client_wallet' %}active{% endif %}">
+            <span><i class="fa-solid fa-wallet"></i> <span>Mon Portefeuille</span></span>
+          </a>
+          <a href="{% url 'client_request_list' %}" class="sb-item {% if request.resolver_match.url_name == 'client_request_list' %}active{% endif %}">
+            <span><i class="fa-solid fa-clipboard-list"></i> <span>Mes Demandes</span></span>
+          </a>
+          <a href="{% url 'client_ongoing_missions' %}" class="sb-item {% if request.resolver_match.url_name == 'client_ongoing_missions' %}active{% endif %}">
+            <span><i class="fa-solid fa-spinner"></i> <span>Missions en cours</span></span>
+          </a>
+          <a href="{% url 'client_request_create' %}" class="sb-item {% if request.resolver_match.url_name == 'client_request_create' %}active{% endif %}">
+            <span><i class="fa-solid fa-plus-circle"></i> <span>Nouvelle Demande</span></span>
+          </a>
+          <a href="{% url 'client_provider_search' %}" class="sb-item {% if request.resolver_match.url_name == 'client_provider_search' %}active{% endif %}">
+            <span><i class="fa-solid fa-search"></i> <span>Trouver un prestataire</span></span>
+          </a>
+          <a href="{% url 'client_service_offers' %}" class="sb-item {% if request.resolver_match.url_name == 'client_service_offers' %}active{% endif %}">
+            <span><i class="fa-solid fa-store"></i> <span>Catalogue d'Offres</span></span>
+          </a>
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-section="gestion-historique">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Gestion &amp; Historique</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'client_all_proposals' %}" class="sb-item {% if request.resolver_match.url_name == 'client_all_proposals' %}active{% endif %}">
+            <span><i class="fa-solid fa-inbox"></i> <span>Propositions</span></span>
+          </a>
+          <a href="{% url 'favorites' %}" class="sb-item {% if request.resolver_match.url_name == 'favorites' %}active{% endif %}">
+            <span><i class="fa-solid fa-heart"></i> <span>Mes Favoris</span></span>
+          </a>
+          <a href="{% url 'client_analytics' %}" class="sb-item {% if request.resolver_match.url_name == 'client_analytics' %}active{% endif %}">
+            <span><i class="fa-solid fa-chart-pie"></i> <span>Statistiques</span></span>
+          </a>
+          <a href="{% url 'client_archives' %}" class="sb-item {% if request.resolver_match.url_name == 'client_archives' %}active{% endif %}">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> <span>Historique</span></span>
+          </a>
+          <a href="{% url 'dispute_list' %}" class="sb-item {% if request.resolver_match.url_name == 'dispute_list' or request.resolver_match.url_name == 'dispute_detail' %}active{% endif %}">
+            <span><i class="fa-solid fa-balance-scale"></i> <span>Mes Litiges</span></span>
+          </a>
+          <a href="{% url 'transaction_history' %}" class="sb-item {% if request.resolver_match.url_name == 'transaction_history' %}active{% endif %}">
+            <span><i class="fa-solid fa-receipt"></i> <span>Mes Transactions</span></span>
+          </a>
+          <a href="{% url 'subscription_upgrade' %}" class="sb-item {% if request.resolver_match.url_name == 'subscription_upgrade' or request.resolver_match.url_name == 'my_subscription' %}active{% endif %}">
+            <span><i class="fa-solid fa-crown"></i> <span>Mon Abonnement</span></span>
+          </a>
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-section="communication">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Communication</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'client_conversation_list' %}" class="sb-item {% if 'conversation' in request.resolver_match.url_name %}active{% endif %}">
+            <span><i class="fa-solid fa-comments"></i> <span>Mes Conversations</span></span>
+          </a>
+          <a href="{% url 'client_notifications' %}" class="sb-item {% if request.resolver_match.url_name == 'client_notifications' %}active{% endif %} d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-bell"></i> <span>Notifications</span></span>
+            {% if user_unread_count > 0 %}
+              <span class="badge bg-danger rounded-pill" style="font-size: 0.7rem;">{% if user_unread_count > 9 %}9+{% else %}{{ user_unread_count }}{% endif %}</span>
+            {% endif %}
+          </a>
+            </div>
+          </div>
+
+      {% elif user.role == 'PRESTATAIRE' %}
+          <div class="sb-group" data-sb-section="mon-espace">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Mon Espace</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'provider_dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_dashboard' %}active{% endif %}">
+            <span><i class="fa-solid fa-chart-line"></i> <span>Tableau de bord</span></span>
+          </a>
+          <a href="{% url 'provider_requests' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_requests' %}active{% endif %}">
+            <span><i class="fa-solid fa-briefcase"></i> <span>Missions disponibles</span></span>
+          </a>
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-section="gestion">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Gestion</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'provider_proposals' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_proposals' %}active{% endif %}">
+            <span><i class="fa-solid fa-file-signature"></i> <span>Mes Propositions</span></span>
+          </a>
+          <a href="{% url 'provider_ongoing_missions' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_ongoing_missions' %}active{% endif %}">
+            <span><i class="fa-solid fa-spinner"></i> <span>Missions en cours</span></span>
+          </a>
+          <a href="{% url 'provider_archives' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_archives' %}active{% endif %}">
+            <span><i class="fa-solid fa-box-archive"></i> <span>Archives</span></span>
+          </a>
+          <a href="{% url 'provider_deliveries' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_deliveries' %}active{% endif %}">
+            <span><i class="fa-solid fa-box-open"></i> <span>Livrables</span></span>
+          </a>
+          <a href="{% url 'provider_invoices' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_invoices' %}active{% endif %}">
+            <span><i class="fa-solid fa-file-invoice"></i> <span>Factures</span></span>
+          </a>
+          <a href="{% url 'dispute_list' %}" class="sb-item {% if request.resolver_match.url_name == 'dispute_list' or request.resolver_match.url_name == 'dispute_detail' %}active{% endif %}">
+            <span><i class="fa-solid fa-balance-scale"></i> <span>Mes Litiges</span></span>
+          </a>
+          <a href="{% url 'provider_transaction_history' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_transaction_history' or request.resolver_match.url_name == 'provider_withdrawal_create' %}active{% endif %}">
+            <span><i class="fa-solid fa-wallet"></i> <span>Finances & Retraits</span></span>
+          </a>
+          <a href="{% url 'provider_services' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_services' %}active{% endif %}">
+            <span><i class="fa-solid fa-cubes"></i> <span>Mes Services</span></span>
+          </a>
+          <a href="{% url 'provider_portfolio' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_portfolio' %}active{% endif %}">
+            <span><i class="fa-solid fa-images"></i> <span>Mon Portfolio</span></span>
+          </a>
+          <a href="{% url 'provider_profile_enriched' user.id %}" class="sb-item {% if request.resolver_match.url_name == 'provider_profile_enriched' %}active{% endif %}">
+            <span><i class="fa-solid fa-id-badge"></i> <span>Mon Profil Public</span></span>
+          </a>
+          <a href="{% url 'subscription_upgrade' %}" class="sb-item {% if request.resolver_match.url_name == 'subscription_upgrade' or request.resolver_match.url_name == 'my_subscription' %}active{% endif %}">
+            <span><i class="fa-solid fa-crown"></i> <span>Mon Abonnement</span></span>
+          </a>
+            </div>
+          </div>
+
+          <div class="sb-group" data-sb-section="communication">
+            <div class="sb-section" role="button" tabindex="0" aria-expanded="true">
+              <span>Communication</span>
+              <i class="fa-solid fa-chevron-down sb-section-chevron"></i>
+            </div>
+            <div class="sb-group-content">
+          <a href="{% url 'provider_conversation_list' %}" class="sb-item {% if 'conversation' in request.resolver_match.url_name %}active{% endif %}">
+            <span><i class="fa-solid fa-comments"></i> <span>Mes Conversations</span></span>
+          </a>
+          <a href="{% url 'client_notifications' %}" class="sb-item {% if request.resolver_match.url_name == 'client_notifications' %}active{% endif %} d-flex justify-content-between align-items-center">
+            <span><i class="fa-solid fa-bell"></i> <span>Notifications</span></span>
+            {% if user_unread_count > 0 %}
+              <span class="badge bg-danger rounded-pill" style="font-size: 0.7rem;">{% if user_unread_count > 9 %}9+{% else %}{{ user_unread_count }}{% endif %}</span>
+            {% endif %}
+          </a>
+            </div>
+          </div>
+      {% endif %}
+
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content linker-main-content-mobile" id="mainContent">
+    <header class="top-navbar">
+      <!-- Partie Gauche: Menu Burger et Switcher -->
+      <div class="d-flex align-items-center gap-2">
+        <!-- Menu hamburger (sidebar toggle) -->
+        <button class="hd-btn" id="sb-toggle-btn" title="Menu">
+          <i class="fa-solid fa-bars" style="font-size: 1.2rem;"></i>
+        </button>
+
+        <!-- Switcher de mode (desktop, prestataire uniquement) -->
+        {% if user.providerprofile %}
+        <div class="d-none d-md-flex align-items-center gap-1 p-1 rounded-pill mode-toggle-pill" style="background-color: #f1f5f9; border: 1px solid var(--glass-border); margin-left: 1rem;">
+          <a href="{% url 'switch_role' %}?role=CLIENT"
+             class="btn btn-sm rounded-pill px-3 py-1 fw-700 text-decoration-none mode-btn-desktop {% if user.role == 'CLIENT' %}mode-btn-active-client{% endif %}">
+             Mode Client
+          </a>
+          <a href="{% url 'switch_role' %}?role=PRESTATAIRE"
+             class="btn btn-sm rounded-pill px-3 py-1 fw-700 text-decoration-none mode-btn-desktop {% if user.role == 'PRESTATAIRE' %}mode-btn-active-pro{% endif %}">
+             Mode Prestataire
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Partie Droite: Actions -->
+      <div class="hd-actions d-flex align-items-center gap-2">
+        <!-- Notifications -->
+        <a href="{% url 'client_notifications' %}" class="hd-btn position-relative" title="Notifications">
+          <i class="fa-solid fa-bell"></i>
+          {% if user_unread_count > 0 %}
+            <span class="position-absolute badge rounded-pill bg-danger shadow-sm" 
+                  style="top: 4px; right: 4px; font-size: 0.65rem; padding: 0.25em 0.5em; border: 2px solid var(--bg-card); transform: translate(25%, -25%);">
+              {% if user_unread_count > 9 %}9+{% else %}{{ user_unread_count }}{% endif %}
+            </span>
+          {% endif %}
+        </a>
+
+        <!-- Thème -->
+        <button class="hd-btn theme-toggle" title="Basculer le thème" id="user-theme-toggle">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- Profil Dropdown -->
+        <div class="dropdown">
+          <div class="user-profile-trigger ms-2" data-bs-toggle="dropdown" aria-expanded="false" role="button">
+            <div class="position-relative">
+              <div class="avatar-frame shadow-sm">
+                {% if not user.avatar or 'math' in user.avatar.url|lower or 'default' in user.avatar.url|lower %}
+                <div class="avatar-container" style="background: #ffffff;">
+                {% else %}
+                <div class="avatar-container">
+                {% endif %}
+                  {% if user.avatar and 'math' not in user.avatar.url|lower and 'default' not in user.avatar.url|lower %}
+                    {% static 'images/default-avatar.svg' as default_avatar %}
+                    <img src="{{ user.avatar.url }}" alt="Avatar" class="avatar-img" onerror="this.onerror=null; this.src='{{ default_avatar }}';">
+                  {% else %}
+                    <img src="{% static 'images/default-avatar.svg' %}" alt="Avatar" class="avatar-img" style="padding: 4px;">
+                  {% endif %}
+                </div>
+              </div>
+              {% if user.role == 'CLIENT' %}
+              <span class="position-absolute bottom-0 start-100 translate-middle p-1 border border-light rounded-circle d-md-none" style="background-color: #0dcaf0; width: 12px; height: 12px; margin-left: -4px; margin-bottom: 2px;"></span>
+              {% else %}
+              <span class="position-absolute bottom-0 start-100 translate-middle p-1 border border-light rounded-circle d-md-none" style="background-color: var(--primary); width: 12px; height: 12px; margin-left: -4px; margin-bottom: 2px;"></span>
+              {% endif %}
+            </div>
+
+            <i class="fa-solid fa-chevron-down ms-1 text-white-50 d-none d-md-block" style="font-size: 0.75rem;"></i>
+          </div>
+          <!-- Dropdown Menu -->
+          <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; margin-top: 10px;">
+            <li class="d-md-none px-3 py-2 border-bottom mb-2">
+              <div class="fw-bold text-dark" style="font-size: 0.9rem;">{{ user.get_full_name|default:user.display_name }}</div>
+              <div class="text-muted" style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">{% if user.role == 'CLIENT' %}Client{% else %}Prestataire{% endif %}</div>
+              {% if user.providerprofile %}
+              <div class="d-flex flex-column gap-2 mt-2">
+                <a href="{% url 'switch_role' %}?role=CLIENT" class="btn btn-sm {% if user.role == 'CLIENT' %}btn-primary text-white{% else %}btn-light{% endif %} w-100 fw-bold">Mode Client</a>
+                <a href="{% url 'switch_role' %}?role=PRESTATAIRE" class="btn btn-sm {% if user.role == 'PRESTATAIRE' %}btn-success text-white{% else %}btn-light{% endif %} w-100 fw-bold">Mode Prestataire</a>
+              </div>
+              {% endif %}
+            </li>
+            <li>
+              <a class="dropdown-item fw-600 py-2" href="{% url 'profile_edit' %}">
+                <i class="fa-solid fa-user-gear me-2 text-muted"></i> Mon Profil / Paramètres
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form action="{% url 'logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item fw-600 text-danger py-2 w-100 text-start">
+                  <i class="fa-solid fa-right-from-bracket me-2"></i> Déconnexion
+                </button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-viewport px-3 px-md-4 py-4">
+      {% if messages %}
+        <div class="messages mb-4">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show rounded-4 shadow-sm border-0 animate-up" role="alert">
+                    <div class="d-flex align-items-center">
+                        {% if message.tags == 'success' %}
+                            <i class="fa-solid fa-circle-check me-3 fs-4"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fa-solid fa-circle-exclamation me-3 fs-4"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fa-solid fa-triangle-exclamation me-3 fs-4"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info me-3 fs-4"></i>
+                        {% endif %}
+                        <div class="fw-600">{{ message|safe }}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block user_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<!-- BOTTOM NAVIGATION BAR (Mobile Only) -->
+<nav class="linker-bottom-nav">
+  <a href="{% if user.role == 'CLIENT' %}{% url 'client_dashboard' %}{% else %}{% url 'provider_dashboard' %}{% endif %}" 
+     class="linker-bottom-nav-item {% if 'dashboard' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="fa-solid fa-house"></i>
+    <span>Accueil</span>
+  </a>
+  <a href="{% if user.role == 'CLIENT' %}{% url 'client_provider_search' %}{% else %}{% url 'provider_requests' %}{% endif %}" 
+     class="linker-bottom-nav-item {% if 'search' in request.resolver_match.url_name or 'requests' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span>Rechercher</span>
+  </a>
+  <a href="{% url 'client_request_create' %}" class="linker-bottom-nav-item {% if request.resolver_match.url_name == 'client_request_create' %}active{% endif %}">
+    <i class="fa-solid fa-circle-plus"></i>
+    <span>Publier</span>
+  </a>
+  <a href="{% if user.role == 'CLIENT' %}{% url 'client_conversation_list' %}{% else %}{% url 'provider_conversation_list' %}{% endif %}" 
+     class="linker-bottom-nav-item position-relative {% if 'conversation' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="fa-solid fa-message"></i>
+    <span>Messages</span>
+    {% if user_unread_count > 0 %}
+    <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-danger" style="font-size:0.55rem; padding: 0.2rem 0.4rem;">
+      {{ user_unread_count }}
+    </span>
+    {% endif %}
+  </a>
+  <a href="{% url 'profile_edit' %}" class="linker-bottom-nav-item {% if 'profile' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="fa-solid fa-user"></i>
+    <span>Profil</span>
+  </a>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const toggleBtn   = document.getElementById('sb-toggle-btn');
+  const sidebar     = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  const sbNav       = sidebar.querySelector('.sb-nav');
+
+  // Restaure l'état replié/déplié du sidebar (persiste après un clic / rechargement de page)
+  if (window.innerWidth >= 992 && localStorage.getItem('sb-collapsed') === '1') {
+    sidebar.classList.add('collapsed');
+    mainContent.classList.add('sb-collapsed');
+  }
+
+  // Toggle sidebar
+  toggleBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (window.innerWidth < 992) {
+      sidebar.classList.toggle('mobile-open');
+    } else {
+      sidebar.classList.toggle('collapsed');
+      mainContent.classList.toggle('sb-collapsed');
+      localStorage.setItem('sb-collapsed', sidebar.classList.contains('collapsed') ? '1' : '0');
+    }
+  });
+
+  // ══ RAIL D'ICÔNES : TOOLTIPS (mode replié desktop uniquement) ══
+  const sbTooltip = document.createElement('div');
+  sbTooltip.className = 'sb-tooltip';
+  sbTooltip.setAttribute('role', 'tooltip');
+  document.body.appendChild(sbTooltip);
+
+  function sbLabelFor(el) {
+    const label = el.querySelector(':scope > span > span');
+    if (label && label.textContent.trim()) return label.textContent.trim();
+    return el.textContent.trim();
+  }
+  function sbShowTooltip(e) {
+    if (!(sidebar.classList.contains('collapsed') && window.innerWidth >= 992)) return;
+    const item = e.target.closest('.sb-item, .sb-brand');
+    if (!item) return;
+    sbTooltip.textContent = sbLabelFor(item);
+    const r = item.getBoundingClientRect();
+    sbTooltip.style.left = (r.right + 12) + 'px';
+    sbTooltip.style.top = (r.top + r.height / 2) + 'px';
+    sbTooltip.classList.add('show');
+  }
+  function sbHideTooltip() { sbTooltip.classList.remove('show'); }
+  sidebar.addEventListener('mouseover', sbShowTooltip);
+  sidebar.addEventListener('mouseout', sbHideTooltip);
+  if (sbNav) sbNav.addEventListener('scroll', sbHideTooltip);
+  toggleBtn.addEventListener('click', sbHideTooltip);
+
+  // ══ SECTIONS REPLIABLES (état mémorisé en localStorage) ══
+  const sbGroups = sidebar.querySelectorAll('.sb-group');
+  let sbCollapsedSections = [];
+  try {
+    sbCollapsedSections = JSON.parse(localStorage.getItem('linker_sb_collapsed_sections') || '[]');
+  } catch (err) {
+    sbCollapsedSections = [];
+  }
+  const sbCollapsedSet = new Set(sbCollapsedSections);
+
+  sbGroups.forEach(function (group) {
+    const key = group.dataset.sbSection;
+    const header = group.querySelector('.sb-section');
+    if (!header) return;
+    const syncAria = function () {
+      header.setAttribute('aria-expanded', group.classList.contains('collapsed') ? 'false' : 'true');
+    };
+    if (sbCollapsedSet.has(key)) group.classList.add('collapsed');
+    syncAria();
+    const toggleSection = function (e) {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.type === 'keydown') e.preventDefault();
+      group.classList.toggle('collapsed');
+      const nowCollapsed = group.classList.contains('collapsed');
+      if (nowCollapsed) sbCollapsedSet.add(key);
+      else sbCollapsedSet.delete(key);
+      localStorage.setItem('linker_sb_collapsed_sections', JSON.stringify([...sbCollapsedSet]));
+      syncAria();
+    };
+    header.addEventListener('click', toggleSection);
+    header.addEventListener('keydown', toggleSection);
+  });
+
+  // Garde le lien actif visible et la position de scroll du menu après un clic
+  if (sbNav) {
+    const savedScroll = sessionStorage.getItem('sb-scroll');
+    if (savedScroll !== null) {
+      sbNav.scrollTop = parseInt(savedScroll, 10) || 0;
+    }
+    const activeItem = sbNav.querySelector('.sb-item.active');
+    if (activeItem && savedScroll === null) {
+      activeItem.scrollIntoView({ block: 'center' });
+    }
+    sbNav.querySelectorAll('.sb-item').forEach(function (link) {
+      link.addEventListener('click', function () {
+        sessionStorage.setItem('sb-scroll', sbNav.scrollTop);
+      });
+    });
+  }
+
+  // Fermer sur mobile si clic en dehors
+  document.addEventListener('click', function (e) {
+    if (window.innerWidth < 992 && sidebar.classList.contains('mobile-open')) {
+      if (!sidebar.contains(e.target) && e.target !== toggleBtn) {
+        sidebar.classList.remove('mobile-open');
+      }
+    }
+  });
+
+  // Toggle thème
+  const themeBtn = document.getElementById('user-theme-toggle');
+  if (themeBtn) {
+    if (typeof toggleTheme === 'function') {
+      themeBtn.addEventListener('click', toggleTheme);
+    } else {
+      themeBtn.addEventListener('click', function () {
+        const current  = document.documentElement.getAttribute('data-bs-theme');
+        const newTheme = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', newTheme);
+        document.body.classList.toggle('dark-mode', newTheme === 'dark');
+        localStorage.setItem('linker_global_theme', newTheme);
+        const icon = this.querySelector('i');
+        if (icon) icon.className = newTheme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      });
+      // Init icon
+      const theme = document.documentElement.getAttribute('data-bs-theme') || 'light';
+      const icon  = themeBtn.querySelector('i');
+      if (icon) icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    }
+  }
+});
+</script>
+  {% endblock %}
+{% endblock %}

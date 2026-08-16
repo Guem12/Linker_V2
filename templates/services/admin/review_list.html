@@ -1,0 +1,111 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Avis | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.3);margin-bottom:2rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem;}
+.rv-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.25rem;transition:transform .3s,box-shadow .3s;}
+.rv-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.star-row{display:flex;gap:3px;}
+.star-row i{font-size:.7rem;}
+.rv-comment{font-size:.82rem;color:var(--txt-m);line-height:1.5;font-style:italic;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.rv-footer{display:flex;align-items:center;gap:.5rem;margin-top:.875rem;padding-top:.875rem;border-top:1px solid var(--border);}
+.rv-avatar{width:28px;height:28px;border-radius:8px;background: var(--gradient-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:900;flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(252,211,77,.2);color:#fcd34d;font-size:.6rem;"><i class="fas fa-star me-1"></i>RÉPUTATION</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Avis &amp; Évaluations</h1>
+        <p class="mb-0" style="color:rgba(252,211,77,.6);font-size:.9rem;font-weight:500;">Modérez les avis laissés sur la plateforme.</p>
+      </div>
+      <div class="text-center" style="background:rgba(255,255,255,.08);border-radius:12px;padding:.75rem 1.5rem;">
+        <div class="fw-900 text-white" style="font-size:1.4rem;">{{ total_avg_rating|floatformat:1|default:"4.8" }} <i class="fas fa-star" style="color:#fcd34d;font-size:1rem;"></i></div>
+        <div style="font-size:.6rem;color:rgba(255,255,255,.5);font-weight:700;text-transform:uppercase;letter-spacing:.08em;">Note Globale</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="rv-grid animate-up" style="animation-delay:.05s;">
+  {% for review in reviews %}
+  <div class="rv-card">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div class="star-row">
+        {% for i in "12345"|make_list %}
+          <i class="fas fa-star {% if forloop.counter <= review.rating %}text-warning{% else %}" style="color:var(--border);{% endif %}"></i>
+        {% endfor %}
+      </div>
+      <span style="font-size:.65rem;color:var(--txt-m);font-weight:600;">{{ review.created_at|date:"d M Y" }}</span>
+    </div>
+    <p class="rv-comment mb-0">"{{ review.comment }}"</p>
+    <div class="rv-footer">
+      <div class="rv-avatar">{{ review.client.display_name|slice:":1"|upper }}</div>
+      <div class="flex-grow-1">
+        <div class="fw-800" style="font-size:.78rem;color:var(--txt);">{{ review.client.display_name }}</div>
+        <div style="font-size:.65rem;color:var(--txt-m);">→ {{ review.provider.display_name }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% if not review.is_approved %}
+        <span class="badge rounded-pill px-2 py-1 fw-800" style="background:rgba(217,119,6,.15);color:#d97706;font-size:.58rem;">En attente</span>
+        {% endif %}
+        <form action="{% url 'admin_review_delete' review.id %}" method="post" class="d-inline delete-review-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm p-0 text-danger" title="Supprimer" style="background:none;border:0;">
+            <i class="fas fa-trash-alt" style="font-size: .8rem;"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="text-center py-5" style="grid-column:1/-1;">
+    <i class="fas fa-star fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i>
+    <p class="fw-600 mb-0" style="color:var(--txt-m);">Aucun avis disponible.</p>
+  </div>
+  {% endfor %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.delete-review-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            Swal.fire({
+                title: "Supprimer cet avis ?",
+                text: "Cette action est irréversible.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "var(--danger, #ef4444)",
+                cancelButtonColor: "var(--text-muted, #64748b)",
+                confirmButtonText: "Oui, supprimer",
+                cancelButtonText: "Annuler",
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+                customClass: {
+                    popup: 'rounded-4 shadow-lg border-0',
+                    confirmButton: 'btn btn-danger rounded-pill px-4 fw-800 shadow-sm mx-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+                },
+                buttonsStyling: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}
+
+
+

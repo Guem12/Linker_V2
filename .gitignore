@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.env.local
+db.sqlite3
+db_debug.sqlite3
+backups/
+node_modules/
+.DS_Store
+logs/
+media/
+staticfiles/
+
+# Données utilisateurs uploadées (avatars, pièces justificatives)
+avatars/
+
+# Données de l'outil de développement (base locale, logs de preview)
+.freebuff/
+
+# Scripts de dépannage ponctuels
+fix_missing2.py

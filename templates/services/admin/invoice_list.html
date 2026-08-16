@@ -1,0 +1,76 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Factures | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.inv-table{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.inv-table thead th{background: var(--gradient-primary);color:rgba(110,231,183,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
+.inv-table tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
+.inv-table tbody tr:hover{background:rgba(5,150,105,.05);}
+.b-paid{background: var(--gradient-primary);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-pending{background: var(--gradient-primary);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-cancel{background: var(--gradient-primary);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.act-btn{width:32px;height:32px;border-radius:9px;border:0;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;transition:all .2s;cursor:pointer;text-decoration:none;}
+.act-btn.v{background:var(--p-glow);color:var(--p);}
+.act-btn:hover{transform:translateY(-2px);filter:brightness(1.15);}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(110,231,183,.2);color:#6ee7b7;font-size:.6rem;"><i class="fas fa-receipt me-1"></i>FINANCE</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Factures &amp; Paiements</h1>
+        <p class="mb-0" style="color:rgba(110,231,183,.65);font-size:.9rem;font-weight:500;">Suivi de toutes les transactions financières de la plateforme.</p>
+      </div>
+      <div class="text-center" style="background:rgba(255,255,255,.08);border-radius:12px;padding:.75rem 1.5rem;">
+        <div class="fw-900 text-white" style="font-size:1.5rem;">{{ total_revenue|default:0|intcomma }}</div>
+        <div style="font-size:.6rem;color:rgba(255,255,255,.5);font-weight:700;text-transform:uppercase;letter-spacing:.08em;">CFA Total Collecté</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="inv-table animate-up" style="animation-delay:.05s;">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead><tr>
+        <th class="ps-4">#Facture</th><th>Client</th><th>Prestataire</th>
+        <th class="text-center">Montant</th><th class="text-center">Date</th>
+        <th class="text-center">Statut</th><th class="text-end pe-4">Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td class="ps-4 py-3">
+            <div class="fw-900" style="color:var(--p);font-size:.9rem;">#{{ inv.id }}</div>
+            <div style="font-size:.68rem;color:var(--txt-m);font-weight:600;">{{ inv.service_request.title|truncatechars:25|default:"Mission" }}</div>
+          </td>
+          <td><div class="fw-700 small" style="color:var(--txt);">{{ inv.service_request.client.display_name|default:"—" }}</div></td>
+          <td><div class="fw-700 small" style="color:var(--txt);">{{ inv.provider.display_name|default:"—" }}</div></td>
+          <td class="text-center"><div class="fw-900" style="color:#059669;">{{ inv.amount_fcfa|default:0|intcomma }}<small style="font-size:.58rem;color:var(--txt-m);font-weight:700;"> CFA</small></div></td>
+          <td class="text-center"><div class="small fw-700" style="color:var(--txt-m);">{{ inv.created_at|date:"d M Y" }}</div></td>
+          <td class="text-center">
+            {% if inv.status == 'paid' %}<span class="b-paid">PAYÉE</span>
+            {% elif inv.status == 'pending' %}<span class="b-pending">EN ATTENTE</span>
+            {% else %}<span class="b-cancel">ANNULÉE</span>{% endif %}
+          </td>
+          <td class="text-end pe-4"><a href="{% url 'admin_invoice_detail' inv.id %}" class="act-btn v"><i class="fas fa-eye"></i></a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5"><i class="fas fa-receipt fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucune facture trouvée.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+
+

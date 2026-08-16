@@ -1,0 +1,534 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}{{ provider_user.get_full_name|default:provider_user.display_name }} | Profil Prestataire | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_pv_profile.css' %}?v=2">
+{% endblock %}
+
+{% block user_content %}
+
+<!-- ═══ COVER BANNER ═══ -->
+<div class="profile-cover"></div>
+
+<div class="container-fluid px-3 px-md-4 pb-5">
+
+  <!-- ═══ HEADER CARD ═══ -->
+  <div class="profile-header-card text-center mb-4">
+
+    <!-- Avatar -->
+    <div class="profile-avatar-wrap">
+      <div class="profile-avatar-ring">
+        {% if provider_user.avatar and 'default' not in provider_user.avatar.url|lower %}
+          <img src="{{ provider_user.avatar.url }}" alt="{{ provider_user.get_full_name }}">
+        {% else %}
+          <div class="avatar-fallback-xl">
+            {{ provider_user.first_name|first|default:provider_user.display_name|first|upper }}
+          </div>
+        {% endif %}
+        {% if provider_user.is_verified_profile %}
+          <span class="profile-verified-badge" title="Profil Vérifié">
+            <i class="fa-solid fa-circle-check"></i>
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Nom & Titre -->
+    <div class="profile-name">
+      {{ provider_user.first_name }} {{ provider_user.last_name }}
+    </div>
+    {% if profile %}
+    <div class="profile-job-title">{{ profile.title|default:"Expert Indépendant" }}</div>
+    {% endif %}
+
+    <!-- Badges -->
+    <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
+      {% if provider_user.is_verified_profile %}
+        <span class="profile-badge-verified"><i class="fa-solid fa-shield-check"></i> Identité Vérifiée</span>
+      {% endif %}
+      {% with provider_user.user_subscriptions.all as subs %}
+        {% for sub in subs %}{% if sub.is_active and sub.plan.is_featured %}
+          <span class="profile-badge-premium"><i class="fa-solid fa-gem"></i> Premium</span>
+        {% endif %}{% endfor %}
+      {% endwith %}
+      {% if profile and profile.disponibilite == 'immediate' %}
+        <span class="profile-badge-avail"><i class="fa-solid fa-bolt"></i> Disponible maintenant</span>
+      {% endif %}
+      {% if provider_user.city %}
+        <span class="profile-badge-avail" style="background:rgba(99,102,241,0.08);color:#6366f1;border-color:rgba(99,102,241,0.2);">
+          <i class="fa-solid fa-location-dot"></i> {{ provider_user.city }}
+        </span>
+      {% endif %}
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="profile-quick-stats mb-3">
+      <div class="profile-stat-item">
+        <span class="profile-stat-val">{{ profile.reputation_score|default:"—" }}</span>
+        <span class="profile-stat-lbl">Note</span>
+      </div>
+      <div class="profile-stat-item">
+        <span class="profile-stat-val">{{ profile.completed_missions|default:0 }}</span>
+        <span class="profile-stat-lbl">Missions</span>
+      </div>
+      <div class="profile-stat-item">
+        <span class="profile-stat-val">{{ profile.experience_years|default:0 }}</span>
+        <span class="profile-stat-lbl">Ans exp.</span>
+      </div>
+      <div class="profile-stat-item">
+        <span class="profile-stat-val">{{ profile.taux_succes|default:0 }}%</span>
+        <span class="profile-stat-lbl">Succès</span>
+      </div>
+    </div>
+
+    <!-- Actions (desktop visible) -->
+    <div class="d-none d-lg-flex gap-2 justify-content-center">
+      {% if active_request %}
+        <button class="btn-profile-contact btn-contact-provider" style="max-width:260px;"
+                data-provider-id="{{ provider_user.id }}"
+                data-request-id="{{ active_request.id }}">
+          <i class="fa-regular fa-paper-plane"></i> Envoyer un message
+        </button>
+      {% else %}
+        <a href="{% url 'client_request_create' %}" class="btn-profile-contact" style="max-width:260px;">
+          <i class="fa-solid fa-plus"></i> Proposer une mission
+        </a>
+      {% endif %}
+      <form action="{% url 'toggle_favorite' %}" method="POST" class="m-0 fav-toggle-form">
+        {% csrf_token %}
+        <input type="hidden" name="provider_id" value="{{ profile.id }}">
+        <button type="submit" class="btn-profile-secondary" style="width:auto; min-width:110px;" title="Favoris">
+          <i class="fa-{% if is_favorite %}solid text-danger{% else %}regular{% endif %} fa-heart"></i>
+          Favoris
+        </button>
+      </form>
+      <a href="{% url 'report_create' %}?user_id={{ provider_user.id }}" class="btn-profile-secondary danger" style="width:auto; min-width:110px;">
+        <i class="fa-regular fa-flag"></i> Signaler
+      </a>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN LAYOUT ═══ -->
+  <div class="row g-4">
+
+    <!-- ── Sidebar gauche ── -->
+    <div class="col-lg-4">
+
+      <!-- Coordonnées -->
+      <div class="pro-card">
+        <div class="pro-card-title"><i class="fa-solid fa-id-card"></i> Informations</div>
+        <ul class="info-list">
+          <li>
+            <div class="info-icon"><i class="fa-solid fa-location-dot"></i></div>
+            <div>
+              <span class="info-label">Localisation</span>
+              <span class="info-value">
+                {% if profile.quartier %}Bamako – {{ profile.quartier.nom }}{% elif profile.region_obj %}{{ profile.region_obj.nom }}, Mali{% else %}Mali{% endif %}
+              </span>
+            </div>
+          </li>
+          {% if profile and profile.flat_rate_fcfa %}
+          <li>
+            <div class="info-icon" style="background:rgba(245,158,11,0.08);color:#d97706;"><i class="fa-solid fa-coins"></i></div>
+            <div>
+              <span class="info-label">Tarif forfaitaire</span>
+              <span class="info-value" style="color:#d97706;">{{ profile.flat_rate_fcfa|intcomma }} FCFA <small style="font-weight:500;color:var(--linker-text-muted);">/ mission</small></span>
+            </div>
+          </li>
+          {% endif %}
+          {% if profile and profile.disponibilite %}
+          <li>
+            <div class="info-icon"><i class="fa-regular fa-clock"></i></div>
+            <div>
+              <span class="info-label">Disponibilité</span>
+              <span class="info-value">
+                {% if profile.disponibilite == 'immediate' %}Disponible immédiatement
+                {% elif profile.disponibilite == '3jours' %}Dans 3 jours
+                {% elif profile.disponibilite == '1semaine' %}Dans 1 semaine
+                {% else %}Sur devis{% endif %}
+              </span>
+            </div>
+          </li>
+          {% endif %}
+          {% if profile and profile.temps_reponse_moyen %}
+          <li>
+            <div class="info-icon"><i class="fa-solid fa-bolt"></i></div>
+            <div>
+              <span class="info-label">Temps de réponse</span>
+              <span class="info-value">≈ {{ profile.temps_reponse_moyen }}h</span>
+            </div>
+          </li>
+          {% endif %}
+        </ul>
+        <div class="trust-box">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Toutes les communications et transactions se font exclusivement via la messagerie sécurisée de Linker.</span>
+        </div>
+        {% if can_view_full_profile and profile and profile.cv_file %}
+        <a href="{{ profile.cv_file.url }}" target="_blank" class="btn-profile-secondary mt-3">
+          <i class="fa-solid fa-file-pdf"></i> Consulter le CV
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Compétences -->
+      <div class="pro-card">
+        <div class="pro-card-title"><i class="fa-solid fa-tags"></i> Compétences</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% if profile and profile.competences.all %}
+            {% for comp in profile.competences.all %}
+              <span class="skill-chip">{{ comp.nom }}</span>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted small w-100 text-center mb-0">Aucune compétence listée.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Performances -->
+      <div class="pro-card">
+        <div class="pro-card-title"><i class="fa-solid fa-chart-line"></i> Performances</div>
+        <div class="perf-grid">
+          <div class="perf-item">
+            <span class="perf-val">{{ profile.reputation_score|default:"—" }}</span>
+            <span class="perf-lbl">Note</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-val">{{ profile.taux_succes|default:0 }}%</span>
+            <span class="perf-lbl">Succès</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-val">{{ profile.completed_missions|default:0 }}</span>
+            <span class="perf-lbl">Missions</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-val">{{ profile.experience_years|default:0 }}</span>
+            <span class="perf-lbl">Ans exp.</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-val">{{ profile.nombre_missions_realisees|default:0 }}</span>
+            <span class="perf-lbl">Réalisées</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-val" style="font-size:0.85rem;">
+              {% if profile.disponibilite == 'immediate' %}<span style="color:var(--primary);">●</span>{% else %}◌{% endif %}
+            </span>
+            <span class="perf-lbl">Dispo.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Colonne principale ── -->
+    <div class="col-lg-8">
+
+      <!-- Onglets -->
+      <div class="profile-tabs-card" id="profileTabs">
+        <button class="profile-tab-btn active" onclick="switchTab('about', this)">
+          <i class="fa-regular fa-user"></i> À propos
+        </button>
+        <button class="profile-tab-btn" onclick="switchTab('services', this)">
+          <i class="fa-solid fa-cubes"></i> Services
+        </button>
+        <button class="profile-tab-btn" onclick="switchTab('portfolio', this)">
+          <i class="fa-regular fa-images"></i> Portfolio
+        </button>
+        <button class="profile-tab-btn" onclick="switchTab('reviews', this)">
+          <i class="fa-regular fa-star"></i> Avis
+        </button>
+      </div>
+
+      <!-- Onglet : À propos -->
+      <div class="profile-tab-pane active" id="tab-about">
+        <div class="pro-card">
+          <div class="pro-card-title"><i class="fa-regular fa-file-lines"></i> Présentation</div>
+          <div class="bio-text">
+            {% if provider_user.bio %}
+              {{ provider_user.bio|linebreaksbr }}
+            {% elif profile and profile.bio %}
+              {{ profile.bio|linebreaksbr }}
+            {% else %}
+              <div class="tab-empty-state">
+                <i class="fa-regular fa-file-alt"></i>
+                <p class="mt-2 mb-0 text-muted">Ce prestataire n'a pas encore rédigé de présentation.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        {% if profile and profile.niveau_competence %}
+        <div class="pro-card">
+          <div class="pro-card-title"><i class="fa-solid fa-award"></i> Niveau</div>
+          <div class="d-flex align-items-center gap-3">
+            <div class="info-icon" style="width:50px;height:50px;font-size:1.1rem;">
+              <i class="fa-solid fa-award"></i>
+            </div>
+            <div>
+              <div class="info-value">{{ profile.get_niveau_competence_display }}</div>
+              <div class="info-label">{{ profile.experience_years }} ans d'expérience</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if experiences %}
+        <div class="pro-card">
+          <div class="pro-card-title"><i class="fa-solid fa-briefcase"></i> Expériences</div>
+          {% for exp in experiences %}
+          <div class="d-flex gap-3 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" style="border-color: var(--glass-border) !important;">
+            <div class="info-icon" style="width:46px;height:46px;font-size:1rem;flex-shrink:0;">
+              <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <div>
+              <div class="info-value" style="font-size:0.92rem;">{{ exp.poste }}</div>
+              <div class="info-label">{{ exp.entreprise }}{% if exp.lieu %} · {{ exp.lieu }}{% endif %}</div>
+              <div class="info-label">
+                {% if exp.date_debut %}{{ exp.date_debut|date:"F Y" }}{% endif %}
+                — {% if exp.est_actuel %}aujourd'hui{% elif exp.date_fin %}{{ exp.date_fin|date:"F Y" }}{% endif %}
+              </div>
+              {% if exp.description %}
+              <p class="mb-0 mt-1" style="color: var(--text-muted); font-size:0.8rem;">{{ exp.description|truncatewords:25 }}</p>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if educations %}
+        <div class="pro-card">
+          <div class="pro-card-title"><i class="fa-solid fa-graduation-cap"></i> Formations</div>
+          {% for edu in educations %}
+          <div class="d-flex gap-3 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" style="border-color: var(--glass-border) !important;">
+            <div class="info-icon" style="width:46px;height:46px;font-size:1rem;flex-shrink:0;">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+              <div class="info-value" style="font-size:0.92rem;">{{ edu.diplome }}</div>
+              <div class="info-label">{{ edu.etablissement }} · {{ edu.annee_obtention }}{% if edu.mention %} · {{ edu.mention }}{% endif %}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Onglet : Services -->
+      <div class="profile-tab-pane" id="tab-services">
+        {% if services %}
+        <div class="row g-3">
+          {% for service in services %}
+          <div class="col-md-6">
+            <div class="service-card">
+              <div class="service-card-title mb-1">{{ service.title }}</div>
+              <p class="service-card-desc mb-3">{{ service.description|truncatewords:20 }}</p>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <span class="service-card-price">{{ service.price_fcfa|intcomma }} FCFA</span>
+                <button class="btn-profile-secondary" style="width:auto;padding:0.45rem 0.85rem;font-size:0.78rem;">
+                  Choisir
+                </button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="tab-empty-state">
+          <i class="fa-solid fa-box-open"></i>
+          <h5 class="mt-2 mb-1 fw-700">Aucun service défini</h5>
+          <p class="text-muted mb-0 small">Ce prestataire n'a pas encore configuré de services prédéfinis.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Onglet : Portfolio -->
+      <div class="profile-tab-pane" id="tab-portfolio">
+        {% if portfolio_items %}
+        <div class="row g-3">
+          {% for item in portfolio_items %}
+          <div class="col-md-6">
+            <div class="portfolio-card">
+              {% if item.image %}
+                <img src="{{ item.image.url }}" class="portfolio-img" alt="{{ item.title }}">
+              {% else %}
+                <div class="portfolio-img-placeholder">
+                  <i class="fa-regular fa-image"></i>
+                </div>
+              {% endif %}
+              <div class="portfolio-body">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <div class="portfolio-title">{{ item.title }}</div>
+                  {% if item.completion_date %}
+                  <span class="skill-chip" style="font-size:0.7rem;padding:0.18rem 0.5rem;">{{ item.completion_date|date:"Y" }}</span>
+                  {% endif %}
+                </div>
+                <p class="portfolio-desc">{{ item.description|truncatewords:15 }}</p>
+                {% if item.project_url %}
+                  <a href="{{ item.project_url }}" target="_blank" class="portfolio-link">
+                    Voir le projet <i class="fa-solid fa-arrow-right"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="tab-empty-state">
+          <i class="fa-solid fa-folder-open"></i>
+          <h5 class="mt-2 mb-1 fw-700">Portfolio vide</h5>
+          <p class="text-muted mb-0 small">Aucune réalisation n'a été ajoutée pour le moment.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Onglet : Avis -->
+      <div class="profile-tab-pane" id="tab-reviews">
+
+        <!-- Résumé des avis -->
+        <div class="review-summary-card mb-3">
+          <div class="row align-items-center g-3">
+            <div class="col-5 col-md-4 text-center">
+              <div class="review-score-big">{{ profile.reputation_score|default:"0.0" }}</div>
+              <div class="d-flex justify-content-center gap-1 mt-1 mb-1">
+                {% for i in "12345" %}
+                  <i class="fa-{% if forloop.counter <= profile.reputation_score|floatformat:0|add:'0' %}solid{% else %}regular{% endif %} fa-star" style="color:#f59e0b;font-size:0.85rem;"></i>
+                {% endfor %}
+              </div>
+              <small class="text-muted fw-600">Note Moyenne</small>
+            </div>
+            <div class="col-7 col-md-8">
+              {% for star, pct in review_distribution.items %}
+              <div class="review-bar-row">
+                <span class="review-bar-label">{{ star }} <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span>
+                <div class="review-bar-track"><div class="review-bar-fill" style="width:{{ pct }}%;"></div></div>
+                <span class="review-bar-pct">{{ pct }}%</span>
+              </div>
+              {% empty %}
+              <div class="review-bar-row"><span class="review-bar-label">5 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:85%;"></div></div><span class="review-bar-pct">85%</span></div>
+              <div class="review-bar-row"><span class="review-bar-label">4 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:10%;"></div></div><span class="review-bar-pct">10%</span></div>
+              <div class="review-bar-row"><span class="review-bar-label">3 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:5%;"></div></div><span class="review-bar-pct">5%</span></div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Liste des avis -->
+        {% if reviews %}
+          {% for review in reviews %}
+          <div class="review-item-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <div class="reviewer-avatar">{{ review.client.display_name|first|upper }}</div>
+                <div>
+                  <div class="fw-700" style="font-size:0.88rem;">{{ review.client.get_full_name|default:review.client.display_name }}</div>
+                  <small class="text-muted">{{ review.created_at|date:"d M Y" }}</small>
+                </div>
+              </div>
+              <div class="d-flex gap-1 align-items-center" style="background:rgba(245,158,11,0.1);border-radius:50px;padding:0.25rem 0.65rem;">
+                <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.75rem;"></i>
+                <span class="fw-700" style="font-size:0.82rem;color:#d97706;">{{ review.rating }}/5</span>
+              </div>
+            </div>
+            <p class="mb-0" style="font-style:italic;color:var(--linker-text-main);font-size:0.88rem;">"{{ review.comment }}"</p>
+            {% if review.provider_reply %}
+            <div class="review-reply">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <i class="fa-solid fa-reply" style="color:var(--linker-primary);font-size:0.75rem;"></i>
+                <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--linker-primary);">Réponse de l'expert</span>
+              </div>
+              <p class="mb-0" style="font-size:0.82rem;">{{ review.provider_reply }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="tab-empty-state">
+            <i class="fa-regular fa-comment-dots"></i>
+            <h5 class="mt-2 mb-1 fw-700">Aucun avis publié</h5>
+            <p class="text-muted mb-0 small">Ce prestataire n'a pas encore reçu d'avis de ses clients.</p>
+          </div>
+        {% endif %}
+      </div>
+
+    </div><!-- /col-lg-8 -->
+  </div><!-- /row -->
+</div><!-- /container -->
+
+<!-- ═══ STICKY CTA (mobile uniquement) ═══ -->
+<div class="sticky-profile-cta">
+  <div class="d-flex gap-2">
+    {% if active_request %}
+      <button class="btn-profile-contact flex-1 btn-contact-provider"
+              data-provider-id="{{ provider_user.id }}"
+              data-request-id="{{ active_request.id }}"
+              style="flex:1;">
+        <i class="fa-regular fa-paper-plane"></i> Contacter
+      </button>
+    {% else %}
+      <a href="{% url 'client_request_create' %}" class="btn-profile-contact" style="flex:1;">
+        <i class="fa-solid fa-plus"></i> Proposer une mission
+      </a>
+    {% endif %}
+    <form action="{% url 'toggle_favorite' %}" method="POST" class="m-0 fav-toggle-form">
+      {% csrf_token %}
+      <input type="hidden" name="provider_id" value="{{ profile.id }}">
+      <button type="submit" class="btn-profile-secondary" style="width:52px;height:52px;border-radius:12px;padding:0;">
+        <i class="fa-{% if is_favorite %}solid text-danger{% else %}regular{% endif %} fa-heart" style="font-size:1.1rem;"></i>
+      </button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Tab Switch ── */
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.profile-tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.profile-tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Contact button (sticky + desktop)
+    document.querySelectorAll('.btn-contact-provider').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const providerId = this.getAttribute('data-provider-id');
+            const requestId  = this.getAttribute('data-request-id');
+            window.location.href = `/services/client/conversation/start/${providerId}/request/${requestId}/`;
+        });
+    });
+
+    // Favorite AJAX
+    document.querySelectorAll('.fav-toggle-form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn  = form.querySelector('button');
+            const icon = btn.querySelector('i');
+            try {
+                const res  = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    if (data.action === 'added') {
+                        icon.classList.replace('fa-regular', 'fa-solid');
+                        icon.classList.add('text-danger');
+                    } else {
+                        icon.classList.replace('fa-solid', 'fa-regular');
+                        icon.classList.remove('text-danger');
+                    }
+                }
+            } catch (err) { console.error('Favori error:', err); }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,440 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+
+{% block title %}Mon Abonnement | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/subscription_upgrade.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="container py-4" style="max-width: 1100px;">
+
+    <!-- ══ EN-TÊTE ══ -->
+    <div class="sub-hero">
+        <span class="sub-hero-tag"><i class="fa-solid fa-gem me-1"></i> Abonnements</span>
+        <h1>Mon <span class="text-em">Abonnement</span></h1>
+        <p>Choisissez votre plan puis confirmez votre moyen de paiement.</p>
+
+        {% if current_subscription and current_subscription.is_active %}
+        <span class="current-plan-bar">
+            <i class="fa-solid fa-circle-check"></i>
+            Plan actuel : <strong>{{ current_subscription.plan.name }}</strong>
+            &nbsp;·&nbsp; expire le {{ current_subscription.end_date|date:"d M Y" }}
+        </span>
+        {% endif %}
+    </div>
+
+    <!-- ══ QUOTA BAR ══ -->
+    {% if quota_usage %}
+    <div class="quota-bar-wrap">
+        <div class="quota-bar-label">
+            <i class="fa-solid fa-chart-bar me-1 text-success"></i>
+            {{ quota_usage.name }} ce mois
+        </div>
+        <div class="quota-bar-track">
+            {% if quota_usage.is_unlimited %}
+            <div class="quota-bar-fill" style="width: 15%;"></div>
+            {% else %}
+            <div class="quota-bar-fill {% if quota_usage.percentage >= 80 %}danger{% endif %}"
+                 style="width: {{ quota_usage.percentage }}%;"></div>
+            {% endif %}
+        </div>
+        <div class="quota-bar-count">
+            {% if quota_usage.is_unlimited %}
+            {{ quota_usage.used }} / ∞
+            {% else %}
+            {{ quota_usage.used }} / {{ quota_usage.total }}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ══ CARDS DES PLANS ══ -->
+    <div class="plans-grid">
+        {% for plan in plans %}
+        <div class="plan-card
+                    {% if plan.is_featured %}featured{% endif %}
+                    {% if current_subscription and current_subscription.plan.id == plan.id and current_subscription.is_active %}is-current{% endif %}"
+             id="plan-card-{{ plan.id }}"
+             onclick="selectPlanCard(this, '{{ plan.id }}', '{{ plan.name }}', '{{ plan.price_fcfa }}', '{{ plan.duration_days }}')">
+
+            <!-- Badge -->
+            {% if current_subscription and current_subscription.plan.id == plan.id and current_subscription.is_active %}
+            <div class="plan-badge-current"><i class="fa-solid fa-circle-check me-1"></i> Plan actuel</div>
+            {% elif plan.is_featured %}
+            <div class="plan-badge-featured"><i class="fa-solid fa-star me-1"></i> Recommandé</div>
+            {% endif %}
+
+            <!-- Header -->
+            <div class="plan-header">
+                <div class="plan-icon
+                    {% if plan.price_fcfa == 0 %}" style="background:rgba(100,116,139,0.08);color:#64748b;">
+                    <i class="fa-solid fa-seedling"></i>
+                    {% elif plan.is_featured %}" style="background:rgba(16,185,129,0.1);color:var(--primary);">
+                    <i class="fa-solid fa-rocket"></i>
+                    {% else %}" style="background:rgba(245,158,11,0.1);color:#f59e0b;">
+                    <i class="fa-solid fa-gem"></i>
+                    {% endif %}
+                </div>
+                <div class="plan-name">{{ plan.name }}</div>
+                <div class="plan-desc">{{ plan.description|default:"Des outils professionnels pour votre activité." }}</div>
+            </div>
+
+            <!-- Prix -->
+            <div class="plan-price-block">
+                {% if plan.price_fcfa == 0 %}
+                <div class="price-value">Gratuit</div>
+                <div class="price-period">Pour toujours</div>
+                {% else %}
+                <div>
+                    <span class="price-value">{{ plan.price_fcfa|intcomma }}</span>
+                    <span class="price-currency">FCFA</span>
+                </div>
+                <div class="price-period">
+                    {% if plan.duration_days == 30 %}/ mois
+                    {% elif plan.duration_days == 90 %}/ trimestre
+                    {% elif plan.duration_days == 180 %}/ semestre
+                    {% elif plan.duration_days == 365 %}/ an
+                    {% else %}pendant {{ plan.duration_days }} jours{% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Features -->
+            <div class="plan-features">
+                <ul class="feature-list">
+
+                    <!-- Propositions / mois -->
+                    <li>
+                        <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                        <span>
+                            {% if plan.max_proposals_per_month == -1 %}
+                                Candidatures <strong class="feature-strong">Illimitées</strong>
+                            {% elif plan.max_proposals_per_month == 0 %}
+                                <span class="feature-text-muted">Candidatures non disponibles</span>
+                            {% else %}
+                                Jusqu'à <strong class="feature-strong">{{ plan.max_proposals_per_month }}</strong> candidatures / mois
+                            {% endif %}
+                        </span>
+                    </li>
+
+                    <!-- Missions créées / mois -->
+                    <li>
+                        <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                        <span>
+                            {% if plan.max_requests_per_month == -1 %}
+                                Missions publiées <strong class="feature-strong">Illimitées</strong>
+                            {% elif plan.max_requests_per_month == 0 %}
+                                <span class="feature-text-muted">Publication non disponible</span>
+                            {% else %}
+                                Jusqu'à <strong class="feature-strong">{{ plan.max_requests_per_month }}</strong> missions / mois
+                            {% endif %}
+                        </span>
+                    </li>
+
+                    <!-- Messagerie -->
+                    <li>
+                        {% if plan.has_messaging %}
+                            <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                            <span>Messagerie instantanée</span>
+                        {% else %}
+                            <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                            <span class="feature-text-muted">Messagerie instantanée</span>
+                        {% endif %}
+                    </li>
+
+                    <!-- Notifications -->
+                    <li>
+                        {% if plan.has_real_time_notifications %}
+                            <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                            <span>Notifications en temps réel</span>
+                        {% else %}
+                            <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                            <span class="feature-text-muted">Notifications en temps réel</span>
+                        {% endif %}
+                    </li>
+
+                    <!-- Offres de services -->
+                    <li>
+                        {% if plan.max_service_offers_per_month == -1 %}
+                            <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                            <span>Création d'offres de services <strong class="feature-strong">Illimitées</strong></span>
+                        {% elif plan.max_service_offers_per_month > 0 %}
+                            <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                            <span>Création d'offres de services — jusqu'à <strong class="feature-strong">{{ plan.max_service_offers_per_month }}</strong> / mois</span>
+                        {% else %}
+                            <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                            <span class="feature-text-muted">Création d'offres de services</span>
+                        {% endif %}
+                    </li>
+
+                    <!-- Support -->
+                    {% if 'Business' in plan.name or 'Entreprise' in plan.name %}
+                    <li>
+                        <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
+                        <span><strong class="feature-strong">Support prioritaire 24/7</strong></span>
+                    </li>
+                    <li>
+                        <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
+                        <span><strong class="feature-strong">Gestionnaire de compte dédié</strong></span>
+                    </li>
+                    {% elif 'Premium' in plan.name %}
+                    <li>
+                        <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                        <span>Support client prioritaire</span>
+                    </li>
+                    <li>
+                        <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                        <span class="feature-text-muted">Gestionnaire dédié</span>
+                    </li>
+                    {% else %}
+                    <li>
+                        <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                        <span class="feature-text-muted">Support prioritaire 24/7</span>
+                    </li>
+                    <li>
+                        <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                        <span class="feature-text-muted">Gestionnaire dédié</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- CTA -->
+            <div class="plan-cta">
+                {% if current_subscription and current_subscription.plan.id == plan.id and current_subscription.is_active %}
+                <button class="plan-select-btn current-btn" id="btn-{{ plan.id }}" disabled>
+                    <i class="fa-solid fa-circle-check"></i> Plan Actuel
+                </button>
+                {% else %}
+                <button class="plan-select-btn" id="btn-{{ plan.id }}"
+                        onclick="event.stopPropagation(); selectPlanCard(document.getElementById('plan-card-{{ plan.id }}'), '{{ plan.id }}', '{{ plan.name }}', '{{ plan.price_fcfa }}', '{{ plan.duration_days }}')">
+                    S'abonner maintenant <i class="fa-solid fa-arrow-right ms-1"></i>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 text-muted">
+            <i class="fa-solid fa-box-open fa-3x opacity-25 d-block mb-3"></i>
+            Aucun plan disponible.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<!-- ════════════ MODAL DE PAIEMENT ════════════ -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+    <div class="modal-content payment-modal-content">
+      <div class="modal-body p-0">
+        <div class="pay-panel">
+            <!-- Header modal -->
+            <div class="pay-panel-header">
+                <button type="button" class="pay-close-btn" data-bs-dismiss="modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h6 id="modalPlanTitle">Finaliser l'abonnement</h6>
+                <p id="modalPlanSub">Choisissez votre cycle et méthode de paiement</p>
+            </div>
+
+            <!-- Body modal -->
+            <form method="post" action="{% url 'subscription_upgrade' %}" id="paymentForm">
+                {% csrf_token %}
+                <input type="hidden" name="plan_id"        id="input_plan_id" value="">
+                <input type="hidden" name="billing_cycle"  id="input_billing"  value="monthly">
+                <input type="hidden" name="payment_method" id="input_method"   value="orange_money">
+                <input type="hidden" name="phone_number"   id="input_phone"    value="">
+
+                <div class="pay-panel-body">
+
+                    <!-- Cycle -->
+                    <div>
+                        <div class="pay-section-label"><i class="fa-regular fa-calendar-check me-1"></i> Cycle de facturation</div>
+                        <div class="cycle-toggle">
+                            <div class="cycle-opt on" id="cycleM" onclick="setCycle('monthly')">
+                                <div class="co-name"><i class="fa-regular fa-calendar-days me-1"></i>Mensuel</div>
+                                <div class="co-price" id="priceM">—</div>
+                                <div class="co-note">FCFA / mois</div>
+                            </div>
+                            <div class="cycle-opt" id="cycleY" onclick="setCycle('yearly')">
+                                <div class="co-name"><i class="fa-regular fa-calendar-check me-1"></i>Annuel</div>
+                                <div class="co-price" id="priceY">—</div>
+                                <div class="co-note">FCFA / an</div>
+                                <div class="co-save">Économisez 20%</div>
+                                <span class="co-badge">−20%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Méthode -->
+                    <div>
+                        <div class="pay-section-label"><i class="fa-solid fa-credit-card me-1"></i> Méthode de paiement</div>
+                        <div class="method-grid">
+                            <div class="method-card on" data-method="orange_money" onclick="setMethod(this)">
+                                <div class="me">🟠</div>
+                                <div class="mn">Orange Money</div>
+                                <i class="fa-solid fa-check-circle mc-check"></i>
+                            </div>
+                            <div class="method-card" data-method="moov_money" onclick="setMethod(this)">
+                                <div class="me">🔵</div>
+                                <div class="mn">Moov Money</div>
+                                <i class="fa-solid fa-check-circle mc-check"></i>
+                            </div>
+                            <div class="method-card" data-method="wave" onclick="setMethod(this)">
+                                <div class="me">🌊</div>
+                                <div class="mn">Wave</div>
+                                <i class="fa-solid fa-check-circle mc-check"></i>
+                            </div>
+                        </div>
+                        <div id="phoneSection">
+                            <div class="phone-wrap mt-2">
+                                <div class="phone-prefix">📱 +223</div>
+                                <input type="tel" id="phoneNumber" placeholder="Numéro mobile money"
+                                       inputmode="numeric" pattern="[0-9]{8,15}" maxlength="15"
+                                       oninput="this.value=this.value.replace(/\D/g,''); document.getElementById('input_phone').value=this.value;"
+                                       onkeypress="return event.charCode >= 48 && event.charCode <= 57" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Récap -->
+                    <div>
+                        <div class="pay-section-label"><i class="fa-solid fa-receipt me-1"></i> Récapitulatif</div>
+                        <div class="recap-rows">
+                            <div class="recap-row"><span class="rl">Plan</span><span class="rv" id="rPlan">—</span></div>
+                            <div class="recap-row"><span class="rl">Cycle</span><span class="rv" id="rCycle">Mensuel</span></div>
+                            <div class="recap-row"><span class="rl">Durée</span><span class="rv" id="rDuration">1 mois</span></div>
+                            <div class="recap-row"><span class="rl">Méthode</span><span class="rv" id="rMethod">Orange Money</span></div>
+                        </div>
+                        <div class="recap-total">
+                            <span class="rl">Total à payer</span>
+                            <span class="rv" id="rTotal">— FCFA</span>
+                        </div>
+                    </div>
+
+                    <!-- Bouton -->
+                    <button type="submit" class="btn-pay-main" id="btnPay">
+                        <i class="fa-solid fa-lock"></i>
+                        Confirmer et payer
+                        <span class="bpa" id="btnAmount">— FCFA</span>
+                    </button>
+                    <div class="sec-note">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        Paiement 100% sécurisé · Sans engagement
+                    </div>
+
+                </div>
+            </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentPlan   = null;
+let currentCycle  = 'monthly';
+let currentMethod = 'orange_money';
+const methodNames = { orange_money: 'Orange Money', moov_money: 'Moov Money', wave: 'Wave' };
+
+function selectPlanCard(cardEl, planId, planName, planPrice, planDuration) {
+    // Highlight card
+    document.querySelectorAll('.plan-card').forEach(c => {
+        if (!c.classList.contains('is-current')) {
+            c.classList.remove('selected');
+        }
+    });
+    if (!cardEl.classList.contains('is-current')) {
+        cardEl.classList.add('selected');
+    }
+
+    currentPlan = {
+        id:       planId,
+        name:     planName,
+        price:    parseInt(planPrice) || 0,
+        duration: planDuration || '30'
+    };
+    document.getElementById('input_plan_id').value = currentPlan.id;
+    updateUI();
+
+    // Plan gratuit → submit direct
+    if (currentPlan.price === 0) {
+        document.getElementById('paymentForm').submit();
+        return;
+    }
+
+    // Sinon ouvrir modal
+    const modalEl = document.getElementById('paymentModal');
+    if (modalEl) {
+        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+}
+
+function setCycle(cycle) {
+    currentCycle = cycle;
+    document.getElementById('cycleM').classList.toggle('on', cycle === 'monthly');
+    document.getElementById('cycleY').classList.toggle('on', cycle === 'yearly');
+    document.getElementById('input_billing').value = cycle;
+    document.getElementById('rCycle').textContent = cycle === 'yearly' ? 'Annuel' : 'Mensuel';
+    updateUI();
+}
+
+function setMethod(card) {
+    document.querySelectorAll('.method-card').forEach(c => c.classList.remove('on'));
+    card.classList.add('on');
+    currentMethod = card.dataset.method;
+    document.getElementById('input_method').value = currentMethod;
+    document.getElementById('rMethod').textContent = methodNames[currentMethod] || currentMethod;
+    document.getElementById('phoneSection').style.display = 'block';
+    document.getElementById('phoneNumber').setAttribute('required', 'required');
+    updateUI();
+}
+
+function updateUI() {
+    if (!currentPlan) return;
+    const base  = currentPlan.price;
+    const price = currentCycle === 'yearly' ? Math.round(base * 12 * 0.8) : base;
+    const fmt   = n => n.toLocaleString('fr-FR');
+
+    document.getElementById('priceM').textContent = base === 0 ? 'Gratuit' : fmt(base);
+    document.getElementById('priceY').textContent = base === 0 ? 'Gratuit' : fmt(Math.round(base * 12 * 0.8));
+    document.getElementById('rPlan').textContent  = currentPlan.name;
+
+    let dur = currentPlan.duration;
+    let durTxt = dur + ' jours';
+    if (dur == 30) durTxt = '1 mois';
+    else if (dur == 90) durTxt = '3 mois';
+    else if (dur == 180) durTxt = '6 mois';
+    else if (dur == 365) durTxt = '1 an';
+    document.getElementById('rDuration').textContent = durTxt;
+    document.getElementById('rTotal').textContent    = base === 0 ? 'Gratuit' : fmt(price) + ' FCFA';
+    document.getElementById('btnAmount').textContent = base === 0 ? 'Gratuit' : fmt(price) + ' FCFA';
+    document.getElementById('modalPlanTitle').textContent = 'Abonnement ' + currentPlan.name;
+    document.getElementById('modalPlanSub').textContent   = base === 0 ? 'Activation gratuite instantanée' : fmt(base) + ' FCFA / mois';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('rMethod').textContent = 'Orange Money';
+
+    // Auto-select plan via URL param
+    const urlParams = new URLSearchParams(window.location.search);
+    const autoPlanId = urlParams.get('auto_plan');
+    if (autoPlanId) {
+        const card = document.getElementById('plan-card-' + autoPlanId);
+        if (card && !card.classList.contains('is-current')) {
+            const btn = document.getElementById('btn-' + autoPlanId);
+            if (btn) {
+                setTimeout(() => card.click(), 300);
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

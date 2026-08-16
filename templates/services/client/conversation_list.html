@@ -1,0 +1,196 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mes Conversations | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_conversation_list.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="container-fluid px-3 px-md-4 pb-5 mb-4">
+
+  <!-- ══ HEADER ══ -->
+  <div class="msg-page-header">
+    <div>
+      <h1 class="msg-page-title">
+        <i class="fa-solid fa-comments"></i> Mes Conversations
+      </h1>
+      <p class="msg-page-sub">Discutez avec vos collaborateurs et finalisez vos projets.</p>
+    </div>
+    {% if conversations %}
+    <span class="msg-unread-badge">
+      <i class="fa-solid fa-envelope me-1"></i> {{ conversations|length }} conversation{{ conversations|length|pluralize }}
+    </span>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ══ LISTE DES CONVERSATIONS ══ -->
+    <div class="col-lg-8">
+      <div class="conv-list-card">
+
+        <!-- Search -->
+        <div class="conv-search-bar">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="conv-search" placeholder="Rechercher une conversation..." oninput="filterConversations(this.value)">
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="conv-filter-tabs">
+          <button class="conv-filter-tab active" onclick="setFilter('all', this)">
+            <i class="fa-solid fa-inbox me-1"></i> Tous
+          </button>
+          <button class="conv-filter-tab" onclick="setFilter('online', this)">
+            <i class="fa-solid fa-circle me-1" style="font-size:0.6rem;color:#22c55e;"></i> En ligne
+          </button>
+          <button class="conv-filter-tab" onclick="setFilter('recent', this)">
+            <i class="fa-regular fa-clock me-1"></i> Récents
+          </button>
+        </div>
+
+        <!-- Items -->
+        <div id="conv-list-items">
+          {% for conversation in conversations %}
+          <a href="{% url 'client_conversation_detail' conversation.id %}"
+             class="conv-item"
+             data-name="{{ conversation.provider.get_full_name|default:conversation.provider.display_name|lower }}"
+             data-online="{% if conversation.provider.is_online %}true{% else %}false{% endif %}"
+             data-presence-user="{{ conversation.provider.id }}">
+
+            <!-- Avatar -->
+            <div class="conv-avatar-wrap">
+              <div class="conv-avatar">
+                {% if conversation.provider.avatar %}
+                  <img src="{{ conversation.provider.avatar.url }}" alt="{{ conversation.provider.get_full_name }}">
+                {% else %}
+                  {% if conversation.provider.first_name %}
+                    {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
+                  {% else %}
+                    {{ conversation.provider.display_name|slice:":2"|upper }}
+                  {% endif %}
+                {% endif %}
+              </div>
+              <span class="conv-online-dot {% if not conversation.provider.is_online %}d-none{% endif %}" data-presence-user="{{ conversation.provider.id }}" data-presence-type="dot"></span>
+            </div>
+
+            <!-- Body -->
+            <div class="conv-body">
+              <div class="d-flex justify-content-between align-items-baseline">
+                <p class="conv-name">{{ conversation.provider.get_full_name|default:conversation.provider.display_name }}</p>
+              </div>
+              <div class="conv-mission-tag" title="{{ conversation.service_request.title }}">
+                <i class="fa-solid fa-briefcase" style="font-size:0.6rem;"></i>
+                {{ conversation.service_request.title|truncatechars:30 }}
+              </div>
+              <p class="conv-preview">
+                <span class="{% if not conversation.provider.is_online %}d-none{% endif %}" style="color:#22c55e;font-size:0.65rem;" data-presence-user="{{ conversation.provider.id }}" data-presence-type="dot">●</span>
+                {{ conversation.last_message_content|default:"Aucun message pour le moment" }}
+              </p>
+            </div>
+
+            <!-- Meta -->
+            <div class="conv-meta">
+              <span class="conv-time">{{ conversation.updated_at|timesince|slice:":8" }}</span>
+              <i class="fa-solid fa-chevron-right" style="color:var(--linker-text-muted,#94a3b8);font-size:0.75rem;"></i>
+            </div>
+
+          </a>
+          {% empty %}
+
+          <div class="conv-empty">
+            <div class="conv-empty-icon">
+              <i class="fa-regular fa-comments"></i>
+            </div>
+            <h5>Aucune conversation</h5>
+            <p>Vos fils de discussion s'afficheront ici après avoir contacté un prestataire.</p>
+            <a href="{% url 'client_provider_search' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-700 mt-3">
+              <i class="fa-solid fa-magnifying-glass me-2"></i> Trouver un prestataire
+            </a>
+          </div>
+
+          {% endfor %}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ SIDEBAR ══ -->
+    <div class="col-lg-4 d-none d-lg-block">
+
+      <!-- Conseil sécurité -->
+      <div class="conv-sidebar-card mb-3">
+        <div class="conv-sidebar-title"><i class="fa-solid fa-shield-check me-1" style="color:var(--primary);"></i> Messagerie sécurisée</div>
+        <p style="font-size:0.82rem;color:var(--linker-text-main,#334155);margin:0;line-height:1.6;">
+          Toutes vos communications restent dans Linker. Ne partagez jamais vos coordonnées ou vos paiements en dehors de la plateforme.
+        </p>
+      </div>
+
+      <!-- Stats rapides -->
+      <div class="conv-sidebar-card">
+        <div class="conv-sidebar-title"><i class="fa-solid fa-chart-bar me-1" style="color:var(--primary);"></i> Vos échanges</div>
+        <div class="d-flex justify-content-around text-center">
+          <div>
+            <div style="font-size:1.5rem;font-weight:900;color:var(--primary);">{{ conversations|length }}</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Actives</div>
+          </div>
+          <div style="width:1px;background:var(--linker-border,#e2e8f0);"></div>
+          <div>
+            <div style="font-size:1.5rem;font-weight:900;color:#6366f1;">24h</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Délai moyen</div>
+          </div>
+          <div style="width:1px;background:var(--linker-border,#e2e8f0);"></div>
+          <div>
+            <div style="font-size:1.5rem;font-weight:900;color:#f59e0b;">100%</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Sécurisé</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Recherche en temps réel
+function filterConversations(query) {
+  const q = query.toLowerCase().trim();
+  document.querySelectorAll('#conv-list-items .conv-item').forEach(item => {
+    const name = item.getAttribute('data-name') || '';
+    item.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+  updateEmpty();
+}
+
+// Filtre par type
+function setFilter(type, btn) {
+  document.querySelectorAll('.conv-filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#conv-list-items .conv-item').forEach(item => {
+    if (type === 'all') item.style.display = '';
+    else if (type === 'online') item.style.display = item.getAttribute('data-online') === 'true' ? '' : 'none';
+    else item.style.display = '';
+  });
+  updateEmpty();
+}
+
+function updateEmpty() {
+  const items = document.querySelectorAll('#conv-list-items .conv-item');
+  const visible = [...items].filter(i => i.style.display !== 'none').length;
+  let noResult = document.getElementById('conv-no-result');
+  if (!visible && items.length > 0) {
+    if (!noResult) {
+      noResult = document.createElement('div');
+      noResult.id = 'conv-no-result';
+      noResult.className = 'conv-empty';
+      noResult.innerHTML = '<div class="conv-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div><h5>Aucun résultat</h5><p>Essayez un autre terme.</p>';
+      document.getElementById('conv-list-items').appendChild(noResult);
+    }
+  } else if (noResult) { noResult.remove(); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Tickets Support | Linker Admin{% endblock %}
+
+{% block admin_content %}
+<!-- Modern Hero Section -->
+<div class="mb-4 p-4 rounded-4 shadow-sm position-relative overflow-hidden" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
+  <!-- Decorative background elements -->
+  <div class="position-absolute top-0 end-0 opacity-25" style="transform: translate(30%, -30%);">
+    <i class="fas fa-headset" style="font-size: 15rem; color: white;"></i>
+  </div>
+
+  <div class="position-relative" style="z-index: 2;">
+    <div class="d-flex align-items-center mb-2">
+      <span class="badge bg-white text-primary rounded-pill px-3 py-2 fw-bold shadow-sm" style="font-size: 0.75rem;">
+        <i class="fas fa-life-ring me-1"></i> SUPPORT CENTER
+      </span>
+    </div>
+    <h1 class="fw-bolder mb-1 text-white" style="font-size: 2.25rem; letter-spacing: -0.5px;">Tickets Support</h1>
+    <p class="mb-0 text-white-50" style="font-size: 1.05rem; font-weight: 500; max-width: 600px;">
+      Gérez, analysez et résolvez les demandes d'assistance de vos utilisateurs avec efficacité.
+    </p>
+  </div>
+</div>
+
+<!-- Main Content Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden animate-up" style="animation-delay:.05s;">
+  <div class="card-header bg-white border-bottom py-4 px-4">
+    <div class="row align-items-center gy-3">
+      <div class="col-md-6">
+        <h5 class="mb-0 fw-bold text-dark d-flex align-items-center">
+          <i class="fas fa-ticket-alt text-primary me-2"></i> Tous les tickets
+        </h5>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <form method="get" class="d-inline-block">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light border-end-0"><i class="fas fa-filter text-muted"></i></span>
+            <select name="status" class="form-select border-start-0 bg-light" onchange="this.form.submit()" style="min-width: 160px; box-shadow: none;">
+              <option value="">Tous les statuts</option>
+              {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 text-nowrap">
+      <thead class="bg-light text-muted" style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">
+        <tr>
+          <th class="ps-4 py-3 fw-semibold border-0">Ticket</th>
+          <th class="py-3 fw-semibold border-0">Utilisateur</th>
+          <th class="py-3 fw-semibold border-0">Catégorie</th>
+          <th class="py-3 fw-semibold border-0">Priorité</th>
+          <th class="py-3 fw-semibold border-0">Statut</th>
+          <th class="py-3 fw-semibold border-0">SLA Réponse</th>
+          <th class="text-end pe-4 py-3 fw-semibold border-0">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="border-top-0">
+        {% for ticket in tickets %}
+        <tr class="hover-row transition-all">
+          <td class="ps-4 py-3">
+            <div class="fw-bold text-dark mb-1">
+              <span class="text-primary me-1">#{{ ticket.id }}</span> {{ ticket.subject|truncatechars:40 }}
+            </div>
+            <div class="small text-muted">
+              <i class="far fa-clock me-1"></i> {{ ticket.created_at|date:"d M Y, H:i" }}
+            </div>
+          </td>
+          <td class="py-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-wrapper position-relative">
+                <img src="https://ui-avatars.com/api/?name={{ ticket.user.display_name }}&background=6366f1&color=fff&bold=true&size=40" class="rounded-circle shadow-sm" width="36" height="36" alt="{{ ticket.user.display_name }}">
+              </div>
+              <div class="fw-semibold text-dark">{{ ticket.user.display_name }}</div>
+            </div>
+          </td>
+          <td class="py-3">
+            <span class="badge bg-light text-secondary rounded-pill px-3 py-2 border fw-medium">
+              {{ ticket.get_category_display }}
+            </span>
+          </td>
+          <td class="py-3">
+            {% if ticket.priority == 'urgent' %}
+              <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2 fw-semibold"><i class="fas fa-exclamation-circle me-1"></i> Urgent</span>
+            {% elif ticket.priority == 'eleve' %}
+              <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2 fw-semibold"><i class="fas fa-arrow-up me-1"></i> Élevé</span>
+            {% else %}
+              <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-2 fw-semibold"><i class="fas fa-arrow-right me-1"></i> {{ ticket.get_priority_display }}</span>
+            {% endif %}
+          </td>
+          <td class="py-3">
+            {% if ticket.status == 'nouveau' %}
+              <span class="badge bg-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">Nouveau</span>
+            {% elif ticket.status == 'en_cours' %}
+              <span class="badge bg-info rounded-pill px-3 py-2 fw-semibold shadow-sm">En cours</span>
+            {% elif ticket.status == 'resolu' %}
+              <span class="badge bg-success rounded-pill px-3 py-2 fw-semibold shadow-sm">Résolu</span>
+            {% else %}
+              <span class="badge bg-secondary rounded-pill px-3 py-2 fw-semibold shadow-sm">{{ ticket.get_status_display }}</span>
+            {% endif %}
+          </td>
+          <td class="py-3">
+            {% if ticket.first_response_at %}
+              {% if ticket.is_within_sla %}
+                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-semibold">
+                  <i class="fas fa-check-circle me-1"></i> {{ ticket.first_response_display }}
+                </span>
+              {% else %}
+                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2 fw-semibold">
+                  <i class="fas fa-exclamation-circle me-1"></i> Hors délai ({{ ticket.first_response_display }})
+                </span>
+              {% endif %}
+            {% else %}
+              <span class="small text-muted"><i class="fas fa-hourglass-half me-1"></i> En attente</span>
+            {% endif %}
+          </td>
+          <td class="text-end pe-4 py-3">
+            <a href="{% url 'admin_support_ticket_detail' ticket.pk %}" class="btn btn-sm btn-light text-primary fw-semibold rounded-pill px-3 shadow-sm hover-elevate transition-all">
+              Gérer <i class="fas fa-arrow-right ms-1 small"></i>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5">
+            <div class="empty-state py-4">
+              <i class="fas fa-inbox text-muted mb-3" style="font-size: 3rem; opacity: 0.5;"></i>
+              <h5 class="text-dark fw-bold">Aucun ticket trouvé</h5>
+              <p class="text-muted mb-0">Tous les tickets de support ont été traités.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+  .transition-all { transition: all 0.2s ease-in-out; }
+  .hover-row:hover { background-color: rgba(99, 102, 241, 0.04); transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+  .hover-elevate:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(99, 102, 241, 0.2) !important; background-color: #4f46e5 !important; color: white !important; }
+  .avatar-wrapper::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    background-color: #10b981;
+    border: 2px solid white;
+    border-radius: 50%;
+  }
+  
+  /* Dark mode compatibility */
+  body.dark-mode .card { background-color: #1e1e2d; border-color: #2b2b40; }
+  body.dark-mode .card-header.bg-white { background-color: #1e1e2d !important; border-bottom-color: #2b2b40; }
+  body.dark-mode .bg-light { background-color: #151521 !important; color: #a1a5b7 !important; border-color: #2b2b40 !important; }
+  body.dark-mode .text-dark { color: #ffffff !important; }
+  body.dark-mode .hover-row:hover { background-color: rgba(255,255,255,0.02); }
+  body.dark-mode .form-select { background-color: #151521; color: #a1a5b7; border-color: #2b2b40; }
+  body.dark-mode td, body.dark-mode th { border-color: #2b2b40 !important; }
+</style>
+{% endblock %}
+
+
+

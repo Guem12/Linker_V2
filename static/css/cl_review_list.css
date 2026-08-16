@@ -1,0 +1,255 @@
+/* ═══════════════════════════════════════════════════════
+   cl_review_list.css — Mes Évaluations (Client)
+   Template : services/client/review_list.html
+════════════════════════════════════════════════════════ */
+
+/* ── BANNIÈRE HERO ── */
+.reviews-hero {
+    background: var(--gradient-primary);
+    border-radius: 24px;
+    padding: clamp(1.75rem, 4vw, 2.5rem);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+}
+.reviews-hero::before,
+.reviews-hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+.reviews-hero::before {
+    top: -60px; right: -40px;
+    width: 200px; height: 200px;
+}
+.reviews-hero::after {
+    bottom: -70px; left: -30px;
+    width: 140px; height: 140px;
+}
+.reviews-hero-content { position: relative; z-index: 2; }
+
+.hero-badge {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(6px);
+    letter-spacing: 0.02em;
+}
+.hero-title {
+    font-size: clamp(1.6rem, 3vw, 2.15rem);
+    letter-spacing: -0.03em;
+}
+.hero-subtitle { opacity: 0.92; font-size: 0.95rem; }
+
+.hero-stat-value {
+    font-size: 1.9rem;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+.hero-stat-unit { font-size: 1rem; font-weight: 700; opacity: 0.85; }
+.hero-stat-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+}
+.hero-stat-divider {
+    width: 1px;
+    height: 42px;
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.hero-btn {
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--primary-dark, #059669) !important;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    white-space: nowrap;
+}
+.hero-btn:hover {
+    transform: translateY(-2px);
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    color: var(--primary-dark, #059669) !important;
+}
+
+/* ── BANNIÈRE MISSIONS À ÉVALUER ── */
+.review-pending-banner {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.09), rgba(245, 158, 11, 0.03));
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    border-radius: 20px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+.review-pending-banner::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--gradient-warm);
+    border-radius: 20px 0 0 20px;
+}
+.review-pending-icon {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.08));
+    color: var(--accent-warm);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    font-size: 1.1rem;
+}
+.review-pending-title { color: var(--text-main); }
+.review-pending-text { color: var(--text-muted); max-width: 640px; }
+.review-pending-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.95rem;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.25s ease;
+    max-width: 100%;
+}
+.review-pending-chip:hover {
+    transform: translateY(-2px);
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: var(--shadow);
+    color: var(--accent-warm);
+}
+.review-pending-chip:hover .review-pending-provider { color: var(--accent-warm); }
+.review-pending-provider {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    transition: color 0.25s ease;
+}
+
+/* ── BARRES DE RÉPARTITION ── */
+.rating-bar {
+    height: 8px;
+    border-radius: 50px;
+    background: var(--bg-body);
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+}
+.rating-bar-fill {
+    height: 100%;
+    border-radius: 50px;
+    background: var(--gradient-warm);
+    transition: width 1s ease;
+}
+
+/* ── CARTES D'AVIS ── */
+.review-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+.review-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--gradient-primary);
+    border-radius: 20px 0 0 20px;
+}
+.review-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+
+.review-avatar {
+    width: 48px; height: 48px;
+    background: var(--gradient-accent);
+    font-size: 1.05rem;
+    border: 2px solid var(--bg-card);
+    box-shadow: var(--shadow-sm);
+}
+.review-avatar-img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.review-comment {
+    color: var(--text-main);
+    line-height: 1.65;
+    font-size: 0.92rem;
+    background: var(--bg-body);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+}
+
+/* ── PASTILLES ── */
+.mission-chip,
+.verified-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.mission-chip {
+    background: var(--bg-body);
+    border: 1px solid var(--glass-border);
+    color: var(--text-muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.verified-chip {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.22);
+    color: var(--primary);
+}
+
+/* ── ÉTAT VIDE ── */
+.reviews-empty {
+    border: 2px dashed var(--glass-border) !important;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.03), rgba(49, 46, 129, 0.03));
+    border-radius: 20px;
+}
+.reviews-empty-icon {
+    width: 90px; height: 90px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(245, 158, 11, 0.08));
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 575.98px) {
+    .hero-stat-value { font-size: 1.6rem; }
+    .hero-stats { gap: 1rem !important; }
+    .reviews-hero { padding: 1.5rem; }
+}
+
+/* ── UTILITAIRES HÉRITÉS ── */
+.text-gradient {
+    background: linear-gradient(45deg, #6a11cb, #2575fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.bg-soft-primary {
+    background-color: rgba(106, 17, 203, 0.1);
+}
+.avatar-sm {
+    width: 40px;
+    height: 40px;
+}
+.rounded-4 {
+    border-radius: 1rem !important;
+}

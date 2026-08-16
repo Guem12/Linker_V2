@@ -1,0 +1,189 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+{% block title %}Mes Évaluations | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_review_list.css' %}">
+{% endblock %}
+
+{% block user_content %}
+
+<div class="container py-4 py-md-5">
+
+    <!-- ═══ BANNIÈRE HERO ═══ -->
+    <div class="reviews-hero text-white position-relative overflow-hidden mb-4 animate-up">
+        <div class="reviews-hero-content d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
+            <div class="reviews-hero-text">
+                <div class="hero-badge d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 mb-3">
+                    <i class="fa-solid fa-star small"></i>
+                    <span class="small fw-700">Vos retours d'expérience</span>
+                </div>
+                <h1 class="fw-800 hero-title mb-1">Mes Évaluations</h1>
+                <p class="hero-subtitle mb-0">Retrouvez tous les avis que vous avez laissés aux prestataires.</p>
+            </div>
+            <div class="d-flex flex-column gap-3 align-items-md-end">
+                <div class="hero-stats d-flex align-items-center gap-3">
+                    <div class="hero-stat text-center">
+                        <div class="hero-stat-value">{{ total_reviews }}</div>
+                        <div class="hero-stat-label">Avis donnés</div>
+                    </div>
+                    <div class="hero-stat-divider"></div>
+                    <div class="hero-stat text-center">
+                        <div class="hero-stat-value">
+                            {% if total_reviews %}{{ avg_rating|floatformat:1 }}{% else %}—{% endif %}
+                            <span class="hero-stat-unit">/5</span>
+                        </div>
+                        <div class="hero-stat-label">Note moyenne</div>
+                    </div>
+                </div>
+                <a href="{% url 'client_request_list' %}" class="btn hero-btn rounded-pill px-4 py-2">
+                    <i class="fa-solid fa-pen me-2"></i>Évaluer une mission terminée
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if missions_to_review %}
+    <!-- ═══ BANNIÈRE : MISSIONS TERMINÉES NON ÉVALUÉES ═══ -->
+    <div class="review-pending-banner mb-4 animate-up">
+        <div class="d-flex align-items-start gap-3">
+            <div class="review-pending-icon rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </div>
+            <div class="flex-grow-1">
+                <h6 class="fw-800 mb-1 review-pending-title">
+                    {% if missions_to_review|length == 1 %}
+                        1 mission terminée à évaluer
+                    {% else %}
+                        {{ missions_to_review|length }} missions terminées à évaluer
+                    {% endif %}
+                </h6>
+                <p class="small mb-3 review-pending-text">
+                    Votre avis valorise le travail des prestataires et aide la communauté. Cliquez sur une mission pour laisser votre évaluation.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for mission in missions_to_review %}
+                    <a href="{% url 'client_review_create' mission.id %}" class="review-pending-chip rounded-pill text-decoration-none">
+                        <i class="fa-solid fa-briefcase small" style="color: var(--accent-warm);"></i>
+                        <span class="text-truncate d-inline-block" style="max-width: 200px;">{{ mission.title }}</span>
+                        {% if mission.accepted_proposals %}
+                        <span class="review-pending-provider">@{{ mission.accepted_proposals.0.provider.display_name }}</span>
+                        {% endif %}
+                        <i class="fa-solid fa-arrow-right small"></i>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if total_reviews %}
+    <!-- ═══ CONTENU : STATS + AVIS ═══ -->
+    <div class="row g-4 animate-up">
+
+        <!-- Colonne stats -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm glass h-100" style="border-radius: 20px; overflow: hidden;">
+                <div class="p-4 pb-3">
+                    <p class="small fw-700 text-uppercase mb-3" style="color: var(--text-dim); font-size: 0.7rem; letter-spacing: 0.08em;">
+                        <i class="fa-solid fa-chart-simple me-1"></i>Répartition des notes
+                    </p>
+                    {% for item in rating_distribution %}
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="small fw-700" style="width: 16px; color: var(--text-muted);">{{ item.rating }}</span>
+                        <i class="fa-solid fa-star small" style="color: var(--accent-warm);"></i>
+                        <div class="rating-bar flex-grow-1">
+                            <div class="rating-bar-fill" style="width: {{ item.pct }}%;"></div>
+                        </div>
+                        <span class="small fw-700" style="width: 24px; text-align: right; color: var(--text-muted);">{{ item.count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="p-4 pt-3 d-flex align-items-center gap-3 border-top" style="border-color: var(--glass-border) !important;">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: rgba(16, 185, 129, 0.1); color: var(--primary);">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <div class="fw-800" style="color: var(--text-main);">{{ verified_reviews }} avis vérifiés</div>
+                        <small style="color: var(--text-dim);">Associés à des missions terminées</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne avis -->
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-800 mb-0" style="color: var(--text-main);">
+                    <i class="fa-solid fa-star me-2" style="color: var(--accent-warm);"></i>Vos avis
+                </h5>
+                <span class="badge rounded-pill fw-700" style="background: var(--bg-card); border: 1px solid var(--glass-border); color: var(--text-muted); padding: 0.5rem 0.9rem;">
+                    {{ total_reviews }} avis
+                </span>
+            </div>
+
+            {% for review in reviews %}
+            <div class="review-card shadow-sm">
+                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="review-avatar rounded-circle d-flex align-items-center justify-content-center fw-800 text-white flex-shrink-0">
+                            {% if review.provider.avatar and 'math' not in review.provider.avatar.url|lower and 'default' not in review.provider.avatar.url|lower %}
+                                <img src="{{ review.provider.avatar.url }}" alt="{{ review.provider.display_name }}" class="review-avatar-img">
+                            {% else %}
+                                {{ review.provider.display_name|slice:":1"|upper }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="fw-800 mb-0" style="color: var(--text-main);">{{ review.provider.get_full_name|default:review.provider.display_name }}</h6>
+                            <small style="color: var(--text-dim);">@{{ review.provider.display_name }}</small>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="mb-1" style="color: var(--accent-warm);">
+                            {% for i in "12345"|make_list %}
+                                <i class="fa-{% if forloop.counter <= review.rating %}solid{% else %}regular{% endif %} fa-star small"></i>
+                            {% endfor %}
+                        </div>
+                        <small style="color: var(--text-dim);">{{ review.created_at|date:"d F Y" }}</small>
+                    </div>
+                </div>
+
+                <p class="review-comment mb-3">« {{ review.comment }} »</p>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="mission-chip rounded-pill">
+                        <i class="fa-solid fa-briefcase me-1 small"></i>{{ review.service_request.title }}
+                    </span>
+                    {% if review.is_verified %}
+                    <span class="verified-chip rounded-pill">
+                        <i class="fa-solid fa-circle-check me-1 small"></i>Achat vérifié
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% else %}
+    <!-- ═══ ÉTAT VIDE ═══ -->
+    <div class="card border-0 shadow-sm text-center py-5 px-4 reviews-empty animate-up">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto reviews-empty-icon">
+            <i class="fa-solid fa-star fa-2x" style="color: var(--primary); opacity: 0.55;"></i>
+        </div>
+        <h3 class="fw-800 mb-2" style="color: var(--text-main);">Aucune évaluation pour l'instant</h3>
+        <p class="mb-4 mx-auto" style="color: var(--text-muted); max-width: 420px;">
+            Vous n'avez pas encore laissé d'avis. Après une mission terminée, évaluez votre prestataire pour partager votre expérience avec la communauté.
+        </p>
+        <a href="{% url 'client_request_list' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-700 shadow-sm">
+            <i class="fa-solid fa-pen me-2"></i>Évaluer une mission terminée
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

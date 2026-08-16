@@ -1,0 +1,627 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Paramètres Administrateur | Linker{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin_settings.css' %}">
+{% endblock %}
+
+{% block admin_content %}
+
+{# ── Messages Flash ──────────────────────────────────────────────────────── #}
+{% if messages %}
+<div class="mb-4 animate-up">
+  {% for msg in messages %}
+  <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show alert-auto rounded-4 shadow-sm d-flex align-items-center gap-3" role="alert"
+       style="font-weight:700;font-size:.9rem;padding:1rem 1.25rem;border-radius:16px;">
+    {% if msg.tags == 'success' %}
+      <i class="fas fa-circle-check" style="font-size:1.1rem;flex-shrink:0;"></i>
+    {% elif msg.tags == 'error' or msg.tags == 'danger' %}
+      <i class="fas fa-circle-exclamation" style="font-size:1.1rem;flex-shrink:0;"></i>
+    {% elif msg.tags == 'warning' %}
+      <i class="fas fa-triangle-exclamation" style="font-size:1.1rem;flex-shrink:0;"></i>
+    {% else %}
+      <i class="fas fa-circle-info" style="font-size:1.1rem;flex-shrink:0;"></i>
+    {% endif %}
+    <span>{{ msg }}</span>
+    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Fermer"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── Hero ────────────────────────────────────────────────────────────────── #}
+<div class="settings-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(167,139,250,.2);color:#c4b5fd;font-size:.6rem;">
+          <i class="fas fa-cog me-1"></i>CONFIGURATION
+        </span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Paramètres &amp; Compte</h1>
+        <p class="mb-0" style="color:rgba(199,210,254,.65);font-size:.9rem;font-weight:500;">
+          Gérez vos informations personnelles, votre sécurité et vos préférences système.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Tabs ────────────────────────────────────────────────────────────────── #}
+<ul class="nav gap-2 mb-4 tab-pills animate-up" id="settingsTabs" role="tablist" style="animation-delay:.05s;">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#profile" type="button">
+      <i class="fas fa-user-circle me-2"></i>Profil
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#security" type="button">
+      <i class="fas fa-shield-alt me-2"></i>Sécurité
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#prefs" type="button">
+      <i class="fas fa-bell me-2"></i>Préférences
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#logs" type="button">
+      <i class="fas fa-history me-2"></i>Journal
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content animate-up" style="animation-delay:.1s;">
+
+ 
+  <div class="tab-pane fade show active" id="profile">
+    <div class="settings-card">
+      <div class="row g-5">
+
+        {# ── Colonne Avatar ── #}
+        <div class="col-lg-4 text-center" style="border-right:1px solid rgba(255,255,255,.06);">
+          <div class="avatar-wrapper">
+            <div class="avatar-circle" id="avatar-circle-wrap">
+              {% if admin_user.avatar %}
+                <img id="avatar-preview" src="{{ admin_user.avatar.url }}"
+                     style="width:100%;height:100%;object-fit:cover;" alt="Avatar">
+              {% else %}
+                <div id="avatar-preview-placeholder"
+                     style="width:100%;height:100%;background:var(--gradient-primary);
+                            display:flex;align-items:center;justify-content:center;
+                            font-size:2.5rem;font-weight:900;color:#fff;">
+                  {{ admin_user.display_name|first|upper }}
+                </div>
+              {% endif %}
+            </div>
+            {# Bouton overlay déclenchant l'input caché #}
+            <label for="avatar-input" class="avatar-upload-overlay" title="Changer la photo">
+              <i class="fas fa-camera"></i>
+            </label>
+          </div>
+
+          <h5 class="avatar-col-name mb-2">
+            {% if admin_user.first_name %}{{ admin_user.first_name }}{% if admin_user.last_name %} {{ admin_user.last_name }}{% endif %}
+            {% else %}{{ admin_user.display_name }}{% endif %}
+          </h5>
+          <span class="badge rounded-pill px-3 py-2 fw-800"
+                style="background:rgba(99, 102, 241,.12);color:#818cf8;font-size:.7rem;border:1px solid rgba(99, 102, 241,.25);">
+            <i class="fas fa-user-shield me-1"></i>
+            {% if admin_user.is_superuser %}Super Admin{% elif admin_user.role == 'ADMIN' %}Administrateur{% else %}{{ admin_user.get_role_display }}{% endif %}
+          </span>
+
+          <div class="mt-4 pt-3" style="border-top:1px solid var(--border);">
+            <div class="avatar-col-meta-label">Dernière connexion</div>
+            <div class="avatar-col-meta-value mt-1">
+              {{ admin_user.last_login|date:"d M Y, H:i"|default:"—" }}
+            </div>
+            <div class="small mt-1" style="color:var(--txt-m);">
+              <i class="fas fa-map-marker-alt me-1" style="color:#818cf8;"></i>IP : {{ real_ip }}
+            </div>
+          </div>
+        </div>
+
+        {# ── Colonne Formulaire ── #}
+        <div class="col-lg-8">
+          <h5 class="fw-900 mb-4 text-gradient">Informations personnelles</h5>
+          <form method="POST" action="{% url 'admin_settings' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+            {# Input avatar caché, déclenché par le label overlay #}
+            <input type="file" id="avatar-input" name="avatar" accept="image/*">
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label mb-1">Prénom</label>
+                <input type="text" name="first_name" class="form-control py-2"
+                       value="{{ admin_user.first_name }}" placeholder="Votre prénom">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label mb-1">Nom</label>
+                <input type="text" name="last_name" class="form-control py-2"
+                       value="{{ admin_user.last_name }}" placeholder="Votre nom">
+              </div>
+              <div class="col-12">
+                <label class="form-label mb-1">Email (Verrouillé)</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                  <input type="email" class="form-control" value="{{ admin_user.email }}" disabled>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label mb-1">Téléphone</label>
+                <input type="text" name="phone_number" class="form-control py-2"
+                       value="{{ admin_user.phone_number|default:'' }}" placeholder="+223 XX XX XX XX">
+              </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary fw-700 rounded-3 px-4">
+                <i class="fas fa-save me-2"></i>Sauvegarder
+              </button>
+              <button type="reset" class="btn btn-white fw-700 rounded-3 px-4">Réinitialiser</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="tab-pane fade" id="security">
+    <div class="row g-4">
+
+      {# ── Mot de passe ── #}
+      <div class="col-lg-7">
+        <div class="settings-card mb-4">
+          <h6 class="fw-800 mb-4" style="color:var(--txt);">
+            <i class="fas fa-lock me-2" style="color:#e11d48;"></i>Changement de mot de passe
+          </h6>
+          <form method="POST" action="{% url 'admin_settings' %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_password">
+
+            <div class="mb-3">
+              <label class="form-label mb-1">Nouveau mot de passe</label>
+              <div class="input-group">
+                <input type="password" name="new_password" id="new_password"
+                       class="form-control py-2" placeholder="Minimum 8 caractères"
+                       autocomplete="new-password">
+                <button class="btn btn-outline-secondary px-3" type="button" id="toggle-pwd"
+                        style="border-radius:0 14px 14px 0;border:1.5px solid var(--border);border-left:none;">
+                  <i class="fas fa-eye-slash" id="toggle-pwd-icon"></i>
+                </button>
+              </div>
+              {# Barre de force #}
+              <div class="pwd-strength-bar mt-2">
+                <div class="pwd-strength-fill" id="pwd-strength-fill"></div>
+              </div>
+              <div class="small mt-1 fw-700" id="pwd-strength-label" style="color:var(--txt-m);"></div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label mb-1">Confirmer le mot de passe</label>
+              <div class="input-group">
+                <input type="password" name="confirm_password" id="confirm_password"
+                       class="form-control py-2" placeholder="Répétez le mot de passe"
+                       autocomplete="new-password">
+                <button class="btn btn-outline-secondary px-3" type="button" id="toggle-confirm"
+                        style="border-radius:0 14px 14px 0;border:1.5px solid var(--border);border-left:none;">
+                  <i class="fas fa-eye-slash" id="toggle-confirm-icon"></i>
+                </button>
+              </div>
+              <div class="small mt-1 fw-700" id="pwd-match-label"></div>
+            </div>
+
+            <div class="d-grid gap-2 d-md-block">
+              <button type="submit" id="change-pwd-btn"
+                      class="btn fw-800 rounded-3 px-4"
+                      style="background: var(--gradient-primary);color:#fff;">
+                Mettre à jour
+              </button>
+            </div>
+          </form>
+
+          <hr style="border-color:var(--border);margin:1.5rem 0;">
+
+          {# ── 2FA — sauvegardé dans AdminPreferences ── #}
+          <form method="POST" action="{% url 'admin_settings' %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_preferences">
+            {# On transmet les autres prefs pour ne pas les écraser #}
+            <input type="hidden" name="theme"       value="{{ prefs.theme }}">
+            <input type="hidden" name="date_format" value="{{ prefs.date_format }}">
+            <input type="hidden" name="freq"        value="{{ prefs.report_frequency }}">
+            {% if prefs.email_alerts %}<input type="hidden" name="email_alerts" value="on">{% endif %}
+            {% if prefs.dashboard_notifications %}<input type="hidden" name="dashboard_notifications" value="on">{% endif %}
+
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-700 mb-1" style="color:var(--txt);">Double Authentification (2FA)</div>
+                <div class="small" style="color:var(--txt-m);">
+                  {% if prefs.two_fa_enabled %}
+                    <span class="text-success fw-800"><i class="fas fa-check-circle me-1"></i>Activée</span>
+                  {% else %}
+                    <span style="color:var(--txt-m);">Désactivée — couche de sécurité supplémentaire.</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="two_fa_enabled"
+                       id="two_fa_toggle"
+                       {% if prefs.two_fa_enabled %}checked{% endif %}
+                       style="width:2.5em;height:1.3em;cursor:pointer;"
+                       onchange="this.form.submit()">
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {# ── Sessions actives + Dernière connexion ── #}
+      <div class="col-lg-5">
+        <div class="settings-card mb-4">
+          <h6 class="fw-800 mb-3" style="color:var(--txt);">
+            <i class="fas fa-laptop-code me-2" style="color:var(--p);"></i>Sessions actives
+          </h6>
+          <div class="d-flex flex-column gap-2">
+            {% for session in active_sessions %}
+            <div class="session-item d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-3">
+                <i class="fas fa-desktop fs-5" style="color:var(--txt-m);"></i>
+                <div>
+                  <div class="fw-800 small" style="color:var(--txt);">{{ session.device }}</div>
+                  <div style="font-size:.65rem;color:var(--txt-m);">{{ session.ip }}</div>
+                  <div style="font-size:.6rem;color:var(--txt-m);">
+                    Expire : {{ session.expire_date|date:"d M Y, H:i" }}
+                  </div>
+                </div>
+              </div>
+              {% if session.is_current %}
+                <span class="badge rounded-pill px-2 py-1 fw-800"
+                      style="background:rgba(5,150,105,.15);color:#059669;font-size:.6rem;">Actuelle</span>
+              {% else %}
+                <form method="POST" action="{% url 'admin_settings' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="revoke_session">
+                  <input type="hidden" name="session_key" value="{{ session.session_key }}">
+                  <button type="submit" class="btn btn-sm fw-700 rounded-3"
+                          style="background:rgba(220,38,38,.1);color:#dc2626;border:0;font-size:.72rem;">
+                    Déconnecter
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+            {% empty %}
+            <div class="text-center py-4" style="color:var(--txt-m);">
+              <i class="fas fa-desktop fa-2x mb-2 opacity-30"></i>
+              <p class="mb-0 small fw-600">Aucune session active détectée.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="settings-card" style="background:var(--p-glow);border-color:rgba(99,102,241,.2);">
+          <h6 class="fw-800 mb-2" style="color:var(--p);">
+            <i class="fas fa-info-circle me-2"></i>Dernière connexion
+          </h6>
+          <p class="mb-1 fw-700 small" style="color:var(--p);">
+            {{ admin_user.last_login|date:"d M Y, H:i"|default:"Jamais" }}
+          </p>
+          <p class="mb-0 fw-700 small" style="color:var(--p);">
+            IP : {{ real_ip }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="tab-pane fade" id="prefs">
+    <div class="settings-card">
+      <h6 class="fw-800 mb-4" style="color:var(--txt);">
+        <i class="fas fa-sliders-h me-2" style="color:var(--p);"></i>Préférences &amp; Notifications
+      </h6>
+      <form method="POST" action="{% url 'admin_settings' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_preferences">
+        <input type="hidden" name="active_tab" value="prefs">
+        {# Le toggle 2FA n'est pas dans ce form → on transmet sa valeur courante #}
+        {% if prefs.two_fa_enabled %}<input type="hidden" name="two_fa_enabled" value="on">{% endif %}
+
+        <div class="row g-5">
+          {# ── Affichage ── #}
+          <div class="col-md-6">
+            <div class="section-label">Affichage</div>
+
+            <div class="mb-3">
+              <label class="form-label mb-1">Thème de l'interface</label>
+              <select class="form-select py-2 fw-700" name="theme">
+                <option value="light" {% if prefs.theme == 'light' %}selected{% endif %}>☀️ Mode Clair</option>
+                <option value="dark"  {% if prefs.theme == 'dark'  %}selected{% endif %}>🌙 Mode Sombre</option>
+              </select>
+            </div>
+
+
+
+            <div class="mb-0">
+              <label class="form-label mb-1">Format de date</label>
+              <select class="form-select py-2 fw-700" name="date_format">
+                <option value="dmy" {% if prefs.date_format == 'dmy' %}selected{% endif %}>DD/MM/YYYY</option>
+                <option value="mdy" {% if prefs.date_format == 'mdy' %}selected{% endif %}>MM/DD/YYYY</option>
+              </select>
+            </div>
+          </div>
+
+          {# ── Alertes & Fréquence ── #}
+          <div class="col-md-6">
+            <div class="section-label">Alertes</div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3"
+                 style="border-bottom:1px solid var(--border);">
+              <div>
+                <div class="fw-700 mb-0" style="color:var(--txt);">Alertes Email</div>
+                <div class="small" style="color:var(--txt-m);">Mail pour chaque nouveau litige.</div>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="email_alerts"
+                       id="email_alerts_chk"
+                       {% if prefs.email_alerts %}checked{% endif %}
+                       style="width:2.2em;height:1.2em;cursor:pointer;">
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3"
+                 style="border-bottom:1px solid var(--border);">
+              <div>
+                <div class="fw-700 mb-0" style="color:var(--txt);">Notifications Dashboard</div>
+                <div class="small" style="color:var(--txt-m);">Sons pour les nouveaux messages.</div>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="dashboard_notifications"
+                       id="dashboard_notif_chk"
+                       {% if prefs.dashboard_notifications %}checked{% endif %}
+                       style="width:2.2em;height:1.2em;cursor:pointer;">
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label mb-2">Fréquence des rapports</label>
+              <div class="btn-group w-100 rounded-3 overflow-hidden" style="border:1px solid var(--border);">
+                <input type="radio" class="btn-check" name="freq" id="fq1" value="daily"
+                       {% if prefs.report_frequency == 'daily' %}checked{% endif %}>
+                <label class="btn btn-freq" for="fq1">Quotidien</label>
+
+                <input type="radio" class="btn-check" name="freq" id="fq2" value="weekly"
+                       {% if prefs.report_frequency == 'weekly' %}checked{% endif %}>
+                <label class="btn btn-freq" for="fq2">Hebdo</label>
+
+                <input type="radio" class="btn-check" name="freq" id="fq3" value="monthly"
+                       {% if prefs.report_frequency == 'monthly' %}checked{% endif %}>
+                <label class="btn btn-freq" for="fq3">Mensuel</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4" style="border-top:1px solid var(--border);">
+          <button type="submit" class="btn btn-primary fw-700 rounded-3 px-4">
+            <i class="fas fa-check-circle me-2"></i>Enregistrer mes préférences
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  
+  <div class="tab-pane fade" id="logs">
+    <div class="settings-card">
+      <h6 class="fw-800 mb-4" style="color:var(--txt);">
+        <i class="fas fa-history me-2" style="color:#d97706;"></i>Mon Journal d'Activité
+      </h6>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 text-nowrap">
+          <thead>
+            <tr style="background:var(--bg);">
+              <th class="border-0 py-3 ps-3 small fw-800 text-uppercase" style="color:var(--txt-m);font-size:.63rem;letter-spacing:.06em;">Action</th>
+              <th class="border-0 py-3 small fw-800 text-uppercase" style="color:var(--txt-m);font-size:.63rem;letter-spacing:.06em;">Description</th>
+              <th class="border-0 py-3 small fw-800 text-uppercase" style="color:var(--txt-m);font-size:.63rem;letter-spacing:.06em;">Date &amp; Heure</th>
+              <th class="border-0 py-3 pe-3 small fw-800 text-uppercase" style="color:var(--txt-m);font-size:.63rem;letter-spacing:.06em;">IP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in admin_activity %}
+            {% with action_lower=log.action|lower %}
+            <tr style="border-bottom:1px solid var(--border);">
+              <td class="border-0 py-3 ps-3">
+                <span class="badge rounded-pill px-3 py-2 fw-800
+                  {% if 'delete' in action_lower %}log-badge-delete
+                  {% elif 'update' in action_lower or 'revoke' in action_lower %}log-badge-update
+                  {% else %}log-badge-default{% endif %}"
+                  style="font-size:.6rem;">
+                  {{ log.action|upper }}
+                </span>
+              </td>
+              <td class="border-0 py-3 fw-700 small" style="color:var(--txt);">{{ log.description }}</td>
+              <td class="border-0 py-3 small" style="color:var(--txt-m);">{{ log.created_at|date:"d M Y, H:i" }}</td>
+              <td class="border-0 py-3 pe-3 small" style="color:var(--txt-m);">
+                {{ log.ip_address|default:"—" }}
+              </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center py-5 border-0">
+                <i class="fas fa-history fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i>
+                <p class="fw-600 mb-0" style="color:var(--txt-m);">Aucune activité enregistrée.</p>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>{# /tab-content #}
+
+{# ── JavaScript ──────────────────────────────────────────────────────────── #}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  // ── Avatar Preview & Auto Submit ──────────────────────────────────────────
+  const avatarInput = document.getElementById('avatar-input');
+  if (avatarInput) {
+    avatarInput.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const wrap = document.getElementById('avatar-circle-wrap');
+        if (wrap) {
+            wrap.innerHTML = `<img id="avatar-preview" src="${ev.target.result}"
+                                   style="width:100%;height:100%;object-fit:cover;" alt="Aperçu">`;
+        }
+      };
+      reader.readAsDataURL(file);
+      
+      // Auto-submit the form for better UX
+      const form = this.closest('form');
+      if (form) {
+          form.submit();
+      }
+    });
+  }
+
+  // ── Afficher/Masquer Mot de passe ───────────────────────────────────────
+  function toggleVisibility(inputId, iconId, btnId) {
+    const btn  = document.getElementById(btnId);
+    const inp  = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const visible = inp.type === 'text';
+      inp.type = visible ? 'password' : 'text';
+      icon.className = visible ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+  }
+  toggleVisibility('new_password',     'toggle-pwd-icon',     'toggle-pwd');
+  toggleVisibility('confirm_password', 'toggle-confirm-icon', 'toggle-confirm');
+
+  // ── Force du mot de passe ───────────────────────────────────────────────
+  const pwdInput   = document.getElementById('new_password');
+  const fillBar    = document.getElementById('pwd-strength-fill');
+  const fillLabel  = document.getElementById('pwd-strength-label');
+  const confirmInput = document.getElementById('confirm_password');
+  const matchLabel   = document.getElementById('pwd-match-label');
+  const submitBtn    = document.getElementById('change-pwd-btn');
+
+  function evaluateStrength(pwd) {
+    let score = 0;
+    if (pwd.length >= 8)  score++;
+    if (pwd.length >= 12) score++;
+    if (/[A-Z]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    return score;
+  }
+
+  if (pwdInput) {
+    pwdInput.addEventListener('input', function () {
+      const val = this.value;
+      const score = evaluateStrength(val);
+      const pct   = Math.min(100, score * 20);
+      const colors = ['#ef4444','#F59E0B','#eab308','#22c55e','#10b981'];
+      const labels = ['Très faible','Faible','Moyen','Fort','Très fort'];
+      fillBar.style.width = pct + '%';
+      fillBar.style.background = colors[Math.max(score-1,0)];
+      fillLabel.textContent = val ? labels[Math.max(score-1,0)] : '';
+      fillLabel.style.color = colors[Math.max(score-1,0)];
+      checkMatch();
+    });
+  }
+
+  function checkMatch() {
+    if (!confirmInput || !confirmInput.value) { matchLabel.textContent = ''; return; }
+    const match = pwdInput.value === confirmInput.value;
+    matchLabel.textContent = match ? '✅ Les mots de passe correspondent.' : '❌ Les mots de passe ne correspondent pas.';
+    matchLabel.style.color = match ? '#10b981' : '#ef4444';
+    if (submitBtn) submitBtn.disabled = !match;
+  }
+
+  if (confirmInput) {
+    confirmInput.addEventListener('input', checkMatch);
+  }
+
+  // ── Auto-dismiss des alertes après 5s ──────────────────────────────────
+  document.querySelectorAll('.alert-auto').forEach(function (el) {
+    setTimeout(function () {
+      const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+      bsAlert.close();
+    }, 5000);
+  });
+
+  // ── Restaurer l'onglet actif depuis l'URL (?tab=prefs etc.) ─────────────
+  const urlParams = new URLSearchParams(window.location.search);
+  const activeTab = urlParams.get('tab');
+  if (activeTab) {
+    const tabBtn = document.querySelector(`[data-bs-target="#${activeTab}"]`);
+    if (tabBtn) {
+      const bsTab = new bootstrap.Tab(tabBtn);
+      bsTab.show();
+    }
+  }
+
+  // ── Thème : aperçu immédiat + synchro avec la bonne clé localStorage ────
+  const THEME_KEY = 'linker_global_theme';
+  const themeSelect = document.querySelector('select[name="theme"]');
+  if (themeSelect) {
+    // On change de thème en temps réel
+    themeSelect.addEventListener('change', function () {
+      const isDark = this.value === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+      // Écriture dans la bonne clé lue par base.html
+      localStorage.setItem(THEME_KEY, this.value);
+    });
+
+    // Synchroniser le select avec l'état actuel de localStorage au chargement
+    // (pour éviter le décalage entre DB et localStorage)
+    const currentStored = localStorage.getItem(THEME_KEY);
+    if (currentStored && currentStored !== themeSelect.value) {
+      // La DB est la source de vérité : on force localStorage à matcher la DB
+      localStorage.setItem(THEME_KEY, themeSelect.value);
+      const isDark = themeSelect.value === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+    }
+  }
+
+  // ── Langue : application locale + feedback visuel ───────────────────────
+  const langSelect = document.querySelector('select[name="langue"]');
+  if (langSelect) {
+    langSelect.addEventListener('change', function () {
+      // Stocker la préférence de langue
+      localStorage.setItem('admin_langue', this.value);
+    });
+  }
+
+  // ── Après soumission du formulaire prefs : synchro thème immédiate ───────
+  const prefsForm = document.querySelector('form input[name="action"][value="update_preferences"]');
+  if (prefsForm) {
+    prefsForm.closest('form').addEventListener('submit', function () {
+      // Sync thème au moment du submit pour que la redirection affiche le bon thème
+      const sel = this.querySelector('select[name="theme"]');
+      if (sel) {
+        localStorage.setItem(THEME_KEY, sel.value);
+        document.body.classList.toggle('dark-mode', sel.value === 'dark');
+      }
+      const langSel = this.querySelector('select[name="langue"]');
+      if (langSel) {
+        localStorage.setItem('admin_langue', langSel.value);
+      }
+    });
+  }
+
+});
+</script>
+{% endblock %}

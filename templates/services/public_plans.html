@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Forfaits & Tarifs | Linker{% endblock %}
+{% block meta_description %}Comparez les forfaits Linker pour clients et prestataires IT au Mali. Plans Gratuit, Premium et Business. Paiement Mobile Money. Sans engagement.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/public_plans.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════ HERO ══════════════════════ -->
+<section class="plans-hero">
+  <div class="container position-relative" style="z-index:1;">
+    <!-- Eyebrow badge -->
+    <div class="hero-eyebrow" style="display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.1);color:var(--primary);font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;padding:0.5rem 1rem;border-radius:50px;margin-bottom:1.5rem;">
+      <span class="pulse-dot" style="width:8px;height:8px;background:var(--primary);border-radius:50%;animation:pulse-ring 1.5s infinite;"></span>
+      Forfaits & Tarifs
+    </div>
+
+    <!-- Main heading -->
+    <h1 class="hero-h1" style="font-size:clamp(2.2rem, 5vw, 3.5rem);font-weight:900;letter-spacing:-0.04em;line-height:1.1;margin-bottom:1rem;color:#0f172a;">
+      Trouvez votre plan<br>
+      <span class="text-em">adapté à vos besoins</span>
+    </h1>
+
+    <!-- Subheading -->
+    <p class="hero-subtitle" style="font-size:1.08rem;color:#475569;line-height:1.8;max-width:620px;margin:0 auto 2.5rem;">
+      Des formules flexibles et abordables pour clients et prestataires IT. Sans engagement, sans frais cachés — et totalement gratuit pour commencer.
+    </p>
+
+    <!-- Trust & assurance chips -->
+    <div class="d-flex flex-wrap justify-content-center gap-2" style="margin-bottom:1rem;">
+      <div class="trust-chip">
+        <i class="fa-solid fa-check-circle"></i> Sans engagement
+      </div>
+      <div class="trust-chip">
+        <i class="fa-solid fa-mobile-screen-button"></i> Mobile Money & Virements
+      </div>
+      <div class="trust-chip">
+        <i class="fa-solid fa-bolt"></i> Activation 100% instantanée
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ GUARANTEE BAND ══════════════════════ -->
+<div class="guarantee-band">
+  <div class="container">
+    <div class="guarantee-content">
+      <i class="fa-solid fa-shield-check"></i>
+      <span><strong>30 jours de garantie satisfait ou remboursé</strong> — Essayez Linker sans risque</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PLAN CARDS ══════════════════════ -->
+<section class="plans-container">
+  <div class="container">
+
+    {% if plans %}
+    <div class="row g-4 justify-content-center">
+      {% for plan in plans %}
+      <div class="col-lg-4 col-md-6">
+        <div class="plan-card {% if plan.is_featured %}featured{% endif %}">
+
+          {% if plan.is_featured %}
+          <div class="plan-badge-featured"><i class="fa-solid fa-star me-1"></i> Recommandé</div>
+          {% endif %}
+
+          <!-- Header -->
+          <div class="plan-header">
+            <div class="plan-icon
+              {% if forloop.first %}
+                " style="background:rgba(100,116,139,0.08);color:#64748b;">
+                <i class="fa-solid fa-seedling"></i>
+              {% elif plan.is_featured %}
+                " style="background:rgba(16,185,129,0.1);color:var(--primary);">
+                <i class="fa-solid fa-rocket"></i>
+              {% else %}
+                " style="background:rgba(245,158,11,0.1);color:#f59e0b;">
+                <i class="fa-solid fa-gem"></i>
+              {% endif %}
+            </div>
+            <div class="plan-name">{{ plan.name }}</div>
+            <div class="plan-desc">{{ plan.description|default:"Des outils professionnels pour votre activité." }}</div>
+          </div>
+
+          <!-- Price -->
+          <div class="plan-price-block">
+            {% if plan.price_fcfa == 0 %}
+              <div class="price-value">Gratuit</div>
+              <div class="price-period">Pour toujours</div>
+            {% else %}
+              <div>
+                <span class="price-value">{{ plan.price_fcfa|intcomma }}</span>
+                <span class="price-currency"> FCFA</span>
+              </div>
+              <div class="price-period">
+                {% if plan.duration_days == 30 %}/ mois
+                {% elif plan.duration_days == 90 %}/ trimestre
+                {% elif plan.duration_days == 180 %}/ semestre
+                {% elif plan.duration_days == 365 %}/ an
+                {% else %}pendant {{ plan.duration_days }} jours
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Features -->
+          <div class="plan-features">
+            <ul class="feature-list">
+
+              <!-- Propositions / mois -->
+              <li>
+                <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                <span>
+                  {% if plan.max_proposals_per_month == -1 %}
+                    Candidatures <strong class="feature-strong">Illimitées</strong>
+                  {% elif plan.max_proposals_per_month == 0 %}
+                    <span class="feature-text-muted">Candidatures non disponibles</span>
+                  {% else %}
+                    Jusqu'à <strong class="feature-strong">{{ plan.max_proposals_per_month }}</strong> candidatures / mois
+                  {% endif %}
+                </span>
+              </li>
+
+              <!-- Missions créées / mois -->
+              <li>
+                <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                <span>
+                  {% if plan.max_requests_per_month == -1 %}
+                    Missions publiées <strong class="feature-strong">Illimitées</strong>
+                  {% elif plan.max_requests_per_month == 0 %}
+                    <span class="feature-text-muted">Publication non disponible</span>
+                  {% else %}
+                    Jusqu'à <strong class="feature-strong">{{ plan.max_requests_per_month }}</strong> missions / mois
+                  {% endif %}
+                </span>
+              </li>
+
+              <!-- Messagerie -->
+              <li>
+                {% if plan.has_messaging %}
+                  <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                  <span>Messagerie instantanée</span>
+                {% else %}
+                  <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                  <span class="feature-text-muted">Messagerie instantanée</span>
+                {% endif %}
+              </li>
+
+              <!-- Notifications -->
+              <li>
+                {% if plan.has_real_time_notifications %}
+                  <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                  <span>Notifications en temps réel</span>
+                {% else %}
+                  <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                  <span class="feature-text-muted">Notifications en temps réel</span>
+                {% endif %}
+              </li>
+
+              <!-- Offres de services -->
+              <li>
+                {% if plan.max_service_offers_per_month == -1 %}
+                  <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                  <span>Création d'offres de services <strong class="feature-strong">Illimitées</strong></span>
+                {% elif plan.max_service_offers_per_month > 0 %}
+                  <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                  <span>Création d'offres de services — jusqu'à <strong class="feature-strong">{{ plan.max_service_offers_per_month }}</strong> / mois</span>
+                {% else %}
+                  <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                  <span class="feature-text-muted">Création d'offres de services</span>
+                {% endif %}
+              </li>
+
+              <!-- Support -->
+              {% if 'Business' in plan.name or 'Entreprise' in plan.name %}
+              <li>
+                <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
+                <span><strong class="feature-strong">Support prioritaire 24/7</strong></span>
+              </li>
+              <li>
+                <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
+                <span><strong class="feature-strong">Gestionnaire de compte dédié</strong></span>
+              </li>
+              {% elif 'Premium' in plan.name %}
+              <li>
+                <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
+                <span>Support client prioritaire</span>
+              </li>
+              <li>
+                <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                <span class="feature-text-muted">Gestionnaire dédié</span>
+              </li>
+              {% else %}
+              <li>
+                <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                <span class="feature-text-muted">Support prioritaire 24/7</span>
+              </li>
+              <li>
+                <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
+                <span class="feature-text-muted">Gestionnaire dédié</span>
+              </li>
+              {% endif %}
+
+            </ul>
+          </div>
+
+          <!-- CTA -->
+          <div class="plan-cta">
+            {% if request.user.is_authenticated %}
+              {% if current_subscription and current_subscription.plan == plan %}
+                <span class="btn-plan-current">
+                  <i class="fa-solid fa-circle-check me-2"></i>Votre plan actuel
+                </span>
+              {% elif plan.price_fcfa == 0 %}
+                <span class="btn-plan-disabled">Plan de base (par défaut)</span>
+              {% else %}
+                <form action="{% url 'payment_subscription_initiate' plan.id %}" method="post" class="mb-1">
+                  {% csrf_token %}
+                  <button type="submit" class="{% if plan.is_featured %}btn-plan-primary{% else %}btn-plan-secondary{% endif %}">
+                    S'abonner maintenant
+                  </button>
+                </form>
+                <form action="{% url 'payment_subscription_demo_activate' plan.id %}" method="post">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-demo-link">
+                    <i class="fa-solid fa-bolt me-1"></i> Activation démo (test)
+                  </button>
+                </form>
+              {% endif %}
+            {% else %}
+              <a href="{% url 'signup' %}?plan={{ plan.id }}"
+                 class="{% if plan.is_featured %}btn-plan-primary{% else %}btn-plan-secondary{% endif %}">
+                {% if plan.price_fcfa == 0 %}Commencer gratuitement{% else %}Démarrer avec {{ plan.name }}{% endif %}
+              </a>
+            {% endif %}
+          </div>
+
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="text-center py-5">
+      <i class="fa-solid fa-cubes fa-3x text-muted mb-3" style="opacity:0.25;"></i>
+      <h4 class="fw-700">Aucun plan disponible</h4>
+      <p class="text-muted">Revenez plus tard pour découvrir nos offres.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<!-- ══════════════════════ FAQ ══════════════════════ -->
+<section class="faq-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--primary);margin-bottom:0.5rem;">F.A.Q.</div>
+      <h2 style="font-size:clamp(1.6rem,3vw,2.2rem);font-weight:900;letter-spacing:-0.03em;color:#0f172a;">Des questions ? On répond.</h2>
+      <p style="color:#64748b;max-width:500px;margin:0.75rem auto 0;">Tout ce que vous devez savoir sur nos forfaits et notre facturation.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="faq-card">
+          <div class="faq-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+          <div class="faq-q">Quels moyens de paiement sont acceptés ?</div>
+          <p class="faq-a">Nous acceptons Orange Money, Wave et Moov Money. Le paiement est sécurisé et l'activation est instantanée après confirmation.</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="faq-card">
+          <div class="faq-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+          <div class="faq-q">Puis-je changer de plan à tout moment ?</div>
+          <p class="faq-a">Oui, absolument. Vous pouvez passer à un plan supérieur ou inférieur directement depuis votre tableau de bord. La modification prend effet immédiatement.</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="faq-card">
+          <div class="faq-icon"><i class="fa-solid fa-ban"></i></div>
+          <div class="faq-q">Y a-t-il un engagement de durée ?</div>
+          <p class="faq-a">Aucun engagement. Vous pouvez annuler votre abonnement à tout moment sans frais ni pénalité. Vous conservez l'accès jusqu'à la fin de la période payée.</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="faq-card">
+          <div class="faq-icon"><i class="fa-solid fa-headset"></i></div>
+          <div class="faq-q">En quoi consiste le support prioritaire ?</div>
+          <p class="faq-a">Les abonnés Business et Premium bénéficient d'un canal dédié avec notre équipe pour résoudre toute question en moins de 2 heures, 7j/7.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

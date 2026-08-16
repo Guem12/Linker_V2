@@ -1,0 +1,139 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Clients Hyperactifs | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero {
+  background: var(--gradient-primary);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.75rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(8, 145, 178, 0.25);
+  margin-bottom: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.page-hero::before {
+  content: ''; position: absolute; top: -80px; right: -80px; width: 260px; height: 260px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+}
+.hero-stat { background: rgba(255,255,255,.08); border-radius: 18px; padding: 1rem; }
+.hero-stat .val { font-size: 1.75rem; font-weight: 900; color: #fff; }
+.hero-stat .label { font-size: .75rem; color: rgba(255,255,255,.75); text-transform: uppercase; letter-spacing:.12em; }
+.filter-card { background: var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:0.75rem 1rem; margin-bottom:0.75rem; }
+.filter-card .form-control { background: var(--bg); border:1px solid var(--border); }
+.table-card { background: var(--card); border:1px solid var(--border); border-radius:var(--radius);  box-shadow:var(--shadow-premium); }
+.table-card thead th { background: var(--gradient-primary); color: rgba(103,232,249,.9); border:0; font-size:.75rem; letter-spacing:.12em; padding:0.75rem 1rem; text-transform:uppercase; }
+.table-card tbody tr:hover { background: var(--p-glow); }
+.index-pill { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(6,182,212,.12); color:#0284c7; font-weight:900; }
+.stat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.75rem; margin-bottom:0.75rem; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 0.75rem 1rem; color: var(--txt); box-shadow: var(--shadow); }
+.stat-value { font-size: 2rem; font-weight: 900; margin-bottom: .5rem; color: var(--txt); }
+.stat-label { font-size: .85rem; letter-spacing: .08em; color: var(--txt-m); text-transform: uppercase; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3" style="position:relative;z-index:1;">
+    <div>
+      <span class="badge rounded-pill px-3 py-2 mb-3 fw-800" style="background:rgba(56,189,248,.15);color:#7dd3fc;font-size:.7rem;letter-spacing:.1em;">CLIENTS HYPERACTIFS</span>
+      <h1 class="admin-title mb-2" style="color:#fff!important;font-size:2.2rem;">Clients Hyperactifs</h1>
+      <p class="mb-0" style="color:rgba(203,213,225,.75);font-size:.95rem;">Tableau d’activité client avec un focus sur les demandeurs les plus engagés.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <div class="hero-stat text-end">
+        <div class="val">{{ page_obj.paginator.count|default:0 }}</div>
+        <div class="label">Clients</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stat-grid animate-up">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_requests }}</div>
+    <div class="stat-label">Demandes publiées</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ avg_requests }}</div>
+    <div class="stat-label">Moyenne par client</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ top_client_requests }}</div>
+    <div class="stat-label">Top client : {{ top_client_name }}</div>
+  </div>
+</div>
+
+<div class="filter-card animate-up">
+  <form method="get" class="row g-3 align-items-end">
+    <div class="col-md-10">
+      <label class="form-label small fw-800 text-uppercase mb-2">Recherche</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+        <input type="text" name="search" class="form-control border-0" placeholder="Nom, email ou téléphone..." value="{{ current_search }}">
+      </div>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-primary fw-700">Rechercher</button>
+    </div>
+  </form>
+</div>
+
+<div class="table-card animate-up">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Client</th>
+          <th class="text-center">Demandes</th>
+          <th class="text-center">Inscrit le</th>
+          <th class="text-end pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for client in clients %}
+        <tr>
+          <td><span class="index-pill">{{ forloop.counter }}</span></td>
+          <td>
+            <div class="d-flex gap-3 align-items-center">
+              <div class="rounded-3 bg-secondary text-white d-flex align-items-center justify-content-center" style="width:44px;height:44px;font-weight:900;">{{ client.display_name|first|upper }}</div>
+              <div>
+                <div class="fw-800">{{ client.get_full_name|default:client.display_name }}</div>
+                <div class="small text-muted">{{ client.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-center fw-700">{{ client.request_count }}</td>
+          <td class="text-center"><span class="small text-muted">{{ client.date_joined|date:"d M Y" }}</span></td>
+          <td class="text-end pe-4">
+            <a href="{% url 'admin_user_detail' client.id %}" class="btn btn-sm btn-outline-primary">Voir</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center py-5 text-muted">Aucun client trouvé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-end">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ current_search }}">Précédent</a></li>
+    {% endif %}
+    {% for page_num in page_obj.paginator.page_range %}
+      <li class="page-item {% if page_obj.number == page_num %}active{% endif %}"><a class="page-link" href="?page={{ page_num }}&search={{ current_search }}">{{ page_num }}</a></li>
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ current_search }}">Suivant</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}
