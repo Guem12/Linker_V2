@@ -1,0 +1,33 @@
+/* CSS extrait de templates\services\client\issue_detail.html */
+
+.rounded-4 {
+
+        border-radius: 1rem !important;
+
+    }
+
+    .bg-soft-primary {
+
+        background-color: rgba(106, 17, 203, 0.05);
+
+    }
+
+    .bg-soft-info {
+
+        background-color: rgba(13, 202, 240, 0.05);
+
+    }
+
+    .icon-box {
+
+        width: 40px;
+
+        height: 40px;
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+    }

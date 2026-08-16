@@ -1,0 +1,48 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Conversations | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,.3);margin-bottom:2rem;}
+.conv-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.conv-item{padding:1rem 1.25rem;border-bottom:1px solid var(--border);transition:background .2s;display:flex;align-items:center;gap:1rem;text-decoration:none;color:inherit;}
+.conv-item:last-child{border-bottom:0;}
+.conv-item:hover{background:var(--bg);}
+.conv-avatar{width:44px;height:44px;border-radius:12px;background: var(--gradient-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:900;flex-shrink:0;}
+.conv-name{font-weight:800;font-size:.88rem;color:var(--txt);}
+.conv-preview{font-size:.75rem;color:var(--txt-m);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;}
+.conv-time{font-size:.65rem;color:var(--txt-m);font-weight:600;white-space:nowrap;}
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--p);flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(148,163,184,.15);color:#94a3b8;font-size:.6rem;"><i class="fas fa-comments me-1"></i>MESSAGERIE</span>
+    <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Conversations</h1>
+    <p class="mb-0" style="color:rgba(148,163,184,.6);font-size:.9rem;font-weight:500;">Supervisez les échanges entre clients et prestataires.</p>
+  </div>
+</div>
+
+<div class="conv-card animate-up" style="animation-delay:.05s;">
+  {% for conv in conversations %}
+  <a href="{% url 'admin_conversation_detail' conv.id %}" class="conv-item">
+    <div class="conv-avatar">{{ conv.client.display_name|first|upper }}</div>
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <div class="conv-name">{{ conv.client.display_name }} ↔ {{ conv.provider.display_name }}</div>
+        <div class="conv-time">{{ conv.last_message_at|timesince }} ago</div>
+      </div>
+      <div class="conv-preview">{{ conv.last_message|default:"Aucun message" }}</div>
+    </div>
+    {% if conv.has_unread %}<div class="unread-dot"></div>{% endif %}
+  </a>
+  {% empty %}
+  <div class="text-center py-5"><i class="fas fa-comments fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucune conversation trouvée.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+
+

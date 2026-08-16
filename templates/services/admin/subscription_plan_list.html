@@ -1,0 +1,113 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Plans d'Abonnement | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/subscription_plan.css' %}">
+{% endblock %}
+
+{% block admin_content %}
+<!-- Hero -->
+<div class="plan-hero animate-up">
+  <div class="position-relative" style="z-index: 1;">
+    <span class="badge rounded-pill px-3 py-2 mb-2 fw-800 plan-hero-badge" style="font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Plans Tarifaires</span>
+    <h1 class="admin-title mb-1 plan-hero-title" style="font-size: 2rem;">Plans d'Abonnement</h1>
+    <p class="mb-0 plan-hero-desc" style="font-weight: 500; font-size: .9rem;">Gestion des plans d'abonnement disponibles sur la plateforme.</p>
+  </div>
+</div>
+
+<!-- Plans Grid -->
+<div class="row g-4 animate-up" style="animation-delay: .1s;">
+  {% for plan in plans %}
+  <div class="col-lg-4 col-md-6">
+    <div class="plan-card {% if plan.is_featured %}featured{% endif %} h-100">
+      {% if plan.is_featured %}
+      <div class="plan-badge">Recommandé</div>
+      {% endif %}
+      
+      <div class="text-center mb-4">
+        <h5 class="fw-800 mb-2" style="color: var(--txt);">{{ plan.name }}</h5>
+        <div class="plan-price">{{ plan.price_fcfa|intcomma }}</div>
+        <div class="small" style="color: var(--txt-m);">
+          FCFA / 
+          {% if plan.duration_days == 30 %}
+            1 mois
+          {% elif plan.duration_days == 365 %}
+            1 an
+          {% elif plan.duration_days|divisibleby:30 %}
+            {% widthratio plan.duration_days 30 1 %} mois
+          {% else %}
+            {{ plan.duration_days }} jours
+          {% endif %}
+        </div>
+      </div>
+
+      <hr class="my-4 opacity-50">
+
+      <div class="mb-4">
+        <div class="feature-item">
+          <i class="fa-solid {% if plan.max_proposals_per_month == -1 %}fa-check{% else %}fa-check{% endif %}"></i>
+          <span>
+            {% if plan.max_proposals_per_month == -1 %}
+            Propositions <strong>Illimitées</strong>
+            {% else %}
+            Jusqu'à <strong>{{ plan.max_proposals_per_month }}</strong> propositions / mois
+            {% endif %}
+          </span>
+        </div>
+        <div class="feature-item">
+          <i class="fa-solid {% if plan.max_requests_per_month == -1 %}fa-check{% else %}fa-check{% endif %}"></i>
+          <span>
+            {% if plan.max_requests_per_month == -1 %}
+            Missions créées <strong>Illimitées</strong>
+            {% else %}
+            Jusqu'à <strong>{{ plan.max_requests_per_month }}</strong> missions / mois
+            {% endif %}
+          </span>
+        </div>
+        <div class="feature-item">
+          <i class="fa-solid {% if plan.max_service_offers_per_month == -1 %}fa-check{% elif plan.max_service_offers_per_month > 0 %}fa-check{% else %}fa-times{% endif %}"></i>
+          <span class="{% if plan.max_service_offers_per_month == 0 %}text-decoration-line-through opacity-50{% endif %}">
+            {% if plan.max_service_offers_per_month == -1 %}
+            Offres de service <strong>Illimitées</strong>
+            {% elif plan.max_service_offers_per_month > 0 %}
+            Jusqu'à <strong>{{ plan.max_service_offers_per_month }}</strong> offres de service / mois
+            {% else %}
+            Offres de service <strong>non disponibles</strong>
+            {% endif %}
+          </span>
+        </div>
+        <div class="feature-item">
+          <i class="fa-solid {% if plan.has_messaging %}fa-check{% else %}fa-times{% endif %}"></i>
+          <span class="{% if not plan.has_messaging %}text-decoration-line-through opacity-50{% endif %}">Messagerie instantanée</span>
+        </div>
+        <div class="feature-item">
+          <i class="fa-solid {% if plan.has_real_time_notifications %}fa-check{% else %}fa-times{% endif %}"></i>
+          <span class="{% if not plan.has_real_time_notifications %}text-decoration-line-through opacity-50{% endif %}">Notifications temps réel</span>
+        </div>
+        <div class="feature-item">
+          <i class="fa-solid fa-check"></i>
+          <span>Support client prioritaire</span>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-3 text-center d-flex flex-column gap-2">
+        <a href="{% url 'admin_subscription_plan_edit' plan.id %}" class="btn btn-primary w-100 shadow-sm" style="border-radius: 12px;">
+          <i class="fa-solid fa-pen me-2"></i>Modifier le plan
+        </a>
+        <a href="{% url 'admin_subscriptions' %}?plan={{ plan.id }}" class="btn btn-outline-secondary w-100" style="border-radius: 12px;">
+          Voir les abonnés
+        </a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5">
+    <i class="fas fa-cubes fa-3x mb-3" style="color: var(--txt-m); opacity: .5;"></i>
+    <p class="mb-0" style="color: var(--txt-m);">Aucun plan d'abonnement configuré</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

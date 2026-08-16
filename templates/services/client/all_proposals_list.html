@@ -1,0 +1,153 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load fcfa_filters %}
+
+{% block title %}Toutes les Propositions | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_all_proposals_list.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="container py-4 py-md-5 mb-5 pb-4">
+    <!-- Header Page -->
+    <div class="row mb-4 mb-md-5">
+        <div class="col-md-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'client_dashboard' %}" class="text-decoration-none">Tableau de Bord</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Propositions reçues</li>
+                </ol>
+            </nav>
+            <h1 class="fw-800 display-6 display-md-5 mb-2" style="color: var(--primary);">Propositions Reçues</h1>
+            <p class="text-muted fs-6 fs-md-5">Consultez et comparez toutes les propositions des prestataires pour vos différentes missions.</p>
+        </div>
+        <div class="col-md-4 text-md-end d-flex align-items-center justify-content-start justify-content-md-end mt-3 mt-md-0">
+            <span class="badge bg-soft-primary text-primary rounded-pill px-4 py-2 border border-primary border-opacity-10 shadow-sm">
+                <i class="fa-solid fa-file-invoice me-2"></i>{{ proposals|length }} proposition{{ proposals|pluralize }} au total
+            </span>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content: Liste de toutes les propositions -->
+        <div class="col-12">
+            {% for proposal in proposals %}
+            <div class="card border-0 shadow-sm mb-4 overflow-hidden hover-lift" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; border-radius: 20px;">
+                <div class="row g-0">
+                    <div class="col-md-3 border-end provider-card-header d-flex align-items-center justify-content-center p-4" style="background: var(--bg-body); border-color: var(--glass-border) !important;">
+                        <div class="text-center w-100">
+                            <div class="position-relative d-inline-block mb-3">
+                                {% if proposal.provider.avatar %}
+                                    <img src="{{ proposal.provider.avatar.url }}" class="rounded-circle border border-4 shadow-sm" style="width: 80px; height: 80px; object-fit: cover; border-color: var(--bg-card) !important;">
+                                {% else %}
+                                    <div class="rounded-circle shadow-sm d-flex align-items-center justify-content-center fw-800 text-white mx-auto" style="width: 80px; height: 80px; background: var(--gradient-primary); font-size: 1.8rem; border: 4px solid var(--bg-card);">
+                                        {{ proposal.provider.display_name|slice:":1"|upper }}
+                                    </div>
+                                {% endif %}
+                                <div class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width: 16px; height: 16px; border-color: var(--bg-card) !important;"></div>
+                            </div>
+                            <h6 class="fw-800 mb-1" style="color: var(--primary);">{{ proposal.provider.get_full_name|default:proposal.provider.display_name }}</h6>
+                            <p class="text-indigo small-xs fw-800 text-uppercase mb-2">{{ proposal.provider.provider_profile.title|default:"Expert Certifié" }}</p>
+                            
+                            <div class="d-flex justify-content-center align-items-center gap-1 mb-3">
+                                <div class="badge bg-soft-primary text-primary border rounded-pill px-2 py-1 shadow-sm">
+                                    <i class="fa-solid fa-star text-warning small me-1"></i>
+                                    <span class="fw-700">{{ proposal.provider.provider_profile.reputation_score|default:0.0|floatformat:1 }}</span>
+                                </div>
+                            </div>
+
+                            <a href="{% url 'client_provider_profile' proposal.provider.id %}" target="_blank" class="btn btn-sm btn-light rounded-pill px-3 fw-700 border w-100 shadow-sm">Voir Profil</a>
+                        </div>
+                    </div>
+                    <div class="col-md-9 p-4 p-md-5">
+                        <div class="d-flex justify-content-between align-items-start mb-4 proposal-price-section">
+                            <div>
+                                <span class="badge mb-2 border fw-700" style="background: var(--bg-body); color: var(--text-main); white-space: normal; max-width: 220px; text-align: left;">📁 {{ proposal.service_request.title|truncatechars:40 }}</span>
+                                <h4 class="fw-900 text-primary mb-1">{{ proposal.price_fcfa|fcfa_no_unit }} FCFA</h4>
+                                <small class="text-muted fw-700"><i class="fa-solid fa-clock me-1 text-primary opacity-50"></i>Livraison en {{ proposal.delivery_days }} jours</small>
+                            </div>
+                            <div class="text-end proposal-badges">
+
+                                {% if proposal.status == 'accepted' %}
+                                    <span class="badge bg-success rounded-pill fw-800 shadow-sm">ACCEPTÉE</span>
+                                {% elif proposal.status == 'rejected' %}
+                                    <span class="badge bg-danger rounded-pill fw-800 shadow-sm">REFUSÉE</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="p-3 p-md-4 rounded-4 mb-4 border-start border-primary border-4 shadow-sm" style="background: rgba(16, 185, 129, 0.03);">
+                            <p class="text-muted small mb-0 italic" style="line-height: 1.6;">
+                                <i class="fa-solid fa-quote-left me-2 opacity-25 text-primary"></i>
+                                {{ proposal.message }}
+                            </p>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 pt-3 border-top proposal-actions-container" style="border-color: var(--glass-border) !important; gap: 10px;">
+                            <span class="small text-muted fw-500 received-date" style="white-space: nowrap;"><i class="fa-regular fa-calendar-check me-1"></i> Reçu le {{ proposal.created_at|date:"d M Y à H:i" }}</span>
+                            <div class="d-flex flex-wrap gap-2 proposal-btns">
+                                <a href="{% url 'client_proposals' proposal.service_request.id %}" class="btn btn-primary rounded-pill fw-800 px-4 shadow">
+                                    <i class="fa-solid fa-folder-open me-2"></i>Mission
+                                </a>
+                                <a href="{% url 'client_start_conversation' proposal.provider.id proposal.service_request.id %}" class="btn btn-outline-primary rounded-pill fw-800 px-4">
+                                    <i class="fa-solid fa-comment-dots me-2"></i>Message
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card border-0 shadow-sm p-4 p-md-5 text-center border-dashed" style="background: var(--bg-card); border-color: var(--glass-border) !important; border-radius: 24px;">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 80px; height: 80px; background: rgba(16, 185, 129, 0.05);">
+                        <i class="fa-solid fa-inbox fa-2x text-primary opacity-50"></i>
+                    </div>
+                </div>
+                <h3 class="fw-800 text-dark mb-2">Aucune proposition reçue</h3>
+                <p class="text-muted mb-4 fs-6" style="max-width: 400px; margin: 0 auto;">Dès qu'un prestataire postulera à l'une de vos missions, son offre apparaîtra ici.</p>
+                <div class="d-flex justify-content-center mt-2">
+                    <a href="{% url 'client_provider_search' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-800 shadow">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Explorer nos experts
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if is_paginated %}
+            <nav class="mt-5">
+                <ul class="pagination justify-content-center gap-2">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link rounded-3 border-0 shadow-sm px-3 py-2 fw-700" href="?page={{ page_obj.previous_page_number }}" style="background: var(--bg-card); color: var(--primary);">
+                            <i class="fa-solid fa-chevron-left me-1"></i>Précédent
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        {% if page_obj.number == num %}
+                        <span class="page-link rounded-3 border-0 shadow-sm px-3 py-2 fw-750" style="background: var(--primary); color: white;">{{ num }}</span>
+                        {% else %}
+                        <a class="page-link rounded-3 border-0 shadow-sm px-3 py-2 fw-700" href="?page={{ num }}" style="background: var(--bg-card); color: var(--text-main);">{{ num }}</a>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link rounded-3 border-0 shadow-sm px-3 py-2 fw-700" href="?page={{ page_obj.next_page_number }}" style="background: var(--bg-card); color: var(--primary);">
+                            Suivant<i class="fa-solid fa-chevron-right ms-1"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

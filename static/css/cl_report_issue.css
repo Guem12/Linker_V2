@@ -1,0 +1,517 @@
+/* CSS extrait de templates\services\client\report_issue.html */
+
+.issue-report-container {
+
+    max-width: 800px;
+
+    margin: 0 auto;
+
+    padding: 2rem;
+
+}
+
+
+
+.issue-header {
+
+    text-align: center;
+
+    margin-bottom: 3rem;
+
+}
+
+
+
+.issue-header h1 {
+
+    color: var(--primary);
+
+    font-weight: 800;
+
+    margin-bottom: 1rem;
+
+}
+
+
+
+.issue-header p {
+
+    color: var(--text-muted);
+
+    font-size: 1.1rem;
+
+}
+
+
+
+.issue-form-card {
+
+    background: var(--bg-card);
+
+    border-radius: var(--radius);
+
+    box-shadow: var(--shadow);
+
+    padding: 2.5rem;
+
+    border: 1px solid rgba(16, 185, 129, 0.06);
+
+}
+
+
+
+.form-section {
+
+    margin-bottom: 2rem;
+
+}
+
+
+
+.form-section h3 {
+
+    color: var(--text-main);
+
+    font-weight: 700;
+
+    margin-bottom: 1.5rem;
+
+    font-size: 1.2rem;
+
+}
+
+
+
+.issue-type-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+
+    gap: 1rem;
+
+    margin-bottom: 2rem;
+
+}
+
+
+
+.issue-type-card {
+
+    background: var(--bg-body);
+
+    border: 2px solid var(--glass-border);
+
+    border-radius: 12px;
+
+    padding: 1.5rem;
+
+    cursor: pointer;
+
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    position: relative;
+
+}
+
+
+
+.issue-type-card:hover {
+
+    border-color: var(--primary);
+
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.15);
+
+}
+
+
+
+.issue-type-card.selected {
+
+    border-color: var(--primary);
+
+    background: var(--bg-card);
+
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.15);
+
+}
+
+
+
+.issue-type-card input[type="radio"] {
+
+    position: absolute;
+
+    opacity: 0;
+
+}
+
+
+
+.issue-type-icon {
+
+    font-size: 2rem;
+
+    margin-bottom: 1rem;
+
+    color: var(--primary);
+
+}
+
+
+
+.issue-type-title {
+
+    font-weight: 700;
+
+    color: var(--text-main);
+
+    margin-bottom: 0.5rem;
+
+}
+
+
+
+.issue-type-description {
+
+    font-size: 0.9rem;
+
+    color: var(--text-muted);
+
+    line-height: 1.4;
+
+}
+
+
+
+.priority-selector {
+
+    display: flex;
+
+    gap: 1rem;
+
+    flex-wrap: wrap;
+
+}
+
+
+
+.priority-option {
+
+    flex: 1;
+
+    min-width: 200px;
+
+    background: var(--bg-body);
+
+    border: 2px solid var(--glass-border);
+
+    border-radius: 12px;
+
+    padding: 1rem;
+
+    cursor: pointer;
+
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+}
+
+
+
+.priority-option:hover {
+
+    border-color: var(--primary);
+
+}
+
+
+
+.priority-option.selected {
+
+    border-color: var(--primary);
+
+    background: var(--bg-card);
+
+}
+
+
+
+.priority-option input[type="radio"] {
+
+    display: none;
+
+}
+
+
+
+.priority-label {
+
+    font-weight: 700;
+
+    margin-bottom: 0.5rem;
+
+    display: block;
+
+}
+
+
+
+.priority-description {
+
+    font-size: 0.85rem;
+
+    color: var(--text-muted);
+
+}
+
+
+
+.form-control, .form-select {
+
+    border-radius: 12px;
+
+    border: 1px solid rgba(16, 185, 129, 0.12);
+
+    padding: 0.75rem 1rem;
+
+    font-size: 1rem;
+
+    transition: all 0.3s ease;
+
+}
+
+
+
+.form-control:focus, .form-select:focus {
+
+    border-color: var(--primary);
+
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+
+}
+
+
+
+.textarea-description {
+
+    min-height: 150px;
+
+    resize: vertical;
+
+}
+
+
+
+.help-text {
+
+    font-size: 0.9rem;
+
+    color: var(--text-muted);
+
+    margin-top: 0.5rem;
+
+    line-height: 1.5;
+
+}
+
+
+
+.warning-box {
+
+    background: rgba(245, 158, 11, 0.05);
+
+    border: 1px solid rgba(245, 158, 11, 0.2);
+
+    border-radius: 12px;
+
+    padding: 1.5rem;
+
+    margin: 2rem 0;
+
+}
+
+
+
+.warning-box h4 {
+
+    color: var(--accent-warm);
+
+    margin: 0 0 0.5rem 0;
+
+    font-weight: 700;
+
+}
+
+
+
+.warning-box p {
+
+    color: var(--text-muted);
+
+    margin: 0;
+
+    font-size: 0.95rem;
+
+}
+
+
+
+.service-request-info {
+
+    background: var(--bg-card);
+
+    border: 1px solid var(--primary-light);
+
+    border-radius: 12px;
+
+    padding: 1.5rem;
+
+    margin-bottom: 2rem;
+
+}
+
+
+
+.service-request-info h4 {
+
+    color: var(--primary);
+
+    margin: 0 0 1rem 0;
+
+    font-weight: 700;
+
+}
+
+
+
+.service-request-details {
+
+    display: grid;
+
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+
+    gap: 1rem;
+
+}
+
+
+
+.detail-item {
+
+    display: flex;
+
+    flex-direction: column;
+
+}
+
+
+
+.detail-label {
+
+    font-size: 0.85rem;
+
+    color: var(--text-muted);
+
+    font-weight: 600;
+
+    margin-bottom: 0.25rem;
+
+}
+
+
+
+.detail-value {
+
+    color: var(--text-main);
+
+    font-weight: 700;
+
+}
+
+
+
+.btn-submit {
+
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+
+    color: white;
+
+    border: none;
+
+    padding: 1rem 2rem;
+
+    border-radius: 12px;
+
+    font-weight: 700;
+
+    font-size: 1.1rem;
+
+    cursor: pointer;
+
+    transition: all 0.3s ease;
+
+    width: 100%;
+
+    margin-top: 2rem;
+
+}
+
+
+
+.btn-submit:hover {
+
+    transform: translateY(-2px);
+
+    box-shadow: 0 12px 30px rgba(16, 185, 129, 0.3);
+
+}
+
+
+
+.btn-submit:disabled {
+
+    opacity: 0.6;
+
+    cursor: not-allowed;
+
+    transform: none;
+
+}
+
+
+
+@media (max-width: 768px) {
+
+    .issue-report-container {
+
+        padding: 1rem;
+
+    }
+
+    
+
+    .issue-form-card {
+
+        padding: 1.5rem;
+
+    }
+
+    
+
+    .priority-selector {
+
+        flex-direction: column;
+
+    }
+
+    
+
+    .priority-option {
+
+        min-width: auto;
+
+    }
+
+}

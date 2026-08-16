@@ -1,0 +1,355 @@
+/* CSS extrait de templates\services\provider\available_requests.html */
+
+/* ============================================
+
+       STYLES DES CARTES DE MISSIONS
+
+    ============================================ */
+
+    .mission-card-grid {
+
+        border: 1px solid var(--glass-border);
+
+        border-radius: 20px;
+
+        padding: 1.5rem;
+
+        transition: all 0.35s ease;
+
+        background: var(--bg-card);
+
+        position: relative;
+
+        overflow: hidden;
+
+    }
+
+    .mission-card-grid::before {
+
+        content: '';
+
+        position: absolute;
+
+        top: 0; left: 0; right: 0;
+
+        height: 4px;
+
+        background: var(--gradient-success);
+
+        border-radius: 20px 20px 0 0;
+
+    }
+
+    .mission-card-grid:hover {
+
+        transform: translateY(-6px);
+
+        box-shadow: 0 20px 40px rgba(16, 185, 129, 0.12);
+
+        border-color: rgba(16, 185, 129, 0.15);
+
+    }
+
+
+
+    /* ============================================
+
+       STYLES DU PANNEAU DE FILTRES MODERNISÉ
+
+    ============================================ */
+
+    .filter-panel {
+
+        background: var(--bg-card);
+
+        -webkit-backdrop-filter: blur(20px);
+
+        backdrop-filter: blur(20px);
+
+        border: 1px solid var(--glass-border);
+
+        border-radius: 28px;
+
+        padding: 2rem;
+
+        box-shadow: var(--shadow);
+
+        transition: all 0.4s ease;
+
+    }
+
+
+
+    .filter-group {
+
+        margin-bottom: 1.5rem;
+
+        position: relative;
+
+    }
+
+
+
+    .filter-label {
+
+        font-size: 0.7rem;
+
+        font-weight: 800;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.1em;
+
+        color: var(--text-dim);
+
+        margin-bottom: 0.6rem;
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 0.5rem;
+
+    }
+
+
+
+    .filter-label i {
+
+        color: var(--primary);
+
+        font-size: 0.8rem;
+
+    }
+
+
+
+    .modern-input, .modern-select {
+
+        background: var(--bg-body) !important;
+
+        border: 1px solid var(--glass-border) !important;
+
+        border-radius: 14px !important;
+
+        padding: 0.75rem 1rem !important;
+
+        font-weight: 600 !important;
+
+        font-size: 0.9rem !important;
+
+        color: var(--text-main) !important;
+
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+
+    }
+
+
+
+    .modern-input:focus, .modern-select:focus {
+
+        background: var(--bg-card) !important;
+
+        border-color: var(--primary) !important;
+
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+
+        transform: translateY(-1px);
+
+    }
+
+
+
+    .input-group-modern {
+
+        display: flex;
+
+        gap: 0.5rem;
+
+    }
+
+
+
+    .btn-filter-primary {
+
+        background: var(--gradient-primary);
+
+        color: white;
+
+        border: none;
+
+        border-radius: 14px;
+
+        padding: 0.8rem;
+
+        font-weight: 800;
+
+        letter-spacing: 0.02em;
+
+        transition: all 0.3s ease;
+
+        box-shadow: 0 10px 20px rgba(16, 185, 129, 0.15);
+
+    }
+
+
+
+    /* 🌙 Mode Sombre */
+
+    body.dark-mode .mission-card-grid {
+
+        background: var(--bg-card-dark);
+
+        border-color: rgba(255, 255, 255, 0.05);
+
+    }
+
+    body.dark-mode .mission-card-grid:hover {
+
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+
+    }
+
+    body.dark-mode .filter-panel {
+
+        background: rgba(30, 41, 59, 0.7);
+
+        border-color: rgba(255, 255, 255, 0.05);
+
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+
+    }
+
+    body.dark-mode .modern-input, 
+
+    body.dark-mode .modern-select {
+
+        background: rgba(255, 255, 255, 0.03) !important;
+
+        border-color: rgba(255, 255, 255, 0.1) !important;
+
+        color: #ffffff !important;
+
+    }
+
+    body.dark-mode .modern-input::placeholder {
+
+        color: rgba(255, 255, 255, 0.4) !important;
+
+    }
+
+    body.dark-mode .modern-input:focus, 
+
+    body.dark-mode .modern-select:focus {
+
+        background: rgba(255, 255, 255, 0.07) !important;
+
+        border-color: var(--primary-light) !important;
+
+        color: #ffffff !important;
+
+    }
+
+    body.dark-mode .filter-label {
+
+        color: var(--text-muted-dark);
+
+    }
+
+    body.dark-mode .text-main {
+
+        color: var(--text-main-dark) !important;
+
+    }
+
+
+
+    .btn-filter-primary:hover {
+
+        transform: translateY(-2px);
+
+        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+
+        color: white;
+
+    }
+
+
+
+    .btn-filter-reset {
+
+        background: var(--bg-body);
+
+        color: var(--text-muted);
+
+        border: 1px solid var(--glass-border);
+
+        border-radius: 14px;
+
+        padding: 0.8rem;
+
+        font-weight: 700;
+
+        transition: all 0.3s ease;
+
+    }
+
+
+
+    .btn-filter-reset:hover {
+
+        background: var(--bg-card);
+
+        color: var(--primary);
+
+    }
+
+
+
+    /* Animation pour les champs qui apparaissent */
+
+    @keyframes slideInUp {
+
+        from { opacity: 0; transform: translateY(10px); }
+
+        to { opacity: 1; transform: translateY(0); }
+
+    }
+
+
+
+    .filter-group {
+
+        animation: slideInUp 0.4s ease forwards;
+
+        opacity: 0;
+
+    }
+
+
+
+    .filter-group:nth-child(1) { animation-delay: 0.1s; }
+
+    .filter-group:nth-child(2) { animation-delay: 0.15s; }
+
+    .filter-group:nth-child(3) { animation-delay: 0.2s; }
+
+    .filter-group:nth-child(4) { animation-delay: 0.25s; }
+
+    .filter-group:nth-child(5) { animation-delay: 0.3s; }
+
+    .filter-group:nth-child(6) { animation-delay: 0.35s; }
+
+
+
+    /* ============================================
+
+       BADGES ET UTILITAIRES
+
+    ============================================ */
+
+    .bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.08); color: #059669; }
+
+    .bg-soft-primary { background-color: rgba(16, 185, 129, 0.1); color: var(--primary); }
+
+    .border-dashed { border-style: dashed !important; border-width: 2px !important; }

@@ -1,0 +1,280 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block user_content %}
+
+<div class="invoice-form-container py-5">
+
+    <div class="container">
+
+        <div class="row justify-content-center">
+
+            <div class="col-lg-7">
+
+                <div class="premium-card">
+
+                    <div class="card-header-gradient">
+
+                        <div class="d-flex align-items-center">
+
+                            <div class="icon-wrapper me-3">
+
+                                <i class="fas fa-file-invoice-dollar text-white fs-4"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h2 class="mb-1 text-white fw-bold h4">Générer une facture</h2>
+
+                                <p class="mb-0 text-white-50 small">Mission : {{ service_request.title }}</p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    
+
+                    <div class="card-body p-4 p-md-5">
+
+                        <form method="post" class="needs-validation" novalidate id="invoiceForm">
+
+                            {% csrf_token %}
+
+                            
+
+                            <div class="form-group mb-4">
+
+                                <label class="form-label text-muted fw-semibold small text-uppercase tracking-wide">Montant (FCFA)</label>
+
+                                <div class="input-group premium-input-group">
+
+                                    <span class="input-group-text bg-transparent border-end-0">
+
+                                        <i class="fas fa-coins text-primary"></i>
+
+                                    </span>
+
+                                    <input type="number" name="amount_fcfa" class="form-control amount-input border-start-0 ps-0" id="id_amount_fcfa" required placeholder="Ex: 50 000">
+
+                                    <span class="input-group-text bg-transparent text-muted border-start-0">FCFA</span>
+
+                                </div>
+
+                                <div class="amount-helper mt-2 text-success fw-bold d-flex align-items-center" style="display: none; opacity: 0; transition: opacity 0.3s ease;">
+
+                                    <i class="fas fa-check-circle me-1"></i> <span class="formatted-amount ms-1"></span> FCFA
+
+                                </div>
+
+                                {% if form.amount_fcfa.errors %}
+
+                                    <div class="text-danger mt-2 small fw-medium"><i class="fas fa-exclamation-circle me-1"></i>{{ form.amount_fcfa.errors }}</div>
+
+                                {% endif %}
+
+                            </div>
+
+
+
+                            <div class="form-group mb-5">
+
+                                <label class="form-label text-muted fw-semibold small text-uppercase tracking-wide">{{ form.description.label }}</label>
+
+                                <div class="premium-textarea-wrapper">
+
+                                    {{ form.description }}
+
+                                </div>
+
+                                {% if form.description.errors %}
+
+                                    <div class="text-danger mt-2 small fw-medium"><i class="fas fa-exclamation-circle me-1"></i>{{ form.description.errors }}</div>
+
+                                {% endif %}
+
+                            </div>
+
+
+
+                            <div class="d-flex flex-column flex-sm-row gap-3">
+
+                                <button type="submit" class="btn btn-premium-primary flex-grow-1 py-3 fw-bold shadow-sm">
+
+                                    <i class="fas fa-paper-plane me-2"></i>Envoyer la facture
+
+                                </button>
+
+                                <a href="{% url 'provider_dashboard' %}" class="btn btn-premium-secondary py-3 px-4 fw-bold">
+
+                                    Annuler
+
+                                </a>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<link rel="stylesheet" href="{% static 'css/pv_invoice_form.css' %}">
+
+
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const amountInput = document.querySelector('.amount-input');
+
+        const helper = document.querySelector('.amount-helper');
+
+        const formattedSpan = document.querySelector('.formatted-amount');
+
+        
+
+        const formatDisplay = (val) => {
+
+            if (!val) return '';
+
+            return new Intl.NumberFormat('fr-FR').format(val);
+
+        };
+
+
+
+        const updateHelper = () => {
+
+            const val = amountInput.value;
+
+            if (val && val > 0) {
+
+                formattedSpan.textContent = formatDisplay(val);
+
+                helper.style.display = 'flex';
+
+                setTimeout(() => helper.style.opacity = '1', 10);
+
+            } else {
+
+                helper.style.opacity = '0';
+
+                setTimeout(() => helper.style.display = 'none', 300);
+
+            }
+
+        };
+
+
+
+        if(amountInput) {
+
+            amountInput.addEventListener('input', updateHelper);
+
+            updateHelper();
+
+        }
+
+
+
+        // Add class to generated textarea
+
+        const textarea = document.querySelector('textarea');
+
+        if(textarea) {
+
+            textarea.classList.add('form-control');
+
+        }
+
+
+
+        // SweetAlert2 confirmation
+
+        const invoiceForm = document.getElementById('invoiceForm');
+
+        if (invoiceForm) {
+
+            invoiceForm.addEventListener('submit', function(e) {
+
+                e.preventDefault();
+
+                Swal.fire({
+
+                    title: "Générer cette facture ?",
+
+                    text: "Le montant sera soumis au client pour validation et paiement.",
+
+                    icon: "question",
+
+                    showCancelButton: true,
+
+                    confirmButtonColor: "var(--primary, #6366f1)",
+
+                    cancelButtonColor: "var(--text-muted, #64748b)",
+
+                    confirmButtonText: "Oui, générer",
+
+                    cancelButtonText: "Annuler",
+
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+                    color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+                    customClass: {
+
+                        popup: 'rounded-4 shadow-lg border-0',
+
+                        confirmButton: 'btn btn-primary rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                        cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+                    },
+
+                    buttonsStyling: false
+
+                }).then((result) => {
+
+                    if (result.isConfirmed) {
+
+                        this.submit();
+
+                    }
+
+                });
+
+            });
+
+        }
+
+    });
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+{% endblock %}
+
+
+
+
+
+
+

@@ -1,0 +1,1070 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block title %}Mes Statistiques | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+<link rel="stylesheet" href="{% static 'css/cl_dashboard_analytics.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="analytics-container">
+
+    <!-- Hero Section -->
+
+    <div class="analytics-hero animate-up">
+
+        <div style="position: relative; z-index: 1;">
+
+            <h1>
+
+                <i class="fa-solid fa-chart-line"></i> Mes Statistiques
+
+            </h1>
+
+            <p>Analysez vos performances, suivez vos dépenses et découvrez des insights puissants pour optimiser vos recrutements.</p>
+
+            <div class="date-range-picker mt-3">
+
+                <i class="fa-solid fa-calendar-alt" style="color: var(--analytics-primary);"></i>
+
+                <span style="color: var(--text-main); font-weight: 500;">Cette année</span>
+
+                <i class="fa-solid fa-chevron-down" style="font-size: 0.75rem; color: var(--text-muted);"></i>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Statistiques Overview Modernisées -->
+
+    <div class="stats-overview">
+
+        <div class="stat-card-modern animate-up">
+
+            <div class="stat-glow"></div>
+
+            <div class="stat-header">
+
+                <div class="stat-icon-wrapper">
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                </div>
+
+                <div id="trendTotalSpent" class="stat-trend {% if analytics.trend_spent >= 0 %}up{% else %}down{% endif %}">
+
+                    <i class="fa-solid fa-arrow-{% if analytics.trend_spent >= 0 %}up{% else %}down{% endif %}"></i>
+
+                    <span>{% if analytics.trend_spent > 0 %}+{% endif %}{{ analytics.trend_spent }}%</span>
+
+                </div>
+
+            </div>
+
+            <div class="stat-value"><span id="valTotalSpent">{{ analytics.total_spent|floatformat:0 }}</span> <span class="currency">FCFA</span></div>
+
+            <div class="stat-label">Total Dépensé</div>
+
+        </div>
+
+
+
+        <div class="stat-card-modern animate-up" style="animation-delay: 0.1s;">
+
+            <div class="stat-glow"></div>
+
+            <div class="stat-header">
+
+                <div class="stat-icon-wrapper">
+
+                    <i class="fa-solid fa-chart-simple"></i>
+
+                </div>
+
+                <div id="trendAvgSpent" class="stat-trend {% if analytics.trend_avg >= 0 %}up{% else %}down{% endif %}">
+
+                    <i class="fa-solid fa-arrow-{% if analytics.trend_avg >= 0 %}up{% else %}down{% endif %}"></i>
+
+                    <span>{% if analytics.trend_avg > 0 %}+{% endif %}{{ analytics.trend_avg }}%</span>
+
+                </div>
+
+            </div>
+
+            <div class="stat-value"><span id="valAvgSpent">{{ analytics.avg_monthly_spent|floatformat:0 }}</span> <span class="currency">FCFA</span></div>
+
+            <div class="stat-label">Moyenne Mensuelle</div>
+
+        </div>
+
+
+
+        <div class="stat-card-modern animate-up" style="animation-delay: 0.2s;">
+
+            <div class="stat-glow"></div>
+
+            <div class="stat-header">
+
+                <div class="stat-icon-wrapper">
+
+                    <i class="fa-solid fa-briefcase"></i>
+
+                </div>
+
+                <div id="trendMissions" class="stat-trend {% if analytics.trend_missions >= 0 %}up{% else %}down{% endif %}">
+
+                    <i class="fa-solid fa-arrow-{% if analytics.trend_missions >= 0 %}up{% else %}down{% endif %}"></i>
+
+                    <span>{% if analytics.trend_missions > 0 %}+{% endif %}{{ analytics.trend_missions }}</span>
+
+                </div>
+
+            </div>
+
+            <div class="stat-value" id="valMissions">{{ analytics.total_missions }}</div>
+
+            <div class="stat-label text-gradient-blue">Missions Terminées</div>
+
+        </div>
+
+
+
+        <div class="stat-card-modern animate-up" style="animation-delay: 0.3s;">
+
+            <div class="stat-glow"></div>
+
+            <div class="stat-header">
+
+                <div class="stat-icon-wrapper">
+
+                    <i class="fa-solid fa-chart-line"></i>
+
+                </div>
+
+                <div id="trendBudget" class="stat-trend {% if analytics.trend_avg >= 0 %}up{% else %}down{% endif %}">
+
+                    <i class="fa-solid fa-arrow-{% if analytics.trend_avg >= 0 %}up{% else %}down{% endif %}"></i>
+
+                    <span>{% if analytics.trend_avg > 0 %}+{% endif %}{{ analytics.trend_avg }}%</span>
+
+                </div>
+
+            </div>
+
+            <div class="stat-value"><span id="valBudget">{{ analytics.global_avg_budget|floatformat:0 }}</span> <span class="currency">FCFA</span></div>
+
+            <div class="stat-label">Budget Moyen</div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Graphique Évolution des Dépenses -->
+
+    <div class="chart-section-premium animate-up" style="animation-delay: 0.1s;">
+
+        <div class="chart-header-premium">
+
+            <div class="chart-title-premium">
+
+                <i class="fa-solid fa-chart-line"></i>
+
+                <h2>Évolution des Dépenses</h2>
+
+            </div>
+
+            <div class="btn-group-premium">
+
+                <button class="chart-control-premium active" data-period="6">6 mois</button>
+
+                <button class="chart-control-premium" data-period="12">12 mois</button>
+
+                <button class="chart-control-premium" data-period="24">24 mois</button>
+
+            </div>
+
+        </div>
+
+        <div style="position: relative; height: 400px;">
+
+            <canvas id="spendingChart"></canvas>
+
+            <div class="loading-overlay-premium" id="spendingLoading" style="display: none;">
+
+                <div class="loading-spinner-premium"></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Répartition par Catégorie -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+
+            <div class="chart-section-premium animate-up" style="animation-delay: 0.15s; height: 100%;">
+
+                <div class="chart-header-premium">
+
+                    <div class="chart-title-premium">
+
+                        <i class="fa-solid fa-chart-pie"></i>
+
+                        <h2>Répartition par Catégorie</h2>
+
+                    </div>
+
+                </div>
+
+                <div style="position: relative; height: 350px;">
+
+                    <canvas id="categoryChart"></canvas>
+
+                    <div class="loading-overlay-premium" id="categoryLoading" style="display: none;">
+
+                        <div class="loading-spinner-premium"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="chart-section-premium animate-up" style="animation-delay: 0.2s; height: 100%;">
+
+                <div class="chart-header-premium">
+
+                    <div class="chart-title-premium">
+
+                        <i class="fa-solid fa-list-ul"></i>
+
+                        <h2>Détail par Catégorie</h2>
+
+                    </div>
+
+                </div>
+
+                <div class="category-grid" id="categoryStats">
+
+                    <!-- Rempli dynamiquement -->
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Tendances et Insights -->
+
+    <div class="chart-section-premium animate-up" style="animation-delay: 0.25s;">
+
+        <div class="chart-header-premium">
+
+            <div class="chart-title-premium">
+
+                <i class="fa-solid fa-lightbulb"></i>
+
+                <h2>Tendances & Insights</h2>
+
+            </div>
+
+        </div>
+
+        <div style="position: relative; height: 350px;">
+
+            <canvas id="trendsChart"></canvas>
+
+            <div class="loading-overlay-premium" id="trendsLoading" style="display: none;">
+
+                <div class="loading-spinner-premium"></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Insights Cards supplémentaires -->
+
+    <div class="insights-grid">
+
+        <div class="insight-card animate-up" style="animation-delay: 0.3s;">
+
+            <div class="insight-icon">
+
+                <i class="fa-solid fa-rocket"></i>
+
+            </div>
+
+            <div class="insight-title">Meilleur mois</div>
+
+            <div class="insight-value">
+
+                <span id="valBestMonthAmount">{{ analytics.best_month_amount|default:"-"|floatformat:0 }}</span> <span class="currency">FCFA</span>
+
+            </div>
+
+            <div class="insight-description" id="valBestMonthName">
+
+                {{ analytics.best_month_name|default:"Aucune donnée" }}
+
+            </div>
+
+        </div>
+
+        <div class="insight-card animate-up" style="animation-delay: 0.35s;">
+
+            <div class="insight-icon">
+
+                <i class="fa-solid fa-trophy"></i>
+
+            </div>
+
+            <div class="insight-title">Taux de satisfaction</div>
+
+            <div class="insight-value"><span id="valSatisfactionRate">{{ analytics.satisfaction_rate|default:"98" }}</span>%</div>
+
+            <div class="insight-description">Basé sur les avis des clients</div>
+
+        </div>
+
+        <div class="insight-card animate-up" style="animation-delay: 0.4s;">
+
+            <div class="insight-icon">
+
+                <i class="fa-solid fa-clock"></i>
+
+            </div>
+
+            <div class="insight-title">Temps moyen de recrutement</div>
+
+            <div class="insight-value"><span id="valRecruitmentTime">{{ analytics.avg_recruitment_time|default:"3.5" }}</span> jours</div>
+
+            <div class="insight-description">De la publication à la validation</div>
+
+        </div>
+
+        <div class="insight-card animate-up" style="animation-delay: 0.45s;">
+
+            <div class="insight-icon">
+
+                <i class="fa-solid fa-users"></i>
+
+            </div>
+
+            <div class="insight-title">Taux de recommandation</div>
+
+            <div class="insight-value"><span id="valRecommendationRate">{{ analytics.recommendation_rate|default:"94" }}</span>%</div>
+
+            <div class="insight-description">Clients qui recommandent Linker</div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- Chart.js -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+
+{{ analytics|json_script:"spending-data" }}
+
+{{ category_analytics_raw|json_script:"category-data" }}
+
+
+
+<script>
+
+// Données initiales
+
+let spendingData = JSON.parse(document.getElementById('spending-data').textContent);
+
+let categoryData = JSON.parse(document.getElementById('category-data').textContent);
+
+
+
+// Configuration Chart.js
+
+Chart.defaults.font.family = 'Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+
+Chart.defaults.font.size = 12;
+
+
+
+if (document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode')) {
+
+    Chart.defaults.color = '#ffffff';
+
+    Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+}
+
+
+
+// Couleurs du thème
+
+const isDarkMode = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
+
+const tickColor = isDarkMode ? 'rgba(255, 255, 255, 0.9)' : 'rgba(16, 185, 129, 0.6)';
+
+const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(16, 185, 129, 0.05)';
+
+
+
+const themeColors = {
+
+    primary: '#10B981',
+
+    secondary: '#312E81',
+
+    success: '#10B981',
+
+    warning: '#F59E0B',
+
+    info: '#06B6D4'
+
+};
+
+
+
+// Graphique des dépenses (Line)
+
+const spendingCtx = document.getElementById('spendingChart').getContext('2d');
+
+const spendingChart = new Chart(spendingCtx, {
+
+    type: 'line',
+
+    data: {
+
+        labels: spendingData.labels || [],
+
+        datasets: [{
+
+            label: 'Dépenses (FCFA)',
+
+            data: spendingData.spent || [],
+
+            borderColor: themeColors.primary,
+
+            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+
+            borderWidth: 3,
+
+            fill: true,
+
+            tension: 0.4,
+
+            pointBackgroundColor: themeColors.primary,
+
+            pointBorderColor: '#fff',
+
+            pointBorderWidth: 2,
+
+            pointRadius: 6,
+
+            pointHoverRadius: 8,
+
+            pointStyle: 'circle'
+
+        }, {
+
+            label: 'Budget Moyen (FCFA)',
+
+            data: spendingData.avg_budget || [],
+
+            borderColor: themeColors.success,
+
+            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+
+            borderWidth: 2,
+
+            fill: false,
+
+            tension: 0.4,
+
+            pointBackgroundColor: themeColors.success,
+
+            pointBorderColor: '#fff',
+
+            pointBorderWidth: 2,
+
+            pointRadius: 4,
+
+            pointHoverRadius: 6,
+
+            borderDash: [8, 4]
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        interaction: {
+
+            mode: 'index',
+
+            intersect: false
+
+        },
+
+        plugins: {
+
+            legend: {
+
+                position: 'bottom',
+
+                labels: {
+
+                    usePointStyle: true,
+
+                    padding: 20,
+
+                    font: { weight: '500' }
+
+                }
+
+            },
+
+            tooltip: {
+
+                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+
+                padding: 12,
+
+                cornerRadius: 12,
+
+                titleFont: { size: 13, weight: 'bold' },
+
+                bodyFont: { size: 12 },
+
+                callbacks: {
+
+                    label: function(context) {
+
+                        let label = context.dataset.label || '';
+
+                        let value = new Intl.NumberFormat('fr-FR').format(context.parsed.y);
+
+                        return `${label}: ${value} FCFA`;
+
+                    }
+
+                }
+
+            }
+
+        },
+
+        scales: {
+
+            y: {
+
+                beginAtZero: true,
+
+                grid: { color: gridColor, drawBorder: false },
+
+                ticks: {
+
+                    color: tickColor,
+
+                    callback: (value) => new Intl.NumberFormat('fr-FR').format(value) + ' FCFA'
+
+                }
+
+            },
+
+            x: {
+
+                grid: { display: false },
+
+                ticks: { color: tickColor, font: { size: 11 } }
+
+            }
+
+        }
+
+    }
+
+});
+
+
+
+// Graphique des catégories (Doughnut)
+
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+
+const categoryChart = new Chart(categoryCtx, {
+
+    type: 'doughnut',
+
+    data: {
+
+        labels: categoryData.categories || [],
+
+        datasets: [{
+
+            data: categoryData.spent || [],
+
+            backgroundColor: [
+
+                '#10B981', '#312E81', '#10B981', '#F59E0B',
+
+                '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16',
+
+                '#F59E0B', '#D946EF'
+
+            ],
+
+            borderWidth: 3,
+
+            borderColor: 'var(--bg-card)',
+
+            borderRadius: 10,
+
+            spacing: 5,
+
+            cutout: '65%'
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        plugins: {
+
+            legend: { display: false },
+
+            tooltip: {
+
+                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+
+                padding: 12,
+
+                cornerRadius: 12,
+
+                callbacks: {
+
+                    label: function(context) {
+
+                        let value = new Intl.NumberFormat('fr-FR').format(context.parsed);
+
+                        let percentage = categoryData.percentages?.[context.dataIndex] || 0;
+
+                        return `${context.label}: ${value} FCFA (${percentage}%)`;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+});
+
+
+
+// Graphique des tendances (Bar)
+
+const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+
+const trendsChart = new Chart(trendsCtx, {
+
+    type: 'bar',
+
+    data: {
+
+        labels: spendingData.labels || [],
+
+        datasets: [
+
+            {
+
+                label: 'Dépenses',
+
+                data: spendingData.spent || [],
+
+                backgroundColor: 'rgba(16, 185, 129, 0.7)',
+
+                borderRadius: 10,
+
+                barPercentage: 0.6,
+
+                categoryPercentage: 0.8
+
+            },
+
+            {
+
+                label: 'Budget Moyen',
+
+                data: spendingData.avg_budget || [],
+
+                backgroundColor: 'rgba(49, 46, 129, 0.7)',
+
+                borderRadius: 10,
+
+                barPercentage: 0.6,
+
+                categoryPercentage: 0.8
+
+            }
+
+        ]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        plugins: {
+
+            legend: {
+
+                position: 'bottom',
+
+                labels: { usePointStyle: true, padding: 20 }
+
+            },
+
+            tooltip: {
+
+                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+
+                cornerRadius: 12,
+
+                callbacks: {
+
+                    label: (context) => {
+
+                        let value = new Intl.NumberFormat('fr-FR').format(context.parsed.y);
+
+                        return `${context.dataset.label}: ${value} FCFA`;
+
+                    }
+
+                }
+
+            }
+
+        },
+
+        scales: {
+
+            y: {
+
+                beginAtZero: true,
+
+                grid: { color: gridColor },
+
+                ticks: { 
+
+                    color: tickColor,
+
+                    callback: (v) => new Intl.NumberFormat('fr-FR').format(v) + ' FCFA' 
+
+                }
+
+            },
+
+            x: { 
+
+                grid: { display: false },
+
+                ticks: { color: tickColor }
+
+            }
+
+        }
+
+    }
+
+});
+
+
+
+// Mettre à jour les statistiques des catégories
+
+function updateCategoryStats() {
+
+    const container = document.getElementById('categoryStats');
+
+    if (!container) return;
+
+    
+
+    container.innerHTML = '';
+
+    const categories = categoryData.categories || [];
+
+    const spent = categoryData.spent || [];
+
+    const percentages = categoryData.percentages || [];
+
+    const colors = ['#10B981', '#312E81', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16'];
+
+    
+
+    categories.forEach((cat, idx) => {
+
+        const card = document.createElement('div');
+
+        card.className = 'category-card';
+
+        card.innerHTML = `
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+
+                <div>
+
+                    <span class="category-color" style="background: ${colors[idx % colors.length]};"></span>
+
+                    <span style="font-weight: 600;">${cat}</span>
+
+                </div>
+
+                <span style="font-size: 1.2rem; font-weight: 800; color: ${colors[idx % colors.length]};">${percentages[idx] || 0}%</span>
+
+            </div>
+
+            <div style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.25rem;">
+
+                ${new Intl.NumberFormat('fr-FR').format(spent[idx] || 0)} FCFA
+
+            </div>
+
+            <div style="font-size: 0.75rem; color: var(--text-muted);">
+
+                ${Math.round((spent[idx] || 0) / 1000)}k FCFA dépensés
+
+            </div>
+
+            <div style="margin-top: 0.75rem; height: 4px; background: rgba(37, 40, 235, 0.71); border-radius: 2px; overflow: hidden;">
+
+                <div style="width: ${percentages[idx] || 0}%; height: 100%; background: ${colors[idx % colors.length]}; border-radius: 2px;"></div>
+
+            </div>
+
+        `;
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+
+// Gestion des périodes
+
+document.querySelectorAll('.chart-control-premium').forEach(btn => {
+
+    btn.addEventListener('click', function() {
+
+        document.querySelectorAll('.chart-control-premium').forEach(b => b.classList.remove('active'));
+
+        this.classList.add('active');
+
+        const period = parseInt(this.dataset.period);
+
+        
+
+        document.getElementById('spendingLoading').style.display = 'flex';
+
+        
+
+        fetch(`/api/client/spending-analytics/?months=${period}`)
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                spendingChart.data.labels = data.labels;
+
+                spendingChart.data.datasets[0].data = data.spent;
+
+                spendingChart.data.datasets[1].data = data.avg_budget;
+
+                spendingChart.update();
+
+                
+
+                trendsChart.data.labels = data.labels;
+
+                trendsChart.data.datasets[0].data = data.spent;
+
+                trendsChart.data.datasets[1].data = data.avg_budget;
+
+                trendsChart.update();
+
+                
+
+                // Mettre à jour les catégories
+
+                if (data.category_analytics) {
+
+                    categoryData = data.category_analytics;
+
+                    categoryChart.data.labels = categoryData.categories || [];
+
+                    categoryChart.data.datasets[0].data = categoryData.spent || [];
+
+                    categoryChart.update();
+
+                    updateCategoryStats();
+
+                }
+
+                
+
+                // Mettre à jour les KPIs HTML
+                const formatMoney = (val) => new Intl.NumberFormat('fr-FR').format(val || 0);
+                
+                const valTotalSpent = document.getElementById('valTotalSpent');
+                if (valTotalSpent) valTotalSpent.textContent = formatMoney(data.total_spent);
+                
+                const valAvgSpent = document.getElementById('valAvgSpent');
+                if (valAvgSpent) valAvgSpent.textContent = formatMoney(data.avg_monthly_spent);
+                
+                const valMissions = document.getElementById('valMissions');
+                if (valMissions) valMissions.textContent = data.total_missions || 0;
+                
+                const valBudget = document.getElementById('valBudget');
+                if (valBudget) valBudget.textContent = formatMoney(data.global_avg_budget);
+                
+                const valBestMonthAmount = document.getElementById('valBestMonthAmount');
+                if (valBestMonthAmount) valBestMonthAmount.textContent = formatMoney(data.best_month_amount);
+                
+                const valBestMonthName = document.getElementById('valBestMonthName');
+                if (valBestMonthName) valBestMonthName.textContent = data.best_month_name || "Aucune donnée";
+                
+                const valSatisfactionRate = document.getElementById('valSatisfactionRate');
+                if (valSatisfactionRate) valSatisfactionRate.textContent = data.satisfaction_rate || 98;
+                
+                const valRecruitmentTime = document.getElementById('valRecruitmentTime');
+                if (valRecruitmentTime) valRecruitmentTime.textContent = data.avg_recruitment_time || "3.5";
+                
+                const valRecommendationRate = document.getElementById('valRecommendationRate');
+                if (valRecommendationRate) valRecommendationRate.textContent = data.recommendation_rate || 94;
+                
+                // Fonction utilitaire pour la tendance
+                const updateTrend = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const isUp = value >= 0;
+                    el.className = `stat-trend ${isUp ? 'up' : 'down'}`;
+                    el.innerHTML = `<i class="fa-solid fa-arrow-${isUp ? 'up' : 'down'}"></i><span>${isUp && value > 0 ? '+' : ''}${value}%</span>`;
+                };
+                
+                updateTrend('trendTotalSpent', data.trend_spent);
+                updateTrend('trendAvgSpent', data.trend_avg);
+                updateTrend('trendMissions', data.trend_missions);
+                updateTrend('trendBudget', data.trend_avg);
+
+            })
+
+            .catch(console.error)
+
+            .finally(() => document.getElementById('spendingLoading').style.display = 'none');
+
+    });
+
+});
+
+
+
+// Initialisation
+
+updateCategoryStats();
+
+
+
+// Masquer les spinners après chargement
+
+setTimeout(() => {
+
+    ['spendingLoading', 'categoryLoading', 'trendsLoading'].forEach(id => {
+
+        const el = document.getElementById(id);
+
+        if (el) el.style.display = 'none';
+
+    });
+
+}, 500);
+
+
+
+// Responsive
+
+window.addEventListener('resize', () => {
+
+    spendingChart?.resize();
+
+    categoryChart?.resize();
+
+    trendsChart?.resize();
+
+});
+
+</script>
+
+{% endblock %}
+
+
+
+
+

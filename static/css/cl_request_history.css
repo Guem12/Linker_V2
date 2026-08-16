@@ -1,0 +1,9 @@
+/* CSS extrait de templates\services\client\request_history.html */
+
+.bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.1); color: #10b981; }
+
+    .bg-soft-danger { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .bg-soft-indigo { background-color: rgba(99, 102, 241, 0.1); color: #6366f1; }
+
+    .ls-1 { letter-spacing: 0.1em; }

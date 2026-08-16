@@ -1,0 +1,218 @@
+{# Fragment du tableau de bord Client #}
+
+{% load humanize %}
+
+
+
+<div class="row g-4 animate-up">
+
+    <!-- Welcome Header / CTA -->
+
+    <div class="col-12 mb-2">
+
+        <div class="card border-0 shadow-lg overflow-hidden position-relative" style="border-radius: 30px; background: var(--gradient-primary);">
+
+            <div class="position-absolute top-0 end-0 p-0 opacity-10" style="margin-right: -50px; margin-top: -30px;">
+
+                <i class="fa-solid fa-rocket" style="font-size: 250px; transform: rotate(-15deg);"></i>
+
+            </div>
+
+            <div class="card-body p-4 p-md-5 position-relative" style="z-index: 2;">
+
+                <div class="row align-items-center">
+
+                    <div class="col-lg-8 text-white">
+
+                        <h2 class="display-6 fw-800 mb-2">
+                            {% now "H" as current_hour %}
+                            {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.first_name }} {{ user.last_name }} ! 👋
+                        </h2>
+
+                        <p class="lead opacity-80 mb-0">Prêt à lancer votre prochain grand projet ? Des centaines d'experts vous attendent.</p>
+
+                    </div>
+
+                    <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
+
+                        <a href="{% url 'client_request_create' %}" class="btn btn-white btn-lg rounded-pill px-5 py-3 fw-800 shadow-glow hover-scale">
+
+                             <i class="fa-solid fa-plus-circle me-2 text-primary"></i>
+
+                             Publier une mission
+
+                         </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Main Content Area -->
+
+    <div class="col-12">
+
+        <!-- Stats Header -->
+
+        <div class="row g-4 mb-4">
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm p-4 text-white h-100" style="background: var(--gradient-primary); border-radius: 20px;">
+
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <i class="fa-solid fa-briefcase fa-2x opacity-50"></i>
+
+                        <span class="badge bg-white text-primary rounded-pill px-3 py-2 fw-800" style="font-size: 0.7rem;">+{{ my_requests.count }}</span>
+
+                    </div>
+
+                    <h3 class="fw-800 mb-0">{{ my_requests.count }}</h3>
+
+                    <p class="mb-0 opacity-75 fw-800 small text-uppercase ls-1" style="font-size: 0.65rem;">Missions Actives</p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm p-4 h-100" style="background: var(--bg-card); border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.06) !important;">
+
+                    <div class="d-flex justify-content-between mb-3 text-accent">
+
+                        <i class="fa-solid fa-handshake fa-2x opacity-50"></i>
+
+                    </div>
+
+                    {% with proposals_count=proposals.count|default:"12" %}
+
+                    <h3 class="fw-800 mb-0 text-gradient">{{ proposals_count }}</h3>
+
+                    {% endwith %}
+
+                    <p class="mb-0 text-muted fw-800 small text-uppercase ls-1" style="font-size: 0.65rem;">Propositions Reçues</p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm p-4 h-100" style="background: var(--bg-card); border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.06) !important;">
+
+                    <div class="d-flex justify-content-between mb-3 text-warning">
+
+                        <i class="fa-solid fa-star fa-2x opacity-50"></i>
+
+                    </div>
+
+                    <h3 class="fw-800 mb-0 text-gradient">{{ user.reviews_given.count|default:"0" }}</h3>
+
+                    <p class="mb-0 text-muted fw-800 small text-uppercase ls-1" style="font-size: 0.65rem;">Avis Donnés</p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+
+
+
+
+        <!-- Recent Activity Table -->
+
+        <div class="card border-0 shadow-sm p-4" style="background: var(--bg-card); border-radius: 28px; border: 1px solid rgba(16, 185, 129, 0.06) !important;">
+
+            <h4 class="fw-800 text-gradient mb-4">Mes Missions Récentes</h4>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead>
+
+                        <tr class="text-muted small text-uppercase ls-1" style="font-size: 0.65rem;">
+
+                            <th class="border-0 pb-3">Détails Mission</th>
+
+                            <th class="border-0 pb-3">Budget MAX</th>
+
+                            <th class="border-0 pb-3">Statut</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for req in my_requests|slice:":5" %}
+
+                        <tr>
+
+                            <td>
+
+                                <div class="fw-800 text-primary">{{ req.title }}</div>
+
+                                <small class="text-muted">{{ req.category.name|default:"Général" }} • {{ req.created_at|date:"d M" }}</small>
+
+                            </td>
+
+                            <td><span class="fw-800">{{ req.budget_fcfa|intcomma }}</span> <small class="text-muted">FCFA</small></td>
+
+                            <td>
+
+                                <span class="badge {% if req.status == 'ouverte' %}bg-primary bg-opacity-10{% else %}bg-soft-indigo{% endif %} rounded-pill px-3 py-2 fw-700" style="font-size: 0.65rem;">
+
+                                    {{ req.get_status_display|upper }}
+
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+
+                            <td colspan="3" class="text-center py-5 text-muted fw-600">Aucune mission publiée pour le moment.</td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/cl_dashboard_fragment.css' %}">
+
+
+
+
+
+
+

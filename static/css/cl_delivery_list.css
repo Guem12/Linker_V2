@@ -1,0 +1,9 @@
+/* CSS extrait de templates\services\client\delivery_list.html */
+
+.bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
+
+    .bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+
+    .bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
+
+    .transition-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }

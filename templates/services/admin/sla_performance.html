@@ -1,0 +1,198 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Performance SLA | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.sla-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(99,102,241,.15); }
+body.dark-mode .sla-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+
+.sla-metric { background: #ffffff !important; border: 1px solid var(--border); border-radius: 18px; padding: 1.25rem; position: relative; overflow: hidden; transition: transform .3s; box-shadow: var(--shadow); }
+body.dark-mode .sla-metric { background: var(--card) !important; }
+.sla-metric:hover { transform: translateY(-5px); box-shadow: var(--shadow-premium); }
+.sla-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1rem; margin-bottom: .875rem; }
+.sla-g .sla-icon { background: rgba(16,185,129,.1); color: var(--success); }
+.sla-b .sla-icon { background: rgba(99,102,241,.1); color: var(--p); }
+.sla-o .sla-icon { background: rgba(245,158,11,.1); color: var(--warning); }
+.sla-r .sla-icon { background: rgba(239,68,68,.1); color: #ef4444; }
+.sla-label { font-size: .65rem; font-weight: 800; letter-spacing: .08em; color: var(--txt-m); text-transform: uppercase; margin-bottom: .2rem; }
+.sla-val { font-size: 1.8rem; font-weight: 800; color: var(--txt); letter-spacing: -1px; line-height: 1; }
+
+.sla-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); }
+.sla-card thead { background: var(--gradient-primary); }
+.sla-card th { color: #fff; font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; padding: 1rem 1.25rem; }
+.sla-card td { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.sla-card tbody tr:hover { background: rgba(99,102,241,.03); }
+
+.rate-bar { height: 8px; border-radius: 10px; background: rgba(0,0,0,.08); overflow: hidden; }
+.rate-fill { height: 100%; border-radius: 10px; }
+.badge-sla-ok { background: rgba(16,185,129,.1); color: #10b981; padding: .4rem .8rem; border-radius: 20px; font-weight: 700; font-size: .7rem; }
+.badge-sla-ko { background: rgba(239,68,68,.1); color: #ef4444; padding: .4rem .8rem; border-radius: 20px; font-weight: 700; font-size: .7rem; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Hero -->
+<div class="sla-hero animate-up">
+  <div class="position-relative" style="z-index: 1;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(139,92,246,.2); color: #c4b5fd; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-stopwatch me-1"></i>Support</span>
+        <h1 class="admin-title mb-1" style="color: #fff !important; font-size: 2rem;">Performance SLA</h1>
+        <p class="mb-0" style="color: rgba(199,210,254,.7); font-weight: 500; font-size: .9rem;">
+          Suivi de l'engagement « réponse en moins de {{ stats.target_hours }} heures » sur les tickets de support.
+        </p>
+      </div>
+      <a href="{% url 'admin_support_tickets' %}" class="btn btn-light shadow-sm fw-700" style="border-radius: 12px;">
+        <i class="fas fa-ticket-alt me-2"></i>Tous les tickets
+      </a>
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">
+        <div class="sla-metric sla-b">
+          <div class="sla-icon"><i class="fas fa-ticket-alt"></i></div>
+          <div class="sla-label">Tickets répondus</div>
+          <div class="sla-val">{{ stats.answered }}</div>
+          <div class="small" style="color: var(--txt-m); font-weight: 600;">sur {{ stats.total }} au total</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sla-metric sla-g">
+          <div class="sla-icon"><i class="fas fa-circle-check"></i></div>
+          <div class="sla-label">Taux de conformité</div>
+          <div class="sla-val">{{ stats.rate|floatformat:0 }}%</div>
+          <div class="small" style="color: var(--txt-m); font-weight: 600;">répondus en moins de {{ stats.target_hours }} h</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sla-metric sla-o">
+          <div class="sla-icon"><i class="fas fa-clock"></i></div>
+          <div class="sla-label">Délai moyen</div>
+          <div class="sla-val" style="font-size: 1.5rem;">{{ stats.avg_display }}</div>
+          <div class="small" style="color: var(--txt-m); font-weight: 600;">de première réponse</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sla-metric sla-r">
+          <div class="sla-icon"><i class="fas fa-hourglass-half"></i></div>
+          <div class="sla-label">En attente</div>
+          <div class="sla-val">{{ stats.pending }}</div>
+          <div class="small" style="color: var(--txt-m); font-weight: 600;">sans réponse pour l'instant</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Par priorité -->
+<div class="animate-up" style="animation-delay: .1s;">
+  <div class="sla-card overflow-hidden">
+    <div class="card-header bg-white border-bottom py-4 px-4">
+      <h5 class="mb-0 fw-800" style="color: var(--txt);"><i class="fas fa-filter me-2" style="color: var(--p);"></i>Délai moyen par priorité</h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Priorité</th>
+            <th>Tickets répondus</th>
+            <th>Dans les temps</th>
+            <th>Taux de conformité</th>
+            <th>Délai moyen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <span class="fw-800" style="color: var(--txt);">
+                {% if row.code == 'urgent' %}<i class="fas fa-exclamation-circle text-danger me-1"></i>
+                {% elif row.code == 'eleve' %}<i class="fas fa-arrow-up text-warning me-1"></i>
+                {% else %}<i class="fas fa-arrow-right text-info me-1"></i>{% endif %}
+                {{ row.label }}
+              </span>
+            </td>
+            <td style="color: var(--txt);">{{ row.count }}</td>
+            <td style="color: var(--txt);">{{ row.within }}</td>
+            <td style="min-width: 180px;">
+              <div class="d-flex align-items-center gap-3">
+                <div class="flex-grow-1 rate-bar">
+                  <div class="rate-fill {% if row.rate >= 90 %}bg-success{% elif row.rate >= 50 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ row.rate }}%;"></div>
+                </div>
+                <span class="fw-800" style="color: var(--txt);">{{ row.rate|floatformat:0 }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if row.rate >= 90 %}
+                <span class="badge-sla-ok"><i class="fas fa-circle-check me-1"></i>{{ row.avg_display }}</span>
+              {% else %}
+                <span class="badge-sla-ko"><i class="fas fa-circle-exclamation me-1"></i>{{ row.avg_display }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-5">
+              <i class="fas fa-stopwatch fa-3x mb-3" style="color: var(--txt-m); opacity: .5;"></i>
+              <p class="mb-0" style="color: var(--txt-m);">Aucun ticket répondu pour le moment.</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Derniers tickets répondus -->
+<div class="animate-up mt-4" style="animation-delay: .2s;">
+  <div class="sla-card overflow-hidden">
+    <div class="card-header bg-white border-bottom py-4 px-4">
+      <h5 class="mb-0 fw-800" style="color: var(--txt);"><i class="fas fa-history me-2" style="color: var(--p);"></i>Derniers tickets répondus</h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 text-nowrap">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Utilisateur</th>
+            <th>Priorité</th>
+            <th>Délai de réponse</th>
+            <th>SLA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket in recent %}
+          <tr>
+            <td>
+              <a href="{% url 'admin_support_ticket_detail' ticket.pk %}" class="fw-700 text-decoration-none" style="color: var(--p);">
+                #{{ ticket.id }} {{ ticket.subject|truncatechars:40 }}
+              </a>
+            </td>
+            <td style="color: var(--txt);">{{ ticket.user.display_name }}</td>
+            <td>
+              <span class="fw-700" style="color: var(--txt);">{{ ticket.get_priority_display }}</span>
+            </td>
+            <td style="color: var(--txt);">{{ ticket.first_response_display }}</td>
+            <td>
+              {% if ticket.is_within_sla %}
+                <span class="badge-sla-ok"><i class="fas fa-circle-check me-1"></i>Dans les temps</span>
+              {% else %}
+                <span class="badge-sla-ko"><i class="fas fa-circle-exclamation me-1"></i>Hors délai</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-5">
+              <p class="mb-0" style="color: var(--txt-m);">Aucun ticket répondu pour le moment.</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Ticket #{{ ticket.id }} | Linker Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex align-items-center gap-3 mb-4 animate-up">
+  <a href="{% url 'admin_support_tickets' %}" class="btn btn-white rounded-3 shadow-none px-3">
+    <i class="fas fa-arrow-left"></i>
+  </a>
+  <div>
+    <h1 class="admin-title mb-0" style="font-size:1.5rem;">Ticket #{{ ticket.id }} : {{ ticket.subject }}</h1>
+    <p class="admin-subtitle mb-0">Par <strong>{{ ticket.user.display_name }}</strong> • Créé le {{ ticket.created_at|date:"d M Y à H:i" }}</p>
+  </div>
+</div>
+
+<div class="row g-4 animate-up" style="animation-delay:.05s;">
+  <!-- Colonne Discussion -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 mb-4" style="height: 600px; display: flex; flex-direction: column;">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h5 class="mb-0 fw-700">Discussion</h5>
+      </div>
+      <div class="card-body p-4 overflow-auto flex-grow-1" id="chat-container">
+        {% for msg in chat_messages %}
+          <div class="d-flex mb-4 {% if msg.is_admin_reply %}justify-content-end text-end{% endif %}">
+            <div style="max-width: 80%;">
+              <div class="small text-muted mb-1">
+                <strong>{% if msg.is_admin_reply %}Administration{% else %}{{ msg.sender.display_name }}{% endif %}</strong> • {{ msg.created_at|date:"H:i" }}
+              </div>
+              <div class="p-3 rounded-4 {% if msg.is_admin_reply %}bg-primary text-white{% else %}bg-light text-dark shadow-sm{% endif %}">
+                {{ msg.message|linebreaksbr }}
+                {% if msg.attachment %}
+                  <div class="mt-2 pt-2 border-top border-white-50">
+                    <a href="{{ msg.attachment.url }}" target="_blank" class="{% if msg.is_admin_reply %}text-white{% else %}text-primary{% endif %} text-decoration-underline small">
+                      <i class="fas fa-paperclip me-1"></i> Pièce jointe
+                    </a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="card-footer bg-white border-top p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <textarea name="message" class="form-control rounded-4 border-0 bg-light p-3" rows="3" placeholder="Tapez votre réponse ici..."></textarea>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-2 align-items-center">
+              <label class="small fw-700 text-muted text-uppercase mb-0">Statut :</label>
+              <select name="status" class="form-select form-select-sm rounded-3 w-auto border-0 bg-light fw-600">
+                {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary px-4 rounded-pill fw-700">
+              <i class="fas fa-paper-plane me-2"></i> Envoyer la réponse
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colonne Infos -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h5 class="mb-0 fw-700">Informations</h5>
+      </div>
+      <div class="card-body p-4">
+        <div class="mb-4">
+          <label class="text-muted small fw-800 text-uppercase mb-1 d-block">Utilisateur</label>
+          <div class="d-flex align-items-center gap-3">
+            <img src="https://ui-avatars.com/api/?name={{ ticket.user.display_name }}&background=6366f1&color=fff&bold=true" class="rounded-3" width="40" height="40">
+            <div>
+              <div class="fw-700">{{ ticket.user.get_full_name|default:ticket.user.display_name }}</div>
+              <div class="small text-muted">{{ ticket.user.email }}</div>
+            </div>
+          </div>
+          <a href="{% url 'admin_user_detail' ticket.user.pk %}" class="btn btn-light btn-sm w-100 mt-3 rounded-3 fw-600">Voir le profil</a>
+        </div>
+        
+        <div class="mb-4 border-top pt-4">
+          <label class="text-muted small fw-800 text-uppercase mb-2 d-block">Détails du ticket</label>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted small">Catégorie :</span>
+            <span class="fw-600 text-dark small">{{ ticket.get_category_display }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted small">Priorité :</span>
+            <span class="fw-600 text-dark small">{{ ticket.get_priority_display }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted small">Statut actuel :</span>
+            <span class="fw-600 text-dark small">{{ ticket.get_status_display }}</span>
+          </div>
+          <div class="d-flex justify-content-between mt-2">
+            <span class="text-muted small">Première réponse :</span>
+            <span class="fw-600 small">
+              {% if ticket.first_response_at %}
+                {% if ticket.is_within_sla %}
+                  <span class="badge bg-success bg-opacity-10 text-success rounded-pill fw-semibold">
+                    <i class="fas fa-check-circle me-1"></i> {{ ticket.first_response_display }}
+                  </span>
+                {% else %}
+                  <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill fw-semibold">
+                    <i class="fas fa-exclamation-circle me-1"></i> Hors délai ({{ ticket.first_response_display }})
+                  </span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted small"><i class="fas fa-hourglass-half me-1"></i> En attente</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        {% if ticket.service_request %}
+        <div class="p-3 bg-light rounded-4 border-top mt-4">
+          <label class="text-muted small fw-800 text-uppercase mb-2 d-block">Mission concernée</label>
+          <div class="fw-700 text-dark mb-1 small">{{ ticket.service_request.title }}</div>
+          <div class="small text-muted mb-3">ID: #{{ ticket.service_request.id }}</div>
+          <a href="{% url 'admin_user_detail' ticket.service_request.client.pk %}" class="btn btn-white btn-sm w-100 rounded-3 shadow-none border">Inspecter la mission</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('chat-container');
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  });
+</script>
+{% endblock %}
+
+
+

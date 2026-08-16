@@ -1,0 +1,98 @@
+{% extends 'user_dashboard_base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Nouveau Ticket | Support | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/support_ticket_form.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="form-header text-center">
+    <div class="container">
+        <h1 class="fw-800 mb-2">Comment pouvons-nous vous aider ?</h1>
+        <p class="opacity-75">Décrivez votre problème et nous reviendrons vers vous rapidement.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="form-card p-4 p-md-5 mb-4">
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700 small text-uppercase opacity-50">Catégorie</label>
+                                    {% render_field form.category class="form-select" %}
+                                    {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700 small text-uppercase opacity-50">Priorité</label>
+                                    {% render_field form.priority class="form-select" %}
+                                    {% if form.priority.errors %}<div class="text-danger small mt-1">{{ form.priority.errors.0 }}</div>{% endif %}
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-700 small text-uppercase opacity-50">Sujet</label>
+                                {% render_field form.subject class="form-control" placeholder="En quelques mots..." %}
+                                {% if form.subject.errors %}<div class="text-danger small mt-1">{{ form.subject.errors.0 }}</div>{% endif %}
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-700 small text-uppercase opacity-50">Mission associée (optionnel)</label>
+                                {% render_field form.service_request class="form-select" %}
+                                {% if form.service_request.errors %}<div class="text-danger small mt-1">{{ form.service_request.errors.0 }}</div>{% endif %}
+                            </div>
+
+                            <div class="d-flex gap-3 pt-3">
+                                <button type="submit" class="btn btn-primary rounded-pill px-5">
+                                    Créer le ticket
+                                </button>
+                                <a href="{% url 'support_ticket_list' %}" class="btn btn-light rounded-pill px-4">
+                                    Annuler
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="instruction-card p-4 h-100">
+                        <h5 class="fw-800 mb-4"><i class="fa-solid fa-lightbulb text-warning me-2"></i> Nos conseils</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-3 d-flex gap-3">
+                                <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                                <span class="small">Soyez précis dans le sujet de votre demande.</span>
+                            </li>
+                            <li class="mb-3 d-flex gap-3">
+                                <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                                <span class="small">Sélectionnez la bonne mission si votre problème concerne une prestation en cours.</span>
+                            </li>
+                            <li class="mb-3 d-flex gap-3">
+                                <i class="fa-solid fa-circle-check text-success mt-1"></i>
+                                <span class="small">Nous traitons les tickets par ordre de priorité et de réception.</span>
+                            </li>
+                        </ul>
+                        
+                        <hr class="opacity-10 my-4">
+                        
+                        <div class="text-center opacity-50">
+                            <i class="fa-solid fa-headset fa-3x mb-3"></i>
+                            <p class="small mb-0">Temps de réponse moyen : <br><strong>moins de 24h</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

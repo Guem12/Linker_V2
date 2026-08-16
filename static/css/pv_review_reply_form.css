@@ -1,0 +1,25 @@
+/* CSS extrait de templates\services\provider\review_reply_form.html */
+
+.form-control {
+
+        border-radius: 12px;
+
+        padding: 12px;
+
+        border: 1px solid var(--glass-border);
+
+        background-color: var(--bg-body);
+
+        color: var(--text-main);
+
+    }
+
+    .form-control:focus {
+
+        background-color: var(--bg-card);
+
+        border-color: var(--primary);
+
+        color: var(--text-main);
+
+    }

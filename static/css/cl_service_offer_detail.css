@@ -1,0 +1,141 @@
+/* CSS extrait de templates\services\client\service_offer_detail.html */
+
+.offer-hero {
+
+        background: var(--gradient-primary);
+
+        border-radius: 30px;
+
+        padding: 4rem 2rem;
+
+        color: white;
+
+        position: relative;
+
+        overflow: hidden;
+
+        margin-bottom: -4rem;
+
+    }
+
+
+
+    .offer-hero::after {
+
+        content: '';
+
+        position: absolute;
+
+        top: -50%;
+
+        right: -10%;
+
+        width: 500px;
+
+        height: 500px;
+
+        background: rgba(255, 255, 255, 0.05);
+
+        border-radius: 50%;
+
+        z-index: 0;
+
+    }
+
+
+
+    .offer-card-main {
+
+        background: var(--bg-card);
+
+        border-radius: 24px;
+
+        border: 1px solid var(--glass-border);
+
+        box-shadow: 0 20px 50px rgba(0,0,0,0.05);
+
+        padding: 2.5rem;
+
+        position: relative;
+
+        z-index: 1;
+
+    }
+
+
+
+    .sidebar-sticky {
+
+        position: sticky;
+
+        top: 100px;
+
+    }
+
+
+
+    .pricing-card {
+
+        background: var(--gradient-primary);
+
+        color: white;
+
+        border-radius: 24px;
+
+        padding: 2rem;
+
+        box-shadow: 0 15px 35px rgba(16, 185, 129, 0.25);
+
+    }
+
+
+
+    .feature-item {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 0.75rem;
+
+        margin-bottom: 1rem;
+
+        font-weight: 600;
+
+    }
+
+
+
+    .feature-item i {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 0.4rem;
+        border-radius: 50%;
+        font-size: 0.8rem;
+    }
+
+    .provider-box {
+        background: var(--bg-body);
+        border-radius: 20px;
+        padding: 1.5rem;
+        border: 1px solid var(--glass-border);
+    }
+
+    .btn-order {
+        background: var(--bg-card);
+        color: var(--primary);
+        border: none;
+        width: 100%;
+        padding: 1rem;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 1.1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-order:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        background: var(--bg-card);
+        color: var(--primary) !important;
+    }

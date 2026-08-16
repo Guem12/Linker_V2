@@ -1,0 +1,249 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load widget_tweaks %}
+
+{% load humanize %}
+
+
+
+{% block title %}Postuler à {{ service_request.title }} | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_proposal_create.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row justify-content-center animate-up">
+
+    <div class="col-lg-10">
+
+        <!-- Header -->
+
+        <div class="d-flex align-items-center gap-3 mb-5">
+
+            <a href="{% url 'provider_requests' %}" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center p-0 shadow-sm" style="width: 40px; height: 40px; background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                <i class="fa-solid fa-arrow-left" style="color: var(--primary);"></i>
+
+            </a>
+
+            <div>
+
+                <h1 class="fw-800 text-gradient mb-0">Envoyer ma Proposition</h1>
+
+                <p class="mb-0 text-muted">Brillez par votre expertise technique et votre pertinence tarifaire.</p>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Mission Detail Summary -->
+
+        <div class="mission-context">
+
+            <div class="row g-4 align-items-center">
+
+                <div class="col-lg-8">
+
+                    <span class="badge bg-soft-indigo rounded-pill px-3 py-1 mb-2 fw-800" style="font-size: 0.65rem;">{{ service_request.category.name|upper }}</span>
+
+                    <h3 class="fw-800 mb-3" style="color: var(--primary);">{{ service_request.title }}</h3>
+
+                    <p class="mb-3 text-muted small" style="line-height: 1.6;">{{ service_request.description }}</p>
+
+                    <div class="d-flex gap-4">
+
+                        <div class="small fw-700 text-muted"><i class="fa-solid fa-location-dot me-2 text-primary"></i>{% if service_request.quartier_mission %}Bamako - {{ service_request.quartier_mission.nom }}{% elif service_request.region_obj %}Mali - {{ service_request.region_obj.nom }}{% elif service_request.quartier %}Bamako - {{ service_request.quartier }}{% elif service_request.region %}Mali - {{ service_request.region }}{% else %}{{ service_request.city|default:"Bamako" }}{% endif %}</div>
+
+                        <div class="small fw-700 text-muted"><i class="fa-solid fa-calendar-day me-2 text-primary"></i>Posté le {{ service_request.created_at|date:"d M Y" }}</div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-lg-4">
+
+                    <div class="budget-info">
+
+                        <small class="fw-800 text-uppercase ls-1 d-block mb-1" style="color: var(--text-dim); font-size: 0.6rem;">Budget Client</small>
+
+                        <span class="h4 fw-800 text-gradient">{{ service_request.budget_fcfa|intcomma }} FCFA</span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Form Card -->
+
+        <div class="form-card p-4 p-md-5">
+
+            <form method="post">
+
+                {% csrf_token %}
+
+                
+
+                {% if form.non_field_errors %}
+
+                <div class="alert alert-danger rounded-3 small fw-600 mb-4">
+
+                    {{ form.non_field_errors }}
+
+                </div>
+
+                {% endif %}
+
+                
+
+                <div class="row g-4 mb-4">
+
+                    <div class="col-md-6">
+
+                        <label class="input-label">Votre Prix Proposé (FCFA)</label>
+
+                        {% render_field form.price_fcfa class="form-control custom-form-control amount-input" placeholder="Entrez votre tarif" %}
+
+                        <div class="amount-helper small fw-700 mt-2 text-success" style="display: none;">
+
+                            <i class="fa-solid fa-coins me-1"></i> <span class="formatted-amount"></span> FCFA
+
+                        </div>
+
+                        {% if form.price_fcfa.errors %}<div class="text-danger small mt-1 fw-600">{{ form.price_fcfa.errors|striptags }}</div>{% endif %}
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="input-label">Délai estimé (jours)</label>
+
+                        {% render_field form.delivery_days class="form-control custom-form-control" placeholder="Nombre de jours" %}
+
+                        {% if form.delivery_days.errors %}<div class="text-danger small mt-1 fw-600">{{ form.delivery_days.errors|striptags }}</div>{% endif %}
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="mb-5">
+
+                    <label class="input-label">Votre Proposition Stratégique</label>
+
+                    {% render_field form.message class="form-control custom-form-control" rows="8" placeholder="Expliquez comment vous allez aborder ce projet, vos références similaires..." %}
+
+                    {% if form.message.errors %}<div class="text-danger small mt-1 fw-600">{{ form.message.errors|striptags }}</div>{% endif %}
+
+                </div>
+
+
+
+                <div class="d-flex flex-column flex-md-row gap-3 pt-3 border-top mt-5">
+
+                    <a href="{% url 'provider_requests' %}" class="btn btn-light rounded-pill px-5 py-3 fw-800 text-decoration-none text-center" style="background: var(--bg-body); border: 1px solid var(--glass-border); color: var(--text-muted);">Annuler</a>
+
+                    <button type="submit" class="btn btn-primary rounded-pill px-5 py-3 fw-800 flex-grow-1 shadow" style="background: var(--gradient-success); border: none;">
+
+                        Propulser ma proposition <i class="fa-solid fa-paper-plane ms-2"></i>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const amountInputs = document.querySelectorAll('.amount-input');
+
+        
+
+        amountInputs.forEach(input => {
+
+            const container = input.parentElement;
+
+            const helper = container.querySelector('.amount-helper');
+
+            const formattedSpan = helper.querySelector('.formatted-amount');
+
+            
+
+            const formatDisplay = (val) => {
+
+                if (!val) return '';
+
+                return new Intl.NumberFormat('fr-FR').format(val);
+
+            };
+
+
+
+            const updateHelper = () => {
+
+                const val = input.value;
+
+                if (val && val > 0) {
+
+                    formattedSpan.textContent = formatDisplay(val);
+
+                    helper.style.display = 'block';
+
+                } else {
+
+                    helper.style.display = 'none';
+
+                }
+
+            };
+
+
+
+            input.addEventListener('input', updateHelper);
+
+            updateHelper();
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

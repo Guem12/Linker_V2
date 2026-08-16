@@ -1,0 +1,97 @@
+/* CSS extrait de templates\services\provider\proposal_list.html */
+
+.sidebar-filter .nav-link {
+
+        white-space: nowrap;
+
+        overflow: hidden;
+
+        text-overflow: ellipsis;
+
+    }
+
+    .sidebar-filter .nav-link.active {
+
+        background: var(--gradient-primary) !important;
+
+        color: white !important;
+
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+
+    }
+
+    .sidebar-filter .nav-link:not(.active) {
+
+        color: var(--text-muted);
+
+    }
+
+    .sidebar-filter .nav-link:not(.active):hover {
+
+        background: rgba(16, 185, 129, 0.05);
+
+        color: var(--primary);
+
+    }
+
+
+
+    .proposals-table thead {
+
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.04), rgba(49, 46, 129, 0.03));
+
+    }
+
+    .proposals-table tbody tr {
+
+        transition: all 0.25s ease;
+
+    }
+
+    .proposals-table tbody tr:hover {
+
+        background: var(--bg-body);
+
+    }
+
+
+
+    .bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.08); color: #059669; }
+
+    .bg-soft-danger { background-color: rgba(239, 68, 68, 0.08); color: #EF4444; }
+
+    .bg-soft-indigo { background-color: rgba(16, 185, 129, 0.08); color: var(--primary); }
+
+    .ls-1 { letter-spacing: 0.1em; }
+
+
+
+    .btn-discuss {
+
+        background: var(--gradient-success);
+
+        color: white;
+
+        border: none;
+
+        border-radius: 50px;
+
+        font-weight: 800;
+
+        padding: 0.4rem 1rem;
+
+        font-size: 0.82rem;
+
+        transition: all 0.3s ease;
+
+    }
+
+    .btn-discuss:hover {
+
+        color: white;
+
+        transform: translateY(-2px);
+
+        box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);
+
+    }

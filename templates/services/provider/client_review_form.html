@@ -1,0 +1,212 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block user_content %}
+
+<link rel="stylesheet" href="{% static 'css/pv_cl_review_form.css' %}">
+
+
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8 col-xl-7">
+
+            <div class="review-card">
+
+                <div class="review-header">
+
+                    <div class="review-header-icon">
+
+                        <i class="fas fa-star text-warning"></i>
+
+                    </div>
+
+                    <h2 class="mb-2 fw-800">Évaluer le Client</h2>
+
+                    <p class="mb-0 fw-500 opacity-75">
+
+                        <i class="fa-solid fa-user me-2"></i>{{ service_request.client.display_name }}<br>
+
+                        <i class="fa-solid fa-briefcase me-2 mt-2"></i>{{ service_request.title }}
+
+                    </p>
+
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+                    <form method="post" id="reviewForm">
+
+                        {% csrf_token %}
+
+                        
+
+                        <!-- Global Rating -->
+
+                        <div class="mb-5 text-center">
+
+                            <label class="d-block fw-800 mb-3 h5" style="color: var(--text-main);">Note Globale</label>
+
+                            <div class="rating-group">
+
+                                <!-- Django RadioSelect renders items. We reverse the order visually but need to match indices. -->
+
+                                <!-- We render them manually to use FontAwesome stars -->
+
+                                <input type="radio" name="rating" value="5" id="id_rating_5" required>
+
+                                <label for="id_rating_5" class="rating-label" title="5 étoiles"><i class="fas fa-star"></i></label>
+
+                                
+
+                                <input type="radio" name="rating" value="4" id="id_rating_4" required>
+
+                                <label for="id_rating_4" class="rating-label" title="4 étoiles"><i class="fas fa-star"></i></label>
+
+                                
+
+                                <input type="radio" name="rating" value="3" id="id_rating_3" required>
+
+                                <label for="id_rating_3" class="rating-label" title="3 étoiles"><i class="fas fa-star"></i></label>
+
+                                
+
+                                <input type="radio" name="rating" value="2" id="id_rating_2" required>
+
+                                <label for="id_rating_2" class="rating-label" title="2 étoiles"><i class="fas fa-star"></i></label>
+
+                                
+
+                                <input type="radio" name="rating" value="1" id="id_rating_1" required>
+
+                                <label for="id_rating_1" class="rating-label" title="1 étoile"><i class="fas fa-star"></i></label>
+
+                            </div>
+
+                            {% if form.rating.errors %}
+
+                                <div class="text-danger mt-2 fw-700 small"><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ form.rating.errors }}</div>
+
+                            {% endif %}
+
+                        </div>
+
+
+
+                        <!-- Detailed Criteria -->
+
+                        <div class="row g-4 mb-5">
+
+                            <div class="col-md-6">
+
+                                <label class="field-label"><i class="fa-solid fa-list-check me-2 text-primary"></i>Clarté des instructions</label>
+
+                                <div class="position-relative">
+
+                                    {{ form.clarity_rating }}
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="field-label"><i class="fa-solid fa-comments me-2 text-primary"></i>Qualité de la communication</label>
+
+                                <div class="position-relative">
+
+                                    {{ form.communication_rating }}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- Comment -->
+
+                        <div class="mb-5">
+
+                            <label class="field-label"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Commentaire détaillé</label>
+
+                            {{ form.comment }}
+
+                            {% if form.comment.errors %}
+
+                                <div class="text-danger mt-2 fw-700 small"><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ form.comment.errors }}</div>
+
+                            {% endif %}
+
+                            <div class="form-text mt-2 small text-muted"><i class="fa-solid fa-circle-info me-1"></i>Ce commentaire sera visible publiquement sur le profil du client une fois qu'il vous aura évalué à son tour.</div>
+
+                        </div>
+
+
+
+                        <!-- Actions -->
+
+                        <div class="d-flex flex-column flex-sm-row gap-3">
+
+                            <button type="submit" class="submit-btn flex-grow-1">
+
+                                <i class="fas fa-paper-plane me-2"></i>Publier l'évaluation
+
+                            </button>
+
+                            <a href="{% url 'provider_dashboard' %}" class="btn cancel-btn text-center">
+
+                                Annuler
+
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Add bootstrap form-select/form-control classes to django widgets
+
+    const selects = document.querySelectorAll('select');
+
+    selects.forEach(select => select.classList.add('form-select'));
+
+    
+
+    const textareas = document.querySelectorAll('textarea');
+
+    textareas.forEach(textarea => textarea.classList.add('form-control'));
+
+});
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

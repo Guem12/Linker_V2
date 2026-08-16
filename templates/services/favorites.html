@@ -1,0 +1,147 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+
+{% block title %}Mes Favoris | Linker{% endblock %}
+
+{% block user_content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5 animate-up">
+        <div>
+            <h1 class="fw-800 display-5 mb-0">Mes <span class="text-gradient">Favoris</span></h1>
+            <p class="text-muted">Retrouvez ici les prestataires et projets que vous avez sauvegardés.</p>
+        </div>
+        <div class="bg-soft-indigo p-3 rounded-4">
+            <i class="fa-solid fa-heart text-primary fs-3"></i>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for fav in favorites %}
+            <div class="col-md-6 col-lg-4 animate-up">
+                <div class="card h-100 shadow-sm border-light rounded-4 overflow-hidden">
+                    <div class="card-body p-4">
+                        {% if fav.provider %}
+                            <div class="d-flex align-items-center gap-3 mb-4">
+                                <div class="position-relative">
+                                    <div class="avatar-container shadow-sm" style="width: 60px; height: 60px; border: 2px solid var(--glass-border);">
+                                        {% if fav.provider.user.avatar %}
+                                            <img src="{{ fav.provider.user.avatar.url }}" class="avatar-img">
+                                        {% else %}
+                                            <div class="avatar-fallback">
+                                                {% if fav.provider.user.first_name and fav.provider.user.last_name %}
+                                                    {{ fav.provider.user.first_name|slice:":1"|upper }}{{ fav.provider.user.last_name|slice:":1"|upper }}
+                                                {% else %}
+                                                    {{ fav.provider.user.display_name|slice:":2"|upper }}
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle" style="width: 12px; height: 12px;"></span>
+                                </div>
+                                <div>
+                                    <h5 class="fw-800 mb-0">{{ fav.provider.user.get_full_name|default:fav.provider.user.display_name }}</h5>
+                                    <span class="badge bg-soft-indigo text-primary rounded-pill px-3" style="font-size: 0.7rem;">{{ fav.provider.title|default:"Prestataire" }}</span>
+                                </div>
+                            </div>
+                            <p class="text-muted small mb-4 line-clamp-3">
+                                {{ fav.provider.user.bio|default:"Expert qualifié sur la plateforme Linker." }}
+                            </p>
+                            <div class="mt-auto pt-4 border-top d-flex justify-content-between align-items-center">
+                                <a href="{% url 'client_provider_profile' fav.provider.id %}" class="btn btn-sm btn-primary rounded-pill px-4 fw-700">Voir le profil</a>
+                                <form action="{% url 'toggle_favorite' %}" method="POST" class="fav-form m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="provider_id" value="{{ fav.provider.id }}">
+                                    <button type="submit" class="btn btn-sm btn-soft-danger rounded-circle p-2" title="Retirer des favoris">
+                                        <i class="fa-solid fa-heart"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        {% elif fav.project %}
+                            <div class="d-flex align-items-center gap-3 mb-4">
+                                <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                    <i class="fa-solid fa-rocket text-success fs-3"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h5 class="fw-800 mb-0 text-truncate" style="max-width: 150px;">{{ fav.project.title }}</h5>
+                                    <span class="badge bg-primary bg-opacity-10 text-success rounded-pill px-3" style="font-size: 0.7rem;">{{ fav.project.category.name|default:"Projet" }}</span>
+                                </div>
+                            </div>
+                            <div class="mb-3 d-flex gap-3 small fw-700 text-muted">
+                                <span><i class="fa-solid fa-coins me-1"></i> {{ fav.project.budget_fcfa|intcomma }} FCFA</span>
+                                <span><i class="fa-solid fa-location-dot me-1"></i> {% if fav.project.quartier_mission %}Bamako - {{ fav.project.quartier_mission.nom }}{% elif fav.project.region_obj %}Mali - {{ fav.project.region_obj.nom }}{% elif fav.project.quartier %}Bamako - {{ fav.project.quartier }}{% elif fav.project.region %}Mali - {{ fav.project.region }}{% else %}{{ fav.project.city|default:"Mali" }}{% endif %}</span>
+                            </div>
+                            <p class="text-muted small mb-4 line-clamp-2">
+                                {{ fav.project.description|truncatechars:100 }}
+                            </p>
+                            <div class="mt-auto pt-4 border-top d-flex justify-content-between align-items-center">
+                            <div class="mt-auto pt-4 border-top d-flex justify-content-between align-items-center">
+                                {% if user.role == 'PRESTATAIRE' %}
+                                    <a href="{% url 'provider_propose' fav.project.id %}" class="btn btn-sm btn-success rounded-pill px-4 fw-700">Postuler <i class="fa-solid fa-paper-plane ms-1"></i></a>
+                                {% else %}
+                                    <a href="{% url 'client_proposals' fav.project.id %}" class="btn btn-sm btn-primary rounded-pill px-4 fw-700">Détails <i class="fa-solid fa-eye ms-1"></i></a>
+                                {% endif %}
+                                <form action="{% url 'toggle_favorite' %}" method="POST" class="fav-form m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="project_id" value="{{ fav.project.id }}">
+                                    <button type="submit" class="btn btn-sm btn-soft-danger rounded-circle p-2" title="Retirer des favoris">
+                                        <i class="fa-solid fa-heart"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center py-5">
+                <div class="glass p-5 rounded-5 d-inline-block border-light shadow-sm">
+                    <div class="mb-4">
+                        <i class="fa-regular fa-heart fs-1 text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="fw-800">Aucun favori pour le moment</h3>
+                    <p class="text-muted mb-4">Explorez la plateforme pour trouver des prestataires ou des projets qui vous intéressent.</p>
+                    <div class="d-flex gap-3 justify-content-center">
+                        <a href="{% url 'client_provider_search' %}" class="btn btn-primary rounded-pill px-4">Chercher des Experts</a>
+                        <a href="{% url 'home' %}" class="btn btn-outline-secondary rounded-pill px-4">Accueil</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/favorites.css' %}">
+
+<script>
+    document.querySelectorAll('.fav-form').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    // Animation de sortie
+                    const cardCol = form.closest('.col-md-6');
+                    cardCol.style.transition = 'all 0.5s ease';
+                    cardCol.style.opacity = '0';
+                    cardCol.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        cardCol.remove();
+                        if (document.querySelectorAll('.card').length === 0) {
+                            location.reload();
+                        }
+                    }, 500);
+                }
+            } catch (err) {
+                console.error("Erreur lors de la suppression du favori:", err);
+            }
+        });
+    });
+</script>
+{% endblock %}

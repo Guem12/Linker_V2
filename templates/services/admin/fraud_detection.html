@@ -1,0 +1,109 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Sécurité & Fraude | Linker{% endblock %}
+
+{% block admin_content %}
+<div class="page-header animate-up">
+    <div class="d-flex justify-content-between align-items-end">
+        <div>
+            <span class="badge bg-soft-rose text-rose mb-2 px-3 py-2 rounded-pill fw-700">SÉCURITÉ</span>
+            <h1 class="admin-title mb-0">Sécurité & Fraude</h1>
+            <p class="admin-subtitle mt-1 mb-0">Analyse automatisée des comportements pour la protection de la plateforme.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 bg-soft-rose px-4 py-3 rounded-pill border border-danger border-opacity-10 shadow-sm">
+            <div class="bg-danger rounded-circle animate-pulse" style="width: 10px; height: 10px;"></div>
+            <span class="small fw-800 text-danger text-uppercase" style="letter-spacing:0.05em;">Scan en temps réel actif</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 animate-up" style="animation-delay: 0.1s;">
+    <div class="col-lg-8">
+        <div class="admin-card p-4 shadow-sm border-0">
+            <h5 class="fw-900 mb-4 d-flex align-items-center">
+                <div class="bg-soft-danger text-danger rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px;">
+                    <i class="fas fa-shield-virus"></i>
+                </div>
+                Alertes Suspectes
+            </h5>
+            
+            {% if suspicious_activities %}
+                <div class="list-group list-group-flush">
+                    {% for activity in suspicious_activities %}
+                    <div class="list-group-item bg-transparent px-0 py-4" style="border-bottom: 1px solid rgba(0,0,0,0.04) !important;">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                            <div class="d-flex gap-3 align-items-start">
+                                <div class="stat-icon bg-light text-muted mt-1 shadow-sm rounded-circle d-flex align-items-center justify-content-center" style="width:45px; height:45px;">
+                                    <i class="fas fa-user-secret"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-900 mb-1" style="font-size:1.05rem;">
+                                        <a href="{% url 'admin_user_detail' activity.user.id %}" class="text-dark text-decoration-none hover-lift d-inline-block">{{ activity.user.display_name }}</a>
+                                    </h6>
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge-admin bg-soft-danger text-danger px-3 py-1" style="font-size:0.75rem;">{{ activity.type }}</span>
+                                    </div>
+                                    <p class="small text-muted mb-0 fw-600" style="line-height:1.4; max-width:400px;">{{ activity.reason }}</p>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-900 text-danger mb-1 bg-soft-danger px-3 py-1 rounded-pill d-inline-block" style="font-size:0.85rem;"><i class="fas fa-exclamation-circle me-1"></i> {{ activity.risk_score }}% Risque</div>
+                                <div class="small text-muted fw-700 d-block">{{ activity.detected_at|naturaltime }}</div>
+                            </div>
+                        </div>
+                        <div class="mt-4 ms-5 ps-3 d-flex gap-2">
+                            <form action="{% url 'admin_user_toggle' activity.user.id %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-800 shadow-sm"><i class="fas fa-ban me-1"></i> Suspendre</button>
+                            </form>
+                            <a href="{% url 'admin_user_detail' activity.user.id %}" class="btn btn-sm btn-light rounded-pill px-4 fw-800 border"><i class="fas fa-search me-1"></i> Inspecter</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-check-shield fa-2x text-primary"></i>
+                    </div>
+                    <h5 class="fw-800">Tout semble correct</h5>
+                    <p class="text-muted">Aucune activité frauduleuse n'a été détectée récemment.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-card p-4 mb-4">
+            <h5 class="fw-800 mb-3">Statistiques de Sécurité</h5>
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="small fw-700">Comptes Suspendus</span>
+                    <span class="small fw-800">{{ suspended_accounts_count|default:"0" }}</span>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-danger" style="width: 5%"></div>
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="small fw-700">Taux de résolution</span>
+                    <span class="small fw-800">100%</span>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-success" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-card p-4 bg-soft-indigo border-0">
+            <h6 class="fw-800 text-indigo"><i class="fas fa-info-circle me-2"></i> Comment ça marche ?</h6>
+            <p class="small text-indigo opacity-75 mb-0">Notre système analyse les patterns de connexion, les changements d'IP fréquents, et les comportements de messagerie pour identifier les bots et les fraudeurs potentiels.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

@@ -1,0 +1,187 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load humanize %}
+
+
+
+{% block title %}Catalogue d'Offres | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/cl_service_offer_list.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="animate-up">
+
+    <!-- Header -->
+
+    <div class="text-center mb-5">
+
+        <h1 class="fw-900 display-4 mb-2" style="color: var(--primary);">Catalogue d'Offres</h1>
+
+        <p class="text-muted fs-5">Trouvez l'expert idéal et commandez une prestation en quelques clics.</p>
+
+    </div>
+
+
+
+    <!-- Search and Filter Bar -->
+    <div class="search-container mb-5">
+        <form method="get" class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" placeholder="Quel service recherchez-vous ?" value="{{ request.GET.q }}" style="min-width: 200px;">
+            
+            <!-- Sélecteur de catégorie intégré -->
+            <div class="border-start ms-2 ps-3 me-2 d-none d-md-block" style="border-color: var(--glass-border) !important;">
+                <select name="category" class="form-select border-0 bg-transparent text-muted fw-bold" style="box-shadow: none; cursor: pointer; padding-right: 2rem;" onchange="this.form.submit()">
+                    <option value="">Toutes les catégories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:'i' %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit">Rechercher</button>
+        </form>
+    </div>
+
+    <!-- Sélecteur de catégorie pour mobile (visible uniquement sur petits écrans) -->
+    <div class="d-md-none mb-4">
+        <select name="category" class="form-select rounded-pill py-3 fw-bold border" style="border-color: var(--glass-border) !important; background-color: var(--bg-card); color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.05);" onchange="window.location.href='?category=' + this.value + '{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}';">
+            <option value="">Toutes les catégories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:'i' %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Offers Grid -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="row g-4">
+                {% for offer in offers %}
+                <div class="col-md-6 col-lg-4 col-xl-4">
+
+                    <div class="service-card">
+
+                        <!-- Category -->
+                        <span class="service-category-badge">{{ offer.category.name }}</span>
+
+                        <!-- Provider Info -->
+                        <div class="provider-info">
+                            {% if offer.provider.avatar %}
+                                <img src="{{ offer.provider.avatar.url }}" class="provider-avatar-mini" alt="{{ offer.provider.display_name }}">
+                            {% else %}
+                                <div class="provider-avatar-mini">
+                                    {{ offer.provider.display_name|slice:":1"|upper }}
+                                </div>
+                            {% endif %}
+                            <div class="flex-grow-1">
+                                <h6 class="provider-name">{{ offer.provider.display_name }}</h6>
+                            </div>
+                            <div class="provider-rating">
+                                <i class="fa-solid fa-star"></i> {{ offer.provider.provider_profile.reputation_score|default:"5.0" }}
+                            </div>
+                        </div>
+                        
+                        <!-- Title -->
+                        <h4 class="service-title">
+                            <a href="{% url 'client_service_offer_detail' offer.id %}">{{ offer.title }}</a>
+                        </h4>
+                        
+                        <!-- Description -->
+                        <p class="service-desc line-clamp-2">{{ offer.description }}</p>
+                        
+                        <!-- Footer -->
+                        <div class="service-footer">
+                            <div>
+                                <div class="service-meta mb-1"><i class="fa-regular fa-clock me-1"></i> Livraison : {{ offer.delivery_days }} jours</div>
+                                <div class="service-price">{{ offer.price_fcfa|intcomma }} <small>FCFA</small></div>
+                            </div>
+                            <a href="{% url 'client_service_offer_detail' offer.id %}" class="btn btn-primary rounded-pill px-4 fw-700 shadow-sm">
+                                Détails <i class="fa-solid fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% empty %}
+
+                <div class="col-12 text-center py-4">
+
+                    <div class="p-5 rounded-4 shadow-sm" style="background: var(--bg-card); border: 2px dashed var(--glass-border);">
+
+                        <div class="mb-4">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 80px; height: 80px; background: rgba(16, 185, 129, 0.05);">
+                                <i class="fa-solid fa-search fa-2x" style="color: var(--primary); opacity: 0.8;"></i>
+                            </div>
+                        </div>
+
+                        <h4 class="fw-800 mb-2" style="color: var(--text-main);">Aucun service trouvé</h4>
+
+                        <p class="text-muted mb-4">Essayez de modifier vos critères de recherche ou de changer de catégorie pour trouver ce que vous cherchez.</p>
+
+                        <a href="?" class="btn rounded-pill px-4 py-2 fw-700 hover-primary" style="background: rgba(16, 185, 129, 0.1); color: var(--primary); transition: all 0.2s;">Réinitialiser les filtres</a>
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+
+
+            <!-- Pagination -->
+
+            {% if is_paginated %}
+
+            <nav class="mt-5">
+
+                <ul class="pagination justify-content-center gap-2">
+
+                    {% if page_obj.has_previous %}
+
+                        <li class="page-item"><a class="page-link rounded-circle" href="?page=1"><i class="fa-solid fa-angles-left"></i></a></li>
+
+                    {% endif %}
+
+                    <li class="page-item active"><span class="page-link rounded-circle px-3">{{ page_obj.number }}</span></li>
+
+                    {% if page_obj.has_next %}
+
+                        <li class="page-item"><a class="page-link rounded-circle" href="?page={{ page_obj.next_page_number }}"><i class="fa-solid fa-angles-right"></i></a></li>
+
+                    {% endif %}
+
+                </ul>
+
+            </nav>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

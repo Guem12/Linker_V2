@@ -1,0 +1,542 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+{% load humanize %}
+
+{% load fcfa_filters %}
+
+
+
+{% block title %}Propositions reçues | Linker{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container py-5 mb-5 pb-5">
+
+    <!-- Header Page -->
+
+    <div class="row mb-5">
+
+        <div class="col-md-8">
+
+            <nav aria-label="breadcrumb">
+
+                <ol class="breadcrumb">
+
+                    <li class="breadcrumb-item"><a href="{% url 'client_request_list' %}" class="text-decoration-none">Mes Missions</a></li>
+
+                    <li class="breadcrumb-item active" aria-current="page">Propositions</li>
+
+                </ol>
+
+            </nav>
+
+            <h1 class="fw-800 display-5 mb-2" style="color: var(--primary);">{{ service_request.title }}</h1>
+
+            <p class="text-muted fs-5">Consultez et comparez les offres des prestataires pour votre projet.</p>
+
+        </div>
+
+        <div class="col-md-4 text-md-end d-flex align-items-center justify-content-md-end">
+
+            <span class="badge bg-soft-primary rounded-pill px-4 py-2 border border-primary border-opacity-10">
+
+                <i class="fa-solid fa-file-invoice me-2"></i>{{ proposals|length }} proposition{{ proposals|pluralize }}
+
+            </span>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="row g-4">
+
+        <!-- Sidebar: Détails de la mission -->
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm p-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                <h5 class="fw-800 mb-4 pb-2 border-bottom">Rappel du Brief</h5>
+
+                
+
+                <div class="mb-4">
+
+                    <small class="text-uppercase text-muted fw-700 small-xs d-block mb-1">Catégorie</small>
+
+                    <span class="fw-700 text-primary"><i class="fa-solid fa-tag me-2 text-indigo"></i>{{ service_request.category.name|default:"Général" }}</span>
+
+                </div>
+
+
+
+                <div class="mb-4">
+
+                    <small class="text-uppercase text-muted fw-700 small-xs d-block mb-1">Budget Prévu</small>
+
+                    <span class="fw-800 text-primary fs-5">{{ service_request.budget_fcfa|fcfa_no_unit }} FCFA</span>
+
+                </div>
+
+
+
+                <div class="mb-4">
+
+                    <small class="text-uppercase text-muted fw-700 small-xs d-block mb-1">Description</small>
+
+                    <p class="text-muted small line-clamp-4">{{ service_request.description }}</p>
+
+                </div>
+
+
+
+                <div class="p-3 rounded-4 mb-4" style="background: var(--bg-body);">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="text-white rounded-3 p-2" style="background: var(--primary);">
+
+                            <i class="fa-solid fa-calendar-check"></i>
+
+                        </div>
+
+                        <div>
+
+                            <small class="text-muted d-block small-xs fw-700">DÉLAI SOUHAITÉ</small>
+
+                            <span class="fw-800" style="color: var(--primary);">{{ service_request.deadline|date:"d M Y"|default:"Flexible" }}</span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- 💰 Statut Financier & Escrow (Nouveau) -->
+
+                <div class="p-4 rounded-4 mb-4 border-2 border-dashed {% if service_request.payment_status == 'pending' %}border-warning{% elif service_request.payment_status == 'escrow' %}border-success{% else %}border-primary{% endif %}" 
+
+                     style="background: var(--bg-body);">
+
+                    <h6 class="fw-800 mb-3 small text-uppercase" style="letter-spacing: 0.05em;">Gestion des Fonds</h6>
+
+                    
+
+                    <div class="mb-4">
+
+                        {% if service_request.payment_status == 'pending' %}
+
+                            <div class="alert alert-warning border-0 rounded-3 p-3 mb-3" style="font-size: 0.8rem;">
+
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+
+                                Déposez les fonds pour sécuriser la mission.
+
+                            </div>
+
+                            <form action="{% url 'payment_project_initiate' service_request.id %}" method="post">
+
+                                {% csrf_token %}
+
+                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-800 shadow-sm py-2">
+
+                                    <i class="fa-solid fa-lock me-2"></i>Payer (Séquestre)
+
+                                </button>
+
+                            </form>
+
+                        {% elif service_request.payment_status == 'escrow' %}
+
+                            <div class="alert alert-success border-0 rounded-3 p-3 mb-3" style="font-size: 0.8rem;">
+
+                                <i class="fa-solid fa-shield-check me-2"></i>
+
+                                Fonds sécurisés par Linker.
+
+                            </div>
+
+                            {% if service_request.status == 'en_cours' or service_request.status == 'terminee' %}
+
+                            <form action="{% url 'payment_project_release' service_request.id %}" method="post" class="release-form">
+
+                                {% csrf_token %}
+
+                                <button type="button" class="btn btn-primary w-100 rounded-pill fw-800 shadow-sm py-2 release-btn">
+
+                                    <i class="fa-solid fa-handshake me-2"></i>Libérer les fonds
+
+                                </button>
+
+                            </form>
+
+                            {% else %}
+
+                            <div class="text-center text-muted small fw-700">
+
+                                En attente de sélection d'un prestataire.
+
+                            </div>
+
+                            {% endif %}
+
+                        {% elif service_request.payment_status == 'paid' %}
+
+                            <div class="text-center py-2">
+
+                                <i class="fa-solid fa-circle-check text-primary fa-2x mb-2"></i>
+
+                                <p class="fw-800 text-primary mb-0">Mission Payée</p>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+
+
+                {% if service_request.status == 'en_cours' or service_request.status == 'terminee' %}
+
+                <a href="{% url 'client_request_deliveries' service_request.id %}" class="btn btn-primary w-100 rounded-pill fw-700 mb-3 shadow-sm py-2">
+
+                    <i class="fa-solid fa-box-open me-2"></i>Voir les livraisons
+
+                </a>
+
+                {% endif %}
+
+                <a href="{% url 'client_request_edit' service_request.id %}" class="btn btn-outline-indigo w-100 rounded-pill fw-700 py-2">
+
+                    <i class="fa-solid fa-pen-to-square me-2"></i>Modifier la mission
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Main Content: Liste des propositions -->
+
+        <div class="col-lg-8">
+
+            {% for proposal in proposals %}
+            <div class="card border-0 shadow-sm mb-4 hover-lift" style="background: var(--bg-card); border-radius: 16px; border: 1px solid var(--glass-border) !important;">
+                <div class="card-body p-4 p-md-5">
+                    <!-- HEADER: Provider Info + Price/Status -->
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-4">
+                        <!-- Left: Provider -->
+                        <div class="d-flex align-items-center gap-3 mb-3 mb-md-0">
+                            <div class="position-relative">
+                                <div class="avatar-container shadow-sm" style="width: 65px; height: 65px; border: 2px solid var(--glass-border);">
+                                    {% if proposal.provider.avatar %}
+                                        <img src="{{ proposal.provider.avatar.url }}" class="avatar-img">
+                                    {% else %}
+                                        <div class="avatar-fallback">
+                                            {% if proposal.provider.first_name and proposal.provider.last_name %}
+                                                {{ proposal.provider.first_name|slice:":1"|upper }}{{ proposal.provider.last_name|slice:":1"|upper }}
+                                            {% else %}
+                                                {{ proposal.provider.display_name|slice:":2"|upper }}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width: 14px; height: 14px;"></div>
+                            </div>
+                            <div>
+                                <h5 class="fw-800 mb-1" style="color: var(--primary);">{{ proposal.provider.get_full_name|default:proposal.provider.display_name }}</h5>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-indigo small fw-700 text-uppercase">{{ proposal.provider.provider_profile.title|default:"Expert Certifié" }}</span>
+                                    <span class="badge bg-soft-warning text-warning rounded-pill px-2 py-1 small">
+                                        <i class="fa-solid fa-star me-1"></i>{{ proposal.provider.provider_profile.reputation_score|default:0.0|floatformat:1 }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right: Price & Tags -->
+                        <div class="text-md-end text-start">
+                            <h3 class="fw-900 text-primary mb-2">{{ proposal.price_fcfa|fcfa_no_unit }} FCFA</h3>
+                            <div class="d-flex flex-wrap gap-2 justify-content-md-end justify-content-start align-items-center">
+
+                                {% if proposal.status == 'accepted' %}
+                                    <span class="badge bg-success rounded-pill px-3 py-1 fw-800">ACCEPTÉE</span>
+                                {% elif proposal.status == 'rejected' %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-1 fw-800">REFUSÉE</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MESSAGE -->
+                    <div class="bg-soft-primary p-4 rounded-4 mb-4 position-relative border border-primary border-opacity-10">
+                        <i class="fa-solid fa-quote-left fa-2x position-absolute top-0 start-0 translate-middle text-primary opacity-25 ms-4 mt-2"></i>
+                        <p class="mb-0 text-muted position-relative z-1" style="font-size: 0.95rem; line-height: 1.6;">
+                            {{ proposal.message }}
+                        </p>
+                    </div>
+
+                    <!-- FOOTER: Meta & Actions -->
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center border-top pt-4">
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3 mb-md-0 text-muted small fw-700">
+                            <span><i class="fa-solid fa-clock me-1 text-primary opacity-50"></i>Livraison en {{ proposal.delivery_days }} jours</span>
+                            <span class="text-black-50">•</span>
+                            <span><i class="fa-regular fa-calendar me-1"></i>{{ proposal.created_at|date:"d M Y à H:i" }}</span>
+                            <span class="text-black-50">•</span>
+                            <a href="{% url 'client_provider_profile' proposal.provider.id %}" target="_blank" class="text-decoration-none text-indigo hover-underline">Voir Profil & Portfolio</a>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto justify-content-md-end justify-content-center mt-3 mt-md-0">
+                            {% if proposal.status == 'pending' and service_request.status == 'ouverte' %}
+                                <form action="{% url 'client_proposal_accept' proposal.id %}" method="post" class="accept-form m-0">
+                                    {% csrf_token %}
+                                    <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-700 accept-btn shadow-sm text-nowrap">
+                                        <i class="fa-solid fa-check me-2"></i>Accepter
+                                    </button>
+                                </form>
+                                <form action="{% url 'client_proposal_reject' proposal.id %}" method="post" class="reject-form m-0">
+                                    {% csrf_token %}
+                                    <button type="button" class="btn btn-outline-danger rounded-pill px-3 py-2 fw-700 reject-btn text-nowrap" title="Refuser">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                            <a href="{% url 'client_start_conversation' proposal.provider.id service_request.id %}" class="btn btn-outline-indigo rounded-pill px-4 py-2 fw-700 flex-grow-1 flex-md-grow-0 text-nowrap text-center">
+                                <i class="fa-solid fa-comment-dots me-2"></i>Discuter
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+
+            <div class="card border-0 shadow-sm p-5 text-center border-dashed" style="background: var(--bg-card); border-color: var(--glass-border) !important;">
+                <div class="mb-4">
+                    <i class="fa-solid fa-inbox fa-4x text-dim opacity-25"></i>
+                </div>
+                <h3 class="fw-800 text-muted">Aucune proposition pour le moment</h3>
+                <p class="text-muted mb-4 fs-5">Votre mission est visible par nos experts. Vous recevrez une notification dès qu'un prestataire postulera.</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{% url 'client_provider_search' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-800 shadow">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Explorer nos experts
+                    </a>
+                </div>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
+<link rel="stylesheet" href="{% static 'css/cl_proposal_list.css' %}">
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+    document.querySelectorAll('.accept-btn').forEach(button => {
+
+        button.addEventListener('click', function(e) {
+
+            e.preventDefault();
+
+            const form = this.closest('.accept-form');
+
+            Swal.fire({
+
+                title: "Accepter cette offre ?",
+
+                text: "Cela fermera automatiquement la mission aux autres candidats.",
+
+                icon: "question",
+
+                showCancelButton: true,
+
+                confirmButtonColor: "var(--primary, #6366f1)",
+
+                cancelButtonColor: "var(--danger, #ef4444)",
+
+                confirmButtonText: "Oui, accepter l'offre",
+
+                cancelButtonText: "Annuler",
+
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+                color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+                customClass: {
+
+                    popup: 'rounded-4 shadow-lg border-0',
+
+                    confirmButton: 'btn btn-primary rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                    cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+                },
+
+                buttonsStyling: false
+
+            }).then((result) => {
+
+                if (result.isConfirmed) {
+
+                    form.submit();
+
+                }
+
+            });
+
+        });
+
+    });
+
+
+
+    document.querySelectorAll('.reject-btn').forEach(button => {
+
+        button.addEventListener('click', function(e) {
+
+            e.preventDefault();
+
+            const form = this.closest('.reject-form');
+
+            Swal.fire({
+
+                title: "Refuser cette proposition ?",
+
+                text: "Cette action est irréversible.",
+
+                icon: "warning",
+
+                showCancelButton: true,
+
+                confirmButtonColor: "var(--danger, #ef4444)",
+
+                cancelButtonColor: "var(--text-muted, #64748b)",
+
+                confirmButtonText: "Oui, refuser",
+
+                cancelButtonText: "Annuler",
+
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+                color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+                customClass: {
+
+                    popup: 'rounded-4 shadow-lg border-0',
+
+                    confirmButton: 'btn btn-danger rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                    cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+                },
+
+                buttonsStyling: false
+
+            }).then((result) => {
+
+                if (result.isConfirmed) {
+
+                    form.submit();
+
+                }
+
+            });
+
+        });
+
+    });
+
+
+
+    document.querySelectorAll('.release-btn').forEach(button => {
+
+        button.addEventListener('click', function(e) {
+
+            e.preventDefault();
+
+            const form = this.closest('.release-form');
+
+            Swal.fire({
+
+                title: "Libérer les fonds ?",
+
+                text: "Cette action est irréversible et paiera le prestataire.",
+
+                icon: "warning",
+
+                showCancelButton: true,
+
+                confirmButtonColor: "var(--primary, #6366f1)",
+
+                cancelButtonColor: "var(--text-muted, #64748b)",
+
+                confirmButtonText: "Oui, libérer les fonds",
+
+                cancelButtonText: "Annuler",
+
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+                color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+                customClass: {
+
+                    popup: 'rounded-4 shadow-lg border-0',
+
+                    confirmButton: 'btn btn-primary rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                    cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+                },
+
+                buttonsStyling: false
+
+            }).then((result) => {
+
+                if (result.isConfirmed) {
+
+                    form.submit();
+
+                }
+
+            });
+
+        });
+
+    });
+
+});
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

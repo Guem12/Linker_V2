@@ -1,0 +1,188 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Détail Signalement #{{ report.id }} | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.rd-hero { background: var(--card); border-radius: 20px; padding: 2rem; border: 1px solid var(--border); margin-bottom: 2rem; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+.rd-hero::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 6px; background: var(--gradient-primary); }
+.rd-title { font-size: 1.5rem; font-weight: 800; color: var(--txt); margin-bottom: 0.5rem; }
+.rd-subtitle { font-size: 0.85rem; color: var(--txt-m); font-weight: 500; }
+.rd-badge { font-size: 0.7rem; font-weight: 800; padding: 0.35rem 0.8rem; border-radius: 20px; }
+.b-open { background: rgba(225,29,72,.15); color: #e11d48; }
+.b-resolved { background: rgba(16,185,129,.15); color: #059669; }
+.b-rejected { background: rgba(107,114,128,.15); color: #4b5563; }
+.rd-card { background: var(--card); border-radius: 18px; border: 1px solid var(--border); padding: 1.5rem; box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+.rd-card-title { font-size: 1rem; font-weight: 800; color: var(--txt); margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+.rd-user-info { display: flex; align-items: center; gap: 1rem; }
+.rd-avatar { width: 48px; height: 48px; border-radius: 12px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--p); font-size: 1.2rem; }
+.rd-btn { font-weight: 700; border-radius: 12px; padding: 0.6rem 1.2rem; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; border: none; }
+.rd-btn:hover { transform: translateY(-2px); }
+.rd-btn-warn { background: rgba(217,119,6,.15); color: #d97706; }
+.rd-btn-warn:hover { background: rgba(217,119,6,.25); }
+.rd-btn-reject { background: rgba(107,114,128,.15); color: #4b5563; }
+.rd-btn-reject:hover { background: rgba(107,114,128,.25); }
+.rd-btn-resolve { background: rgba(16,185,129,.15); color: #059669; }
+.rd-btn-resolve:hover { background: rgba(16,185,129,.25); }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="mb-3">
+  
+</div>
+
+<div class="rd-hero animate-up">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div>
+      <h1 class="rd-title">Signalement #{{ report.id }}</h1>
+      <div class="rd-subtitle">Fait le {{ report.created_at|date:"d M Y à H:i" }}</div>
+    </div>
+    <div>
+      {% if report.status == 'resolu' %}
+        <span class="rd-badge b-resolved"><i class="fas fa-check-circle me-1"></i>RÉSOLU</span>
+      {% elif report.status == 'rejete' %}
+        <span class="rd-badge b-rejected"><i class="fas fa-times-circle me-1"></i>REJETÉ</span>
+      {% else %}
+        <span class="rd-badge b-open"><i class="fas fa-exclamation-circle me-1"></i>OUVERT</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="rd-card animate-up" style="animation-delay: 0.1s;">
+      <h3 class="rd-card-title"><i class="fas fa-info-circle text-primary me-2"></i>Détails du Signalement</h3>
+      
+      <div class="mb-4">
+        <div class="small fw-800 text-muted mb-1">Raison invoquée</div>
+        <div class="fw-700" style="color:var(--txt); font-size:1.1rem;">{{ report.get_reason_display|default:report.reason }}</div>
+      </div>
+      
+      <div>
+        <div class="small fw-800 text-muted mb-1">Description / Preuves fournies</div>
+        <div class="p-3 rounded-3" style="background:var(--bg); border:1px solid var(--border); color:var(--txt-m); font-size:0.95rem;">
+          {{ report.description|default:"<em>Aucune description fournie.</em>"|linebreaks }}
+        </div>
+      </div>
+      
+      {% if report.reported_request %}
+      <div class="mt-4">
+        <div class="small fw-800 text-muted mb-1">Service / Mission liée</div>
+        <a href="{% url 'admin_request_detail' report.reported_request.id %}" class="btn btn-outline-primary btn-sm rounded-pill fw-700">
+          Voir la mission <i class="fas fa-external-link-alt ms-1"></i>
+        </a>
+      </div>
+      {% endif %}
+
+      {% if report.reported_conversation %}
+      <div class="mt-4">
+        <div class="small fw-800 text-muted mb-1">Conversation signalée</div>
+        <a href="{% url 'admin_conversation_detail' report.reported_conversation.id %}" class="btn btn-outline-info btn-sm rounded-pill fw-700">
+          Voir la conversation <i class="fas fa-comments ms-1"></i>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+    
+    <div class="rd-card animate-up" style="animation-delay: 0.2s;">
+      <h3 class="rd-card-title"><i class="fas fa-bolt text-warning me-2"></i>Actions de Modération</h3>
+      
+      {% if report.status != 'resolu' and report.status != 'rejete' %}
+      <div class="d-flex flex-wrap gap-3">
+        {% if report.reported_user %}
+        <form action="{% url 'admin_report_warn' report.id %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="rd-btn rd-btn-warn" onclick="return confirm('Voulez-vous envoyer un avertissement officiel à cet utilisateur ?');">
+            <i class="fas fa-exclamation-triangle"></i> Envoyer un Avertissement
+          </button>
+        </form>
+        {% endif %}
+        
+        <form action="{% url 'admin_report_reject' report.id %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="rd-btn rd-btn-reject" onclick="return confirm('Voulez-vous classer ce signalement sans suite ?');">
+            <i class="fas fa-archive"></i> Classer sans suite (Rejeter)
+          </button>
+        </form>
+        
+        <form action="{% url 'admin_report_resolve' report.id %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="rd-btn rd-btn-resolve">
+            <i class="fas fa-check"></i> Marquer comme Justifié (Résolu)
+          </button>
+        </form>
+      </div>
+      {% else %}
+      <div class="text-center py-4">
+        <div class="text-muted fw-700">Ce signalement a été clôturé le {{ report.resolved_at|date:"d/m/Y à H:i" }} par {{ report.handled_by.display_name|default:"un administrateur" }}.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="col-lg-4">
+    <!-- Accusé -->
+    <div class="rd-card animate-up" style="animation-delay: 0.15s;">
+      <h3 class="rd-card-title text-danger"><i class="fas fa-user-shield me-2"></i>Utilisateur Signalé</h3>
+      {% if report.reported_user %}
+        <div class="rd-user-info mb-3">
+          {% if report.reported_user.avatar %}
+            <img src="{{ report.reported_user.avatar.url }}" class="rd-avatar" style="object-fit:cover;" alt="Avatar">
+          {% else %}
+            <div class="rd-avatar">{{ report.reported_user.display_name|first|upper }}</div>
+          {% endif %}
+          <div>
+            <div class="fw-800" style="color:var(--txt);">{{ report.reported_user.display_name }}</div>
+            <div class="small" style="color:var(--txt-m);">{{ report.reported_user.email }}</div>
+          </div>
+        </div>
+        <div class="d-grid gap-2">
+          <a href="{% url 'admin_user_detail' report.reported_user.id %}" class="btn btn-outline-danger btn-sm rounded-3 fw-700">
+            Voir le profil complet
+          </a>
+        </div>
+        
+        {% if other_reports %}
+        <div class="mt-4 pt-3 border-top">
+          <div class="small fw-800 text-danger mb-2"><i class="fas fa-history me-1"></i>Autres signalements récents</div>
+          <ul class="list-unstyled mb-0">
+            {% for r in other_reports %}
+            <li class="mb-2 pb-2 border-bottom">
+              <div class="small fw-700" style="color:var(--txt);">{{ r.get_reason_display|default:r.reason }}</div>
+              <div class="small text-muted">{{ r.created_at|date:"d/m/Y" }} - {% if r.status == 'resolu' %}Résolu{% else %}{{ r.get_status_display }}{% endif %}</div>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      {% else %}
+        <p class="text-muted small fw-700 mb-0">Aucun utilisateur spécifique n'est ciblé.</p>
+      {% endif %}
+    </div>
+    
+    <!-- Plaignant -->
+    <div class="rd-card animate-up" style="animation-delay: 0.25s;">
+      <h3 class="rd-card-title"><i class="fas fa-user-edit text-primary me-2"></i>Plaignant</h3>
+      <div class="rd-user-info mb-3">
+        {% if report.reporter.avatar %}
+          <img src="{{ report.reporter.avatar.url }}" class="rd-avatar" style="object-fit:cover;" alt="Avatar">
+        {% else %}
+          <div class="rd-avatar">{{ report.reporter.display_name|first|upper }}</div>
+        {% endif %}
+        <div>
+          <div class="fw-800" style="color:var(--txt);">{{ report.reporter.display_name }}</div>
+          <div class="small" style="color:var(--txt-m);">{{ report.reporter.email }}</div>
+        </div>
+      </div>
+      <div class="d-grid gap-2">
+        <a href="{% url 'admin_user_detail' report.reporter.id %}" class="btn btn-outline-secondary btn-sm rounded-3 fw-700">
+          Voir le profil
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

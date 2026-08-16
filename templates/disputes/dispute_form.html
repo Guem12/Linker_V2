@@ -1,0 +1,61 @@
+{% extends 'user_dashboard_base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Ouvrir un Litige{% endblock %}
+
+{% block user_content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center mb-4">
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>Ouvrir un litige
+                </h1>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4 p-md-5">
+                    <div class="alert alert-info mb-4 rounded-3">
+                        <h5 class="alert-heading fw-bold"><i class="fas fa-info-circle me-2"></i>À propos de la mission : {{ mission.title }}</h5>
+                        <p class="mb-0">En ouvrant un litige, les fonds de la mission seront temporairement gelés jusqu'à résolution. L'autre partie aura 72h pour répondre.</p>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Raison du litige *</label>
+                            {% render_field form.reason class="form-select form-select-lg" %}
+                            {% if form.reason.errors %}
+                                <div class="text-danger small mt-1">{{ form.reason.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Description détaillée *</label>
+                            <div class="form-text mb-2">Expliquez clairement le problème rencontré et ce que vous attendez comme résolution.</div>
+                            {% render_field form.description class="form-control" rows="6" placeholder="Soyez le plus précis possible..." %}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">{{ form.description.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-5 bg-light p-4 rounded-3 border">
+                            <label class="form-label fw-bold mb-1"><i class="fas fa-paperclip text-muted me-2"></i>Ajouter des preuves (Optionnel)</label>
+                            <div class="form-text mb-3">Captures d'écran, factures, échanges, etc. Ces éléments aideront l'administration à trancher.</div>
+                            <input type="file" name="evidence_files" class="form-control form-control-lg" multiple>
+                        </div>
+
+                        <div class="d-flex flex-column-reverse flex-sm-row justify-content-sm-end gap-3 mt-4">
+                            <a href="javascript:history.back()" class="btn btn-light btn-lg rounded-pill px-4">Annuler</a>
+                            <button type="submit" class="btn btn-warning btn-lg rounded-pill px-5 fw-bold text-dark">
+                                Ouvrir le litige
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

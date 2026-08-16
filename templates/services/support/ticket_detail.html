@@ -1,0 +1,146 @@
+{% extends 'user_dashboard_base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{{ ticket.subject }} | Support | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/support_ticket_detail.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="support-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                
+                <h2 class="fw-800 mb-0">{{ ticket.subject }}</h2>
+                <p class="small opacity-75 mb-0 mt-1">Ticket #{{ ticket.id }} • Créé le {{ ticket.created_at|date:"d M Y" }}</p>
+            </div>
+            <div class="status-badge-detail">
+                {{ ticket.get_status_display }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="chat-container mb-4">
+                <!-- Message de départ (le sujet/description) -->
+                <div class="message-bubble message-user">
+                    <div class="small opacity-75 mb-2 fw-600">Vous avez ouvert ce ticket</div>
+                    <div class="fw-500">Objet : {{ ticket.subject }}</div>
+                    <div class="mt-2 small opacity-75">Catégorie : {{ ticket.get_category_display }}</div>
+                </div>
+
+                {% for message in ticket_messages %}
+                <div class="message-bubble {% if message.is_admin_reply %}message-admin{% else %}message-user{% endif %}">
+                    <div class="small opacity-75 mb-2 fw-600">
+                        {% if message.is_admin_reply %}Support Linker{% else %}Vous{% endif %} 
+                        • {{ message.created_at|date:"H:i" }}
+                    </div>
+                    <div class="message-content">{{ message.message|linebreaks }}</div>
+                    {% if message.attachment %}
+                    <div class="mt-3 pt-2 border-top border-opacity-10">
+                        <a href="{{ message.attachment.url }}" class="{% if message.is_admin_reply %}text-primary{% else %}text-white{% endif %} small text-decoration-none fw-700" target="_blank">
+                            <i class="fa-solid fa-paperclip me-1"></i> Voir la pièce jointe
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if ticket.status != 'ferme' and ticket.status != 'resolu' %}
+            <div class="reply-area p-4">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-700 small text-uppercase opacity-50">Votre réponse</label>
+                        {% render_field form.message class="form-control" rows="4" %}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="flex-grow-1 me-3">
+                            {% render_field form.attachment class="form-control form-control-sm" %}
+                        </div>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">
+                            Envoyer <i class="fa-solid fa-paper-plane ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="alert alert-info rounded-4 p-4 text-center">
+                <i class="fa-solid fa-circle-info fa-2x mb-2 d-block"></i>
+                Ce ticket est <strong>{{ ticket.get_status_display }}</strong>. Vous ne pouvez plus y répondre.
+                Si vous avez encore besoin d'aide, merci d'ouvrir un nouveau ticket.
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ticket-info-card p-4">
+                <h5 class="fw-800 mb-4">Détails du Ticket</h5>
+                
+                <div class="mb-4">
+                    <label class="small text-muted text-uppercase fw-700 opacity-50 d-block mb-1">Priorité</label>
+                    <div class="fw-700">
+                        {% if ticket.priority == 'urgent' %}
+                            <span class="text-danger">🚨 Urgent</span>
+                        {% elif ticket.priority == 'eleve' %}
+                            <span class="text-warning">🔴 Élevé</span>
+                        {% else %}
+                            <span class="text-muted">{{ ticket.get_priority_display }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="small text-muted text-uppercase fw-700 opacity-50 d-block mb-1">Catégorie</label>
+                    <div class="fw-700 text-dark">{{ ticket.get_category_display }}</div>
+                </div>
+
+                {% if ticket.service_request %}
+                <div class="mb-4">
+                    <label class="small text-muted text-uppercase fw-700 opacity-50 d-block mb-1">Mission liée</label>
+                    <a href="#" class="text-decoration-none fw-700">{{ ticket.service_request.title }}</a>
+                </div>
+                {% endif %}
+
+                <div class="mb-4">
+                    <label class="small text-muted text-uppercase fw-700 opacity-50 d-block mb-2">Première réponse</label>
+                    {% if ticket.first_response_at %}
+                        <div class="d-flex align-items-center gap-2">
+                            {% if ticket.is_within_sla %}
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(16,185,129,0.12); color: #047857;">
+                                    <i class="fa-solid fa-circle-check me-1"></i> {{ ticket.first_response_display }}
+                                </span>
+                                <span class="small text-muted">(moins de 2 h)</span>
+                            {% else %}
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(239,68,68,0.12); color: #dc2626;">
+                                    <i class="fa-solid fa-circle-exclamation me-1"></i> Hors délai ({{ ticket.first_response_display }})
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mt-1">{{ ticket.first_response_at|date:"d M Y à H:i" }}</div>
+                    {% else %}
+                        <span class="small text-muted"><i class="fa-solid fa-hourglass-half me-1"></i> En attente de réponse — notre engagement : <strong>moins de 2 heures</strong>.</span>
+                    {% endif %}
+                </div>
+
+                <hr class="my-4 opacity-5">
+
+                <div class="text-center">
+                    <p class="small text-muted mb-0">Besoin d'une réponse urgente ?</p>
+                    <p class="small fw-700">support@linker.com</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

@@ -1,0 +1,158 @@
+/* CSS extrait de templates\services\client\notification_list.html */
+
+.notif-item {
+
+        transition: all 0.3s ease;
+
+        border-left: 4px solid transparent;
+
+        padding: 1.5rem 2rem !important;
+
+    }
+
+    .notif-item:hover {
+
+        background: rgba(16, 185, 129, 0.02) !important;
+
+    }
+
+    .notif-unread {
+
+        background: rgba(16, 185, 129, 0.04);
+
+        border-left: 4px solid var(--primary) !important;
+
+    }
+
+    .notif-unread h6 {
+
+        font-weight: 800 !important;
+
+        color: var(--primary) !important;
+
+        font-size: 1.15rem;
+
+    }
+
+    .notif-item h6 {
+
+        font-size: 1.15rem;
+
+    }
+
+    /* Style pour les messages lus */
+
+    .notif-item:not(.notif-unread) {
+
+        opacity: 0.75;
+
+    }
+
+    .notif-item:not(.notif-unread) .notif-icon {
+
+        filter: grayscale(0.5) opacity(0.7);
+
+    }
+
+
+
+    .notif-icon {
+
+        width: 48px; height: 48px;
+
+        border-radius: 14px;
+
+        display: flex; align-items: center; justify-content: center;
+
+        transition: all 0.3s ease;
+
+    }
+
+    .notif-icon-proposal { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(49, 46, 129, 0.08)); color: var(--primary); }
+
+    .notif-icon-message { background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(16, 185, 129, 0.08)); color: var(--accent); }
+
+    .notif-icon-default { background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.08)); color: var(--accent-warm); }
+    .notif-icon-manager { background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 95, 70, 0.1)); color: var(--primary); }
+
+
+
+    .unread-dot {
+
+        width: 10px; height: 10px;
+
+        border-radius: 50%;
+
+        background: var(--gradient-primary);
+
+        animation: pulse-glow 2s infinite;
+
+    }
+
+
+
+    body.dark-mode .card,
+
+    body.dark-mode .list-group-item {
+
+        background-color: var(--bg-card-dark) !important;
+
+        border-color: rgba(255, 255, 255, 0.05) !important;
+
+    }
+
+
+
+    body.dark-mode .notif-unread {
+
+        background: rgba(16, 185, 129, 0.15) !important;
+
+        border-left-color: var(--primary-light) !important;
+
+    }
+
+    body.dark-mode .notif-unread h6 {
+
+        color: var(--primary-light) !important;
+
+        font-weight: 800 !important;
+
+    }
+
+    body.dark-mode .notif-item:not(.notif-unread) {
+        opacity: 1;
+    }
+    body.dark-mode .notif-item:not(.notif-unread) h6 {
+        color: var(--text-main-dark) !important;
+        opacity: 0.9;
+    }
+
+
+
+    body.dark-mode h6, 
+
+    body.dark-mode .h6,
+
+    body.dark-mode h1 {
+
+        color: var(--text-main-dark) !important;
+
+    }
+
+
+
+    body.dark-mode .text-muted,
+    body.dark-mode p,
+    body.dark-mode small {
+        color: var(--text-main-dark) !important;
+        opacity: 0.75;
+    }
+
+
+
+    body.dark-mode .notif-icon-proposal { background: rgba(16, 185, 129, 0.3); color: white; }
+
+    body.dark-mode .notif-icon-message { background: rgba(6, 182, 212, 0.3); color: white; }
+
+    body.dark-mode .notif-icon-default { background: rgba(245, 158, 11, 0.3); color: white; }
+    body.dark-mode .notif-icon-manager { background: rgba(16, 185, 129, 0.3); color: white; }

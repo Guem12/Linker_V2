@@ -1,0 +1,218 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load widget_tweaks %}
+
+
+
+{% block title %}{% if form.instance.pk %}Modifier Offre{% else %}Nouvelle Offre{% endif %} | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_service_offer_form.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container pb-5 mt-4">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8 animate-up">
+
+            <div class="mb-4 text-center">
+                <h2 class="fw-800 mb-2" style="color: var(--primary);">
+                    {% if form.instance.pk %}Modifier mon offre{% else %}Créer une Offre de Service{% endif %}
+                </h2>
+                <p class="text-muted">Définissez un package clair et attractif pour capter vos clients potentiels et booster vos revenus.</p>
+            </div>
+
+            <div class="form-card">
+
+                <form method="post">
+
+                    {% csrf_token %}
+
+                    
+
+                    <div class="mb-4">
+
+                        <label class="input-label">Titre de la prestation</label>
+
+                        {% render_field form.title class="form-control custom-form-control" placeholder="Ex: Création de Logo Professionnel" %}
+
+                    </div>
+
+
+
+                    <div class="row g-4 mb-4">
+
+                        <div class="col-md-12">
+
+                            <label class="input-label">Catégorie de service</label>
+
+                            {% render_field form.category_name class="form-control custom-form-control" placeholder="Ex: Informatique, Design..." %}
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="mb-4">
+
+                        <label class="input-label">Description détaillée des livrables</label>
+
+                        {% render_field form.description class="form-control custom-form-control" rows="6" placeholder="Soyez précis sur ce que le client recevra..." %}
+
+                    </div>
+
+
+
+                    <div class="row g-4 mb-5">
+
+                        <div class="col-md-6">
+
+                            <label class="input-label">Prix Fixe (FCFA)</label>
+
+                            <div class="input-group">
+
+                                {% render_field form.price_fcfa class="form-control custom-form-control amount-input" style="border-radius: 14px 0 0 14px !important; border-right: none !important;" placeholder="50 000" %}
+
+                                <span class="input-group-text border-0 fw-800" style="background: var(--bg-body); border-radius: 0 14px 14px 0; border: 1.5px solid var(--glass-border) !important; border-left: none !important; color: var(--accent);">FCFA</span>
+
+                            </div>
+
+                            <div class="amount-helper small fw-700 mt-2 text-accent" style="display: none;">
+
+                                <i class="fa-solid fa-coins me-1"></i> <span class="formatted-amount"></span> FCFA
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="input-label">Délai estimé (jours)</label>
+
+                            <div class="input-group">
+
+                                {% render_field form.delivery_days class="form-control custom-form-control" style="border-radius: 14px 0 0 14px !important; border-right: none !important;" placeholder="3" %}
+
+                                <span class="input-group-text border-0 fw-800" style="background: var(--bg-body); border-radius: 0 14px 14px 0; border: 1.5px solid var(--glass-border) !important; border-left: none !important; color: var(--accent);">JOURS</span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="form-check form-switch mb-5 p-4 rounded-4 border-dashed" style="background: var(--bg-body); border: 2px dashed var(--glass-border);">
+
+                        {% render_field form.is_active class="form-check-input ms-0" %}
+
+                        <label class="form-check-label ms-3 fw-700" style="color: var(--text-main);">Rendre cette offre visible sur la plateforme</label>
+
+                    </div>
+
+
+
+                    <div class="d-grid gap-3">
+
+                        <button type="submit" class="btn-submit-offer">
+
+                            {% if form.instance.pk %}Enregistrer les modifications{% else %}Publier l'offre maintenant{% endif %}
+
+                            <i class="fa-solid fa-rocket ms-2"></i>
+
+                        </button>
+
+                        <a href="{% url 'provider_services' %}" class="btn btn-light rounded-pill px-4 py-2 border-0 fw-700 text-muted text-decoration-none text-center" style="background: var(--bg-body); border: 1px solid var(--glass-border) !important;">Annuler</a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const amountInputs = document.querySelectorAll('.amount-input');
+
+        
+
+        amountInputs.forEach(input => {
+
+            const helper = input.closest('.col-md-6').querySelector('.amount-helper');
+
+            const formattedSpan = helper.querySelector('.formatted-amount');
+
+            
+
+            const formatDisplay = (val) => {
+
+                if (!val) return '';
+
+                return new Intl.NumberFormat('fr-FR').format(val);
+
+            };
+
+
+
+            const updateHelper = () => {
+
+                const val = input.value;
+
+                if (val && val > 0) {
+
+                    formattedSpan.textContent = formatDisplay(val);
+
+                    helper.style.display = 'block';
+
+                } else {
+
+                    helper.style.display = 'none';
+
+                }
+
+            };
+
+
+
+            input.addEventListener('input', updateHelper);
+
+            // Initial check
+
+            updateHelper();
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

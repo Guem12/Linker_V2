@@ -1,0 +1,20 @@
+from django.urls import path, include, re_path
+from django.views.static import serve
+from services.views import HomeView
+from django.conf import settings
+from django.contrib import admin
+from django.views.generic import RedirectView
+import os
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', HomeView.as_view(), name='home'),
+    path('accounts/', include('accounts.urls')),
+    path('services/', include('services.urls')),
+    # Redirection explicite pour éviter les 404 sur /services
+    path('services', RedirectView.as_view(url='/services/', permanent=True)),
+]
+if settings.DEBUG:
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]

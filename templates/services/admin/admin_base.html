@@ -1,0 +1,455 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin | Linker{% endblock %}
+
+{% block body_class %}admin-mode{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admin_base.css' %}">
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{# ── Thème & langue : appliqués depuis les data-attrs du body (rendus côté serveur) ── #}
+<script>
+  (function() {
+    // Lire les valeurs depuis les attributs data (rendus côté serveur, aucun tag Django dans JS)
+    var body    = document.body;
+    var dbTheme = body.getAttribute('data-theme') || localStorage.getItem('linker_global_theme') || 'light';
+    var dbLang  = body.getAttribute('data-lang')  || localStorage.getItem('admin_langue') || 'fr';
+
+    // Appliquer le thème immédiatement pour éviter le flash
+    if (dbTheme === 'dark') {
+      body.classList.add('dark-mode');
+      document.documentElement.classList.add('dark-mode');
+    } else {
+      body.classList.remove('dark-mode');
+      document.documentElement.classList.remove('dark-mode');
+    }
+    // Synchroniser localStorage (DB = source de vérité)
+    localStorage.setItem('linker_global_theme', dbTheme);
+    localStorage.setItem('admin_langue', dbLang);
+
+    // Appliquer lang sur <html> et le thème Bootstrap
+    document.documentElement.setAttribute('lang', dbLang === 'en' ? 'en' : 'fr');
+    document.documentElement.setAttribute('data-bs-theme', dbTheme);
+  })();
+</script>
+
+{% block content_wrapper %}
+  {% block content %}
+    <div class="admin-wrapper">
+
+      <!-- Sidebar Backdrop for mobile -->
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+      <!-- SIDEBAR -->
+      <aside id="sidebar">
+        <div class="sb-brand d-flex justify-content-between align-items-center w-100">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sb-brand-logo"><i class="fa-solid fa-link"></i></div>
+            <div class="sb-brand-text">LINKER</div>
+          </div>
+          <button class="btn btn-link text-muted d-lg-none p-0 border-0" id="sb-close-btn" aria-label="Close sidebar">
+            <i class="fa-solid fa-xmark fs-4"></i>
+          </button>
+        </div>
+
+        <nav class="sb-nav">
+          <!-- PILOTAGE -->
+          <div class="sb-section" data-i18n="nav.pilotage">Pilotage</div>
+          <a href="{% url 'admin_dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <span><i class="fa-solid fa-house"></i> <span data-i18n="nav.dashboard">Tableau de bord</span></span>
+          </a>
+          <a href="{% url 'admin_analytics' %}" class="sb-item {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+            <span><i class="fa-solid fa-chart-pie"></i> <span data-i18n="nav.analytics">Statistiques Plateforme</span></span>
+            <span class="badge rounded-pill badge-live">LIVE</span>
+          </a>
+
+          <!-- PERFORMANCE -->
+          <div class="sb-section" data-i18n="nav.performance">Performance</div>
+          <a href="{% url 'admin_influential_providers' %}" class="sb-item {% if request.resolver_match.url_name == 'admin_influential_providers' %}active{% endif %}">
+            <span><i class="fa-solid fa-crown"></i> <span data-i18n="nav.influential">Prestataires Influents</span></span>
+          </a>
+          <a href="{% url 'admin_hyperactive_clients' %}" class="sb-item {% if request.resolver_match.url_name == 'admin_hyperactive_clients' %}active{% endif %}">
+            <span><i class="fa-solid fa-bolt"></i> <span data-i18n="nav.hyperactive">Clients Hyperactifs</span></span>
+          </a>
+
+          <!-- COMMUNAUTÉ -->
+          <div class="sb-section" data-i18n="nav.community">Communauté</div>
+          <div class="sb-item has-sub">
+            <span><i class="fa-solid fa-users"></i> <span data-i18n="nav.community">Communauté</span></span>
+            <i class="fa-solid fa-chevron-right sb-chevron"></i>
+          </div>
+          <ul class="sb-sub">
+            <li><a href="{% url 'admin_users' %}" class="sb-sub-link"><i class="fa-solid fa-user-group"></i> <span data-i18n="nav.clients">Clients</span></a></li>
+            <li><a href="{% url 'admin_providers' %}" class="sb-sub-link"><i class="fa-solid fa-tools"></i> <span data-i18n="nav.providers">Prestataires</span></a></li>
+            {% if request.user.is_superuser %}
+            <li><a href="{% url 'admin_admins' %}" class="sb-sub-link"><i class="fa-solid fa-crown"></i> <span data-i18n="nav.adminteam">Équipe Admin</span></a></li>
+            {% endif %}
+            <li><a href="{% url 'admin_users_suspended' %}" class="sb-sub-link"><i class="fa-solid fa-user-slash"></i> <span>Comptes Suspendus</span></a></li>
+            <li><a href="{% url 'admin_users_deleted' %}" class="sb-sub-link"><i class="fa-solid fa-trash-alt"></i> <span>Comptes Supprimés</span></a></li>
+          </ul>
+
+          <!-- GESTION -->
+          <div class="sb-section" data-i18n="nav.management">Gestion &amp; Finance</div>
+          <div class="sb-item has-sub">
+            <span><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="nav.operations">Opérations</span></span>
+            <i class="fa-solid fa-chevron-right sb-chevron"></i>
+          </div>
+          <ul class="sb-sub">
+            <li><a href="{% url 'admin_requests' %}" class="sb-sub-link"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
+            <li><a href="{% url 'admin_invoices' %}" class="sb-sub-link"><i class="fa-solid fa-receipt"></i> <span data-i18n="nav.invoices">Factures</span></a></li>
+            <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
+            <li><a href="{% url 'admin_withdrawals' %}" class="sb-sub-link"><i class="fa-solid fa-money-bill-transfer"></i> <span>Demandes de Retrait</span></a></li>
+            {% if request.user.is_superuser %}
+            <li><a href="{% url 'admin_subscription_plans' %}" class="sb-sub-link"><i class="fa-solid fa-gem"></i> <span>Abonnements</span></a></li>
+            <li><a href="{% url 'admin_account_managers' %}" class="sb-sub-link"><i class="fa-solid fa-user-tie"></i> <span>Gestionnaires</span></a></li>
+            {% endif %}
+          </ul>
+
+          <!-- SÉCURITÉ -->
+          <div class="sb-section" data-i18n="nav.security">Sécurité &amp; Audit</div>
+          <div class="sb-item has-sub">
+            <span><i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav.security_label">Sécurité</span></span>
+            <i class="fa-solid fa-chevron-right sb-chevron"></i>
+          </div>
+          <ul class="sb-sub">
+            <li><a href="{% url 'admin_reports' %}" class="sb-sub-link"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
+            <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
+            <li><a href="{% url 'admin_conversations' %}" class="sb-sub-link"><i class="fa-solid fa-comments"></i> <span>Conversations</span></a></li>
+            <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
+            <li><a href="{% url 'admin_support_tickets' %}" class="sb-sub-link"><i class="fa-solid fa-headset"></i> <span data-i18n="nav.support">Tickets Support</span></a></li>
+            <li><a href="{% url 'admin_sla_performance' %}" class="sb-sub-link"><i class="fa-solid fa-stopwatch"></i> <span>Performance SLA</span></a></li>
+            {% if request.user.is_superuser %}
+            <li><a href="{% url 'admin_logs' %}" class="sb-sub-link"><i class="fa-solid fa-scroll"></i> <span data-i18n="nav.logs">Audit Logs</span></a></li>
+            {% endif %}
+          </ul>
+        </nav>
+
+        <div class="sb-footer">Linker &copy; 2026 v1.1.0</div>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="main-content" id="mainContent">
+        <script>
+          (function(){
+            var sb = document.getElementById('sidebar');
+            var mc = document.getElementById('mainContent');
+            if (window.innerWidth < 992) {
+              if (localStorage.getItem('sidebar_mobile_open') === 'true') {
+                sb.classList.add('mobile-open');
+                mc.classList.add('mobile-open');
+              }
+            } else {
+              if (localStorage.getItem('sidebar_desktop_collapsed') === 'true') {
+                sb.classList.add('collapsed');
+                mc.classList.add('sb-collapsed');
+              }
+            }
+          })();
+        </script>
+        <header class="top-navbar">
+          <div class="d-flex align-items-center gap-3">
+            <button class="hd-btn" id="sb-toggle-btn" title="Menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="search-wrap d-none d-md-flex">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="admin-search-input" placeholder="" data-i18n-placeholder="header.search">
+            </div>
+          </div>
+
+          <div class="hd-actions">
+            <button class="hd-btn theme-toggle" title="Basculer le thème" id="theme-toggle-btn" data-handler-attached="true">
+              <i id="theme-icon" class="fa-solid fa-moon"></i>
+              <span class="toggle-label" id="theme-label">Sombre</span>
+            </button>
+
+
+            <a href="{% url 'admin_notifications' %}" class="hd-btn text-decoration-none">
+              <i class="fa-solid fa-bell"></i>
+              {% if unread_admin_notifications > 0 %}
+                <span class="notif-dot">{{ unread_admin_notifications }}</span>
+              {% endif %}
+            </a>
+
+            <div class="dropdown">
+              <div class="user-pill" data-bs-toggle="dropdown">
+                {% if user.avatar %}
+                  <img src="{{ user.avatar.url }}" class="user-avatar" alt="Avatar">
+                {% else %}
+                  <img src="https://ui-avatars.com/api/?name={{ user.display_name }}&background=6366f1&color=fff&bold=true" class="user-avatar" alt="Avatar">
+                {% endif %}
+                <div class="d-none d-sm-block">
+                  <div class="user-name">{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.display_name }}{% endif %}</div>
+                  <div class="user-role">{% if user.is_superuser %}Super Admin{% elif user.role == 'ADMIN' %}Administrateur{% else %}{{ user.get_role_display }}{% endif %}</div>
+                </div>
+                <i class="fa-solid fa-chevron-down ms-1 dropdown-chevron"></i>
+              </div>
+              <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-2 mt-2">
+                <li><a class="dropdown-item rounded-3 py-2 fw-600" href="{% url 'admin_user_detail' request.user.id %}"><i class="fa-solid fa-id-badge me-2"></i> Mon Profil</a></li>
+                {% if request.user.is_superuser %}
+                <li><a class="dropdown-item rounded-3 py-2 fw-600" href="{% url 'admin_settings' %}"><i class="fa-solid fa-gear me-2"></i> Paramètres Globaux</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider opacity-25"></li>
+                <li>
+                  <form action="{% url 'logout' %}?next={% url 'admin_login' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="dropdown-item rounded-3 py-2 fw-600 text-danger"><i class="fa-solid fa-right-from-bracket me-2"></i> Déconnexion</button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </header>
+
+        <section class="content-viewport">
+          {% if messages %}
+            <div class="messages-container animate-up mb-4">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show border-0 shadow-sm rounded-4 d-flex align-items-center alert-card" role="alert">
+                  <div class="alert-icon-wrap me-3 d-flex align-items-center justify-content-center">
+                    {% if message.tags == 'success' %}
+                      <i class="fa-solid fa-circle-check alert-icon-success"></i>
+                    {% elif message.tags == 'error' %}
+                      <i class="fa-solid fa-circle-exclamation alert-icon-error"></i>
+                    {% else %}
+                      <i class="fa-solid fa-circle-info"></i>
+                    {% endif %}
+                  </div>
+                  <div class="fw-700 alert-text">{{ message|safe }}</div>
+                  <button type="button" class="btn-close btn-close-small" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          
+          {% block admin_content %}{% endblock %}
+        </section>
+
+        {% block admin_footer %}{% endblock %}
+      </main>
+    </div>
+  {% endblock %}
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+  /* ══ toggleTheme : fonction globale — icône + label + animation ══ */
+  function toggleTheme(e) {
+    if (e) e.preventDefault();
+    var body     = document.body;
+    var isDark   = body.classList.toggle('dark-mode');
+    document.documentElement.classList.toggle('dark-mode', isDark);
+    var newTheme = isDark ? 'dark' : 'light';
+
+    /* 1. Icône : lune ↔ soleil */
+    var icon = document.getElementById('theme-icon');
+    if (icon) {
+      icon.style.opacity = '0';
+      setTimeout(function() {
+        icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        icon.style.opacity = '1';
+      }, 150);
+    }
+
+    /* 2. Label texte : Sombre ↔ Clair */
+    var label = document.getElementById('theme-label');
+    if (label) {
+      label.style.opacity = '0';
+      setTimeout(function() {
+        label.textContent = isDark ? 'Clair' : 'Sombre';
+        label.style.opacity = '1';
+      }, 150);
+    }
+
+    /* 3. Animation spin du bouton */
+    var btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+      btn.classList.add('spinning');
+      setTimeout(function() { btn.classList.remove('spinning'); }, 600);
+    }
+
+    /* 4. Sync localStorage & Bootstrap theme */
+    localStorage.setItem('linker_global_theme', newTheme);
+    document.documentElement.setAttribute('data-bs-theme', newTheme);
+
+    /* 5. Persister dans la DB (best-effort, silencieux) */
+    var csrf = document.cookie.match(/csrftoken=([^;]+)/);
+    var csrfToken = csrf ? csrf[1] : '';
+    var formEl = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (formEl) csrfToken = formEl.value;
+
+    fetch('/services/admin-panel/settings/', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: 'action=update_preferences'
+         + '&theme=' + newTheme
+         + '&langue=' + (localStorage.getItem('admin_langue') || 'fr')
+         + '&date_format=' + (window.__PREFS_DATE_FORMAT__ || 'dmy')
+         + '&freq=' + (window.__PREFS_FREQ__ || 'daily')
+    }).catch(function() {});
+  }
+
+  /* ── Init icône + label au chargement de la page ── */
+  (function initThemeUI() {
+    var stored = document.body.getAttribute('data-theme')
+                 || localStorage.getItem('linker_global_theme')
+                 || 'light';
+    var isDark = stored === 'dark';
+    var icon  = document.getElementById('theme-icon');
+    var label = document.getElementById('theme-label');
+    if (icon)  icon.className   = isDark ? 'fa-solid fa-sun'  : 'fa-solid fa-moon';
+    if (label) label.textContent = isDark ? 'Clair' : 'Sombre';
+
+    // Attach event listener to the button here
+    var btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+      // Remove any old event listeners just in case
+      btn.replaceWith(btn.cloneNode(true));
+      document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+    }
+  })();
+
+
+  (function() {
+    /**
+     * 📱 Toggle Sidebar (Mobile / Desktop)
+     */
+    window.toggleSidebar = function() {
+      const sb  = document.getElementById('sidebar');
+      const mc  = document.getElementById('mainContent');
+      if (!sb || !mc) return;
+
+      if (window.innerWidth < 992) {
+        /* Mobile : slide in/out */
+        const isMobileOpen = sb.classList.toggle('mobile-open');
+        document.body.classList.toggle('mobile-open', isMobileOpen);
+        localStorage.setItem('sidebar_mobile_open', isMobileOpen);
+      } else {
+        /* Desktop : collapse sidebar + adapt main content */
+        const isCollapsed = sb.classList.toggle('collapsed');
+        mc.classList.toggle('sb-collapsed', isCollapsed);
+        localStorage.setItem('sidebar_desktop_collapsed', isCollapsed);
+      }
+    };
+
+    /**
+     * 🔄 Toggle Submenus
+     */
+    window.toggleSub = function(el) {
+      if (!el) return;
+      const sub = el.nextElementSibling;
+      if (!sub || !sub.classList.contains('sb-sub')) return;
+
+      const isOpen = sub.classList.contains('open');
+      
+      // Close others (Accordion)
+      document.querySelectorAll('.sb-sub.open').forEach(s => {
+        if (s !== sub) {
+          s.classList.remove('open');
+          if (s.previousElementSibling) s.previousElementSibling.classList.remove('open');
+        }
+      });
+
+      if (isOpen) {
+        sub.classList.remove('open');
+        el.classList.remove('open');
+      } else {
+        sub.classList.add('open');
+        el.classList.add('open');
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Attacher le bouton hamburger dans la navbar
+      var toggleBtn = document.getElementById('sb-toggle-btn');
+      var closeBtn = document.getElementById('sb-close-btn');
+      
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', toggleSidebar);
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', toggleSidebar);
+      }
+      
+      // Fermer le sidebar si on clique en dehors (sur mobile)
+      document.addEventListener('click', function(e) {
+        if (window.innerWidth < 992 && document.body.classList.contains('mobile-open')) {
+          var sb = document.getElementById('sidebar');
+          var toggleBtn = document.getElementById('sb-toggle-btn');
+          
+          if (sb && !sb.contains(e.target) && toggleBtn && !toggleBtn.contains(e.target)) {
+            toggleSidebar();
+          }
+        }
+      });
+
+      /* initThemeUI() s'exécute déjà au chargement du script — rien à dupliquer */
+
+      // Language logic removed to enforce French only.
+
+      // Event Delegation for sidebar items
+      var sidebar = document.getElementById('sidebar');
+      if (sidebar) {
+        sidebar.addEventListener('click', (e) => {
+          var item = e.target.closest('.sb-item.has-sub');
+          if (item) {
+            e.preventDefault();
+            toggleSub(item);
+          }
+        });
+      }
+
+      // Auto-activation of links
+      var currentPath = window.location.pathname;
+      document.querySelectorAll('.sb-sub-link').forEach(link => {
+        var href = link.getAttribute('href');
+        
+        // Custom logic for detail pages where URL structure doesn't perfectly match
+        var isActive = false;
+        if (href && currentPath.includes(href) && href !== '/services/' && href !== '/') {
+            isActive = true;
+        } else if (currentPath.includes('/admin-panel/users/') && href.includes('/admin-panel/clients/')) {
+            // Failsafe for user detail page (defaulting to clients menu for users)
+            isActive = true;
+        }
+
+        if (isActive) {
+          link.classList.add('active');
+          var parentSub = link.closest('.sb-sub');
+          if (parentSub) {
+            parentSub.classList.add('open');
+            var trigger = parentSub.previousElementSibling;
+            if (trigger) trigger.classList.add('open');
+          }
+        }
+      });
+
+      // Restore and save sidebar scroll position
+      var sidebarNav = document.querySelector('.sb-nav'); // Scroll is usually on nav or sidebar itself
+      if (sidebar) {
+          var scrollPos = localStorage.getItem('linker_admin_sidebar_scroll');
+          if (scrollPos) {
+              sidebar.scrollTop = parseInt(scrollPos, 10);
+          }
+          window.addEventListener('beforeunload', function() {
+              localStorage.setItem('linker_admin_sidebar_scroll', sidebar.scrollTop);
+          });
+      }
+    });
+  })();
+</script>
+{% endblock %}
+
+{% block admin_modals %}{% endblock %}
+
+
+

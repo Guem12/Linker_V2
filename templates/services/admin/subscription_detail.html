@@ -1,0 +1,197 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Détail Abonnement | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.detail-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(99,102,241,.15); }
+body.dark-mode .detail-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+
+.info-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.5rem; box-shadow: var(--shadow); }
+.info-label { font-size: .65rem; font-weight: 800; letter-spacing: .08em; color: var(--txt-m); text-transform: uppercase; margin-bottom: .5rem; }
+.info-value { font-size: 1.1rem; font-weight: 700; color: var(--txt); overflow-wrap: anywhere; word-break: break-word; }
+
+.badge-active { background: rgba(16,185,129,.1); color: #10b981; padding: .5rem 1rem; border-radius: 20px; font-weight: 700; font-size: .75rem; }
+.badge-expired { background: rgba(239,68,68,.1); color: #ef4444; padding: .5rem 1rem; border-radius: 20px; font-weight: 700; font-size: .75rem; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Hero -->
+<div class="detail-hero animate-up">
+  <div class="position-relative" style="z-index: 1;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(139,92,246,.2); color: #c4b5fd; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Abonnement</span>
+        <h1 class="admin-title mb-1" style="color: #fff !important; font-size: 2rem;">Détail de l'Abonnement</h1>
+        <p class="mb-0" style="color: rgba(199,210,254,.7); font-weight: 500; font-size: .9rem;">Informations détaillées sur l'abonnement de {{ subscription.user.get_full_name|default:subscription.user.display_name }}</p>
+      </div>
+      <div>
+        {% if is_active %}
+          <span class="badge-active">Actif</span>
+        {% else %}
+          <span class="badge-expired">Expiré</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- User Info -->
+<div class="row g-4 mb-4 animate-up" style="animation-delay: .1s;">
+  <div class="col-lg-4">
+    <div class="info-card">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 60px; height: 60px; background: var(--gradient-primary); font-size: 1.2rem;">
+          {{ subscription.user.display_name|slice:":1"|upper }}
+        </div>
+        <div>
+          <div class="fw-800" style="color: var(--txt); font-size: 1.1rem;">{{ subscription.user.get_full_name|default:subscription.user.display_name }}</div>
+          <div class="small" style="color: var(--txt-m);">{{ subscription.user.email }}</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <span class="badge rounded-pill px-3 py-2 fw-700" style="background: var(--p-glow); color: var(--p); font-size: .7rem;">{{ subscription.user.get_role_display }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="info-card h-100">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="info-label">Plan</div>
+          <div class="info-value">{{ subscription.plan.name }}</div>
+          <div class="small" style="color: var(--txt-m);">{{ subscription.plan.price_fcfa|intcomma }} FCFA</div>
+        </div>
+        <div class="col-md-4">
+          <div class="info-label">Date Début</div>
+          <div class="info-value">{{ subscription.start_date|date:"d/m/Y" }}</div>
+          <div class="small" style="color: var(--txt-m);">{{ subscription.start_date|date:"H:i" }}</div>
+        </div>
+        <div class="col-md-4">
+          <div class="info-label">Date Fin</div>
+          <div class="info-value">{{ subscription.end_date|date:"d/m/Y" }}</div>
+          <div class="small" style="color: var(--txt-m);">{{ subscription.end_date|date:"H:i" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Plan Details -->
+<div class="row g-4 mb-4 animate-up" style="animation-delay: .2s;">
+  <div class="col-12">
+    <div class="info-card">
+      <h5 class="fw-800 mb-4" style="color: var(--txt);">Détails du Plan</h5>
+      <div class="row g-4">
+        <div class="col-md-3">
+          <div class="info-label">Max Propositions</div>
+          <div class="info-value">
+            {% if subscription.plan.max_proposals_per_month == -1 %}
+            Illimité
+            {% else %}
+            {{ subscription.plan.max_proposals_per_month }}
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="info-label">Max Demandes</div>
+          <div class="info-value">
+            {% if subscription.plan.max_requests_per_month == -1 %}
+            Illimité
+            {% else %}
+            {{ subscription.plan.max_requests_per_month }}
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="info-label">Messagerie</div>
+          <div class="info-value">
+            {% if subscription.plan.has_messaging %}
+            <i class="fas fa-check-circle text-success"></i> Oui
+            {% else %}
+            <i class="fas fa-times-circle text-danger"></i> Non
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="info-label">Notifications Temps Réel</div>
+          <div class="info-value">
+            {% if subscription.plan.has_real_time_notifications %}
+            <i class="fas fa-check-circle text-success"></i> Oui
+            {% else %}
+            <i class="fas fa-times-circle text-danger"></i> Non
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gestionnaire de compte dédié -->
+<div class="row g-4 mb-4 animate-up" style="animation-delay: .25s;">
+  <div class="col-12">
+    <div class="info-card">
+      <h5 class="fw-800 mb-4" style="color: var(--txt);"><i class="fa-solid fa-user-tie me-2" style="color: var(--p);"></i>Gestionnaire de compte dédié</h5>
+      <div class="row g-4 align-items-center">
+        <div class="col-md-6">
+          {% if subscription.managed_by %}
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 52px; height: 52px; background: var(--gradient-primary); font-size: 1rem; flex-shrink: 0;">
+                {{ subscription.managed_by.display_name|slice:":1"|upper }}
+              </div>
+              <div>
+                <div class="fw-800" style="color: var(--txt);">{{ subscription.managed_by.display_name }}</div>
+                <div class="small" style="color: var(--txt-m);">{{ subscription.managed_by.title|default:"Gestionnaire de compte" }}</div>
+                <div class="small" style="color: var(--txt-m);">
+                  {% if subscription.managed_by.email %}<i class="fa-solid fa-envelope me-1"></i>{{ subscription.managed_by.email }}{% endif %}
+                  {% if subscription.managed_by.phone_number %} · <i class="fa-solid fa-phone me-1"></i>{{ subscription.managed_by.phone_number }}{% endif %}
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-muted py-3">
+              <i class="fa-solid fa-circle-info me-1"></i>
+              Aucun gestionnaire assigné{% if is_active %} — l'attribution est automatique pour les plans Business/Entreprise{% endif %}.
+            </div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <form method="post" class="d-flex gap-2 flex-wrap align-items-center">
+            {% csrf_token %}
+            <select name="manager_id" class="form-select" style="border-radius: 12px; max-width: 280px;">
+              <option value="">— Aucun gestionnaire —</option>
+              {% for m in managers %}
+              <option value="{{ m.id }}" {% if subscription.managed_by_id == m.id %}selected{% endif %}>{{ m.display_name }}{% if m.title %} — {{ m.title }}{% endif %}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" name="action" value="assign" class="btn btn-primary" style="border-radius: 12px;">
+              <i class="fa-solid fa-user-tie me-1"></i> Assigner
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Actions -->
+<div class="row g-4 animate-up" style="animation-delay: .3s;">
+  <div class="col-12">
+    <div class="info-card">
+      <h5 class="fw-800 mb-4" style="color: var(--txt);">Actions</h5>
+      <div class="d-flex gap-3 flex-wrap">
+        
+        <a href="{% url 'admin_user_detail' subscription.user.id %}" class="btn btn-primary" style="border-radius: 12px;">
+          <i class="fas fa-user me-2"></i>Voir le profil utilisateur
+        </a>
+        <a href="{% url 'admin_user_subscriptions' subscription.user.id %}" class="btn btn-info" style="border-radius: 12px;">
+          <i class="fas fa-history me-2"></i>Historique des abonnements
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

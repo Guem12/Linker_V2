@@ -1,0 +1,38 @@
+/* CSS extrait de templates\services\client\all_proposals_list.html */
+
+/* Spécificités Mobile */
+    @media (max-width: 768px) {
+        .provider-card-header {
+            border-right: none !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+        }
+        .proposal-price-section {
+            flex-direction: column;
+            align-items: flex-start !important;
+        }
+        .proposal-badges {
+            text-align: left !important;
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .proposal-actions-container {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 15px;
+        }
+        .proposal-actions-container .received-date {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        .proposal-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        .proposal-btns .btn {
+            width: 100%;
+        }
+    }

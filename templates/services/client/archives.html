@@ -1,0 +1,420 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block title %}Historique | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+<link rel="stylesheet" href="{% static 'css/cl_archives.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container py-4 animate-up">
+
+
+
+    <!-- ✦ Hero Banner -->
+
+    <div class="archives-hero mb-4">
+
+        <div class="hero-icon">
+
+            <i class="fa-solid fa-clock-rotate-left"></i>
+
+        </div>
+
+        <h1>Historique des Missions</h1>
+
+        <p>Consultez l'historique complet de vos missions terminées et annulées.</p>
+
+    </div>
+
+
+
+    <!-- ✦ Statistiques -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-md-4 col-lg">
+
+            <div class="stat-card-arc">
+
+                <div class="stat-icon-arc icon-arc-violet">
+
+                    <i class="fa-solid fa-layer-group"></i>
+
+                </div>
+
+                <div class="stat-number-arc">{{ total_archived }}</div>
+
+                <div class="stat-label-arc">Total historique</div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+
+            <div class="stat-card-arc">
+
+                <div class="stat-icon-arc icon-arc-emerald">
+
+                    <i class="fa-solid fa-circle-check"></i>
+
+                </div>
+
+                <div class="stat-number-arc">{{ completed_count }}</div>
+
+                <div class="stat-label-arc">Terminées</div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+
+            <div class="stat-card-arc">
+
+                <div class="stat-icon-arc icon-arc-rose">
+
+                    <i class="fa-solid fa-circle-xmark"></i>
+
+                </div>
+
+                <div class="stat-number-arc">{{ cancelled_count }}</div>
+
+                <div class="stat-label-arc">Annulées</div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-md-6 col-lg">
+
+            <div class="stat-card-arc">
+
+                <div class="stat-icon-arc icon-arc-amber">
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                </div>
+
+                <div class="stat-number-arc" style="font-size: 1.35rem;">{{ total_spent|floatformat:0 }}</div>
+
+                <div class="stat-label-arc">FCFA dépensés</div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-md-6 col-lg">
+
+            <div class="stat-card-arc">
+
+                <div class="stat-icon-arc icon-arc-cyan">
+
+                    <i class="fa-solid fa-stopwatch"></i>
+
+                </div>
+
+                <div class="stat-number-arc">{{ avg_completion_days }}</div>
+
+                <div class="stat-label-arc">Jours (moy.)</div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ✦ Section Filtres -->
+
+    <div class="filters-section">
+
+        <div class="filters-title">
+
+            <i class="fa-solid fa-sliders"></i>
+
+            Filtres de recherche
+
+        </div>
+
+        <form method="get" class="filters-grid" id="filters-form">
+
+            <div class="filter-group">
+
+                <label for="status"><i class="fa-solid fa-tag me-1 text-primary"></i>Statut</label>
+
+                <select name="status" id="status">
+
+                    <option value="">Tous les statuts</option>
+
+                    <option value="terminee" {% if current_status == 'terminee' %}selected{% endif %}>✅ Terminée</option>
+
+                    <option value="annulee" {% if current_status == 'annulee' %}selected{% endif %}>❌ Annulée</option>
+
+                </select>
+
+            </div>
+
+            <div class="filter-group">
+
+                <label for="category"><i class="fa-solid fa-folder me-1 text-primary"></i>Catégorie</label>
+
+                <select name="category" id="category">
+
+                    <option value="">Toutes les catégories</option>
+
+                    {% for category in categories %}
+
+                    <option value="{{ category.id }}" {% if current_category == category.id|stringformat:"s" %}selected{% endif %}>
+
+                        {{ category.name }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="filter-group">
+
+                <label for="date_from"><i class="fa-solid fa-calendar-days me-1 text-primary"></i>Date début</label>
+
+                <input type="date" name="date_from" id="date_from" value="{{ current_date_from }}">
+
+            </div>
+
+            <div class="filter-group">
+
+                <label for="date_to"><i class="fa-solid fa-calendar-check me-1 text-primary"></i>Date fin</label>
+
+                <input type="date" name="date_to" id="date_to" value="{{ current_date_to }}">
+
+            </div>
+
+        </form>
+
+        <div class="filter-actions">
+
+            <button type="submit" form="filters-form" class="btn-filter-apply">
+
+                <i class="fa-solid fa-magnifying-glass"></i> Appliquer
+
+            </button>
+
+            <a href="{% url 'client_archives' %}" class="btn-filter-reset">
+
+                <i class="fa-solid fa-rotate-left"></i> Réinitialiser
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ✦ Liste des archives -->
+
+    <div class="archives-list">
+
+        {% for request in archived_requests %}
+
+        <div class="archive-card {% if request.status == 'annulee' %}cancelled{% endif %}">
+
+            <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+
+                <div>
+
+                    <h3 class="archive-title">{{ request.title }}</h3>
+
+                    <div class="archive-meta">
+
+                        <span class="meta-chip">
+
+                            <i class="fa-solid fa-folder-open"></i>
+
+                            {{ request.category.name|default:"Général" }}
+
+                        </span>
+
+                        <span class="meta-chip">
+
+                            <i class="fa-solid fa-coins"></i>
+
+                            {{ request.budget_fcfa }} FCFA
+
+                        </span>
+
+                        {% if request.deadline %}
+
+                        <span class="meta-chip">
+
+                            <i class="fa-solid fa-calendar-alt"></i>
+
+                            {{ request.deadline|date:"d/m/Y" }}
+
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+                <span class="badge-arc {% if request.status == 'terminee' %}badge-arc-completed{% else %}badge-arc-cancelled{% endif %}">
+
+                    {% if request.status == 'terminee' %}
+
+                        <i class="fa-solid fa-circle-check"></i>
+
+                    {% else %}
+
+                        <i class="fa-solid fa-circle-xmark"></i>
+
+                    {% endif %}
+
+                    {{ request.get_status_display }}
+
+                </span>
+
+            </div>
+
+
+
+            {% if request.description %}
+
+            <div class="archive-description">
+
+                {{ request.description|truncatewords:25 }}
+
+            </div>
+
+            {% endif %}
+
+
+
+            <div class="archive-footer">
+
+                <div class="archive-dates">
+
+                    <span><i class="fa-regular fa-clock"></i> Créée le {{ request.created_at|date:"d M Y" }}</span>
+
+                    {% if request.completed_at %}
+
+                    <span><i class="fa-solid fa-flag-checkered"></i> Clôturée le {{ request.completed_at|date:"d M Y" }}</span>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="archive-actions">
+
+                    <a href="{% url 'client_proposals' request.id %}" class="btn-arc-action">
+
+                        <i class="fa-solid fa-eye"></i> Voir
+
+                    </a>
+
+                    {% if request.status == 'en_cours' %}
+
+                    <a href="{% url 'client_report_issue' request.id %}" class="btn-arc-action btn-arc-danger">
+
+                        <i class="fa-solid fa-triangle-exclamation"></i> Signaler
+
+                    </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="empty-state-arc">
+
+            <div class="empty-icon">
+
+                <i class="fa-solid fa-box-open"></i>
+
+            </div>
+
+            <h3>Aucune archive trouvée</h3>
+
+            <p>Vous n'avez pas encore de missions terminées ou annulées. Elles apparaîtront ici une fois vos projets clôturés.</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+
+    <!-- ✦ Pagination -->
+
+    {% if is_paginated %}
+
+    <div class="pagination-arc">
+
+        {% if page_obj.has_previous %}
+
+            <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+
+                <i class="fa-solid fa-chevron-left me-1"></i>Précédent
+
+            </a>
+
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+
+            {% if page_obj.number == num %}
+
+                <span class="current">{{ num }}</span>
+
+            {% else %}
+
+                <a href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+
+            {% endif %}
+
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+
+                Suivant<i class="fa-solid fa-chevron-right ms-1"></i>
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    {% endif %}
+
+
+
+</div>
+
+{% endblock %}
+

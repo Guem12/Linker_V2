@@ -1,0 +1,97 @@
+/* ══════════════════════════════════════════════════════════════
+   LINKER — LISTE DES PROPOSITIONS CLIENTS
+   Design System Phase 7 | Mobile-First | Emerald Identity
+   ══════════════════════════════════════════════════════════════ */
+
+.breadcrumb-item a {
+    color: var(--primary, #10b981) !important;
+    font-weight: 700;
+}
+
+.breadcrumb-item.active {
+    color: var(--text-muted, #64748b) !important;
+    font-weight: 600;
+}
+
+.bg-soft-primary {
+    background: rgba(16, 185, 129, 0.05) !important;
+    border-color: rgba(16, 185, 129, 0.1) !important;
+}
+
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+}
+
+.avatar-container {
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-body, #f8fafc);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-fallback {
+    font-weight: 800;
+    color: var(--primary, #10b981);
+    font-size: 1.2rem;
+}
+
+.text-indigo {
+    color: var(--primary-dark, #047857) !important;
+}
+
+.btn-outline-indigo {
+    color: var(--primary, #10b981);
+    border-color: var(--primary, #10b981);
+    background: transparent;
+    border-radius: 50px;
+    padding: 0.5rem 1.5rem;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.btn-outline-indigo:hover {
+    background: rgba(16, 185, 129, 0.08);
+    color: var(--primary-dark, #047857);
+    border-color: var(--primary-dark, #047857);
+}
+
+.border-dashed {
+    border-style: dashed !important;
+}
+
+/* ── DARK MODE ── */
+body.dark-mode .bg-soft-primary {
+    background: rgba(16, 185, 129, 0.08) !important;
+}
+
+body.dark-mode .avatar-container {
+    background: var(--bg-body-dark, #0f172a);
+}
+
+body.dark-mode .avatar-fallback {
+    color: var(--primary-light, #34d399);
+}
+
+body.dark-mode .btn-outline-indigo {
+    color: var(--primary-light, #34d399);
+    border-color: var(--primary-light, #34d399);
+}
+
+body.dark-mode .btn-outline-indigo:hover {
+    background: rgba(52, 211, 153, 0.08);
+    color: #ffffff;
+    border-color: #ffffff;
+}

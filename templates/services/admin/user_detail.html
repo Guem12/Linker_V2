@@ -1,0 +1,496 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Détail Utilisateur | {{ user_obj.display_name }} | Linker{% endblock %}
+
+{% block admin_content %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'admin_users' %}">Utilisateurs</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ user_obj.display_name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <!-- Profil Card -->
+    <div class="col-lg-4">
+        <div class="admin-card p-4 text-center">
+            <div class="profile-avatar mx-auto mb-4" style="width: 120px; height: 120px;">
+                {% if user_obj.avatar %}
+                    <img src="{{ user_obj.avatar.url }}" alt="{{ user_obj.display_name }} avatar" class="rounded-circle w-100 h-100 object-fit-cover shadow">
+                {% else %}
+                    <div class="rounded-circle w-100 h-100 d-flex align-items-center justify-content-center bg-soft-indigo fw-800 fs-1 shadow-sm">
+                        {{ user_obj.display_name|first|upper }}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <h4 class="fw-800 mb-1">{{ user_obj.display_name }}</h4>
+            <p class="text-muted mb-1 text-break">{{ user_obj.email }}</p>
+            <p class="fw-700 text-dark small"><i class="fas fa-phone-alt me-1 text-primary"></i> {{ user_obj.phone_number|default:"Aucun numéro" }}</p>
+            
+            <div class="mb-4">
+                <span class="badge {% if user_obj.role == 'PRESTATAIRE' %}bg-soft-indigo text-indigo{% elif user_obj.role == 'ADMIN' or user_obj.is_superuser %}bg-soft-rose text-rose{% else %}bg-soft-cyan text-cyan{% endif %} badge-admin fs-6 px-4">
+                    {% if user_obj.is_superuser %}Super Admin{% else %}{{ user_obj.get_role_display }}{% endif %}
+                </span>
+            </div>
+            
+            <hr>
+            
+            <div class="text-start mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">ID</span>
+                    <span class="fw-700">#{{ user_obj.id }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Inscrit le</span>
+                    <span class="fw-700">{{ user_obj.date_joined|date:"d M Y" }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Dernière connexion</span>
+                    <span class="fw-700">{{ user_obj.last_login|naturaltime|default:"Jamais" }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Vérification</span>
+                    <span class="verification-status">
+                        {% if user_obj.is_verified_profile %}
+                            <span class="text-primary fw-700"><i class="fas fa-check-circle"></i> Vérifié</span>
+                        {% else %}
+                            <span class="text-muted fw-700">Non vérifié</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Statut compte</span>
+                    <span>
+                        {% if user_obj.is_active_account %}
+                            <span class="text-primary fw-700"><i class="fas fa-check-circle"></i> Actif</span>
+                        {% else %}
+                            <span class="text-danger fw-700"><i class="fas fa-ban"></i> Suspendu</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2">
+                <form action="{% url 'admin_user_verify' user_obj.id %}" method="post" class="verify-profile-form">
+                    {% csrf_token %}
+                    {% if user_obj.is_verified_profile %}
+                        <button type="submit" class="btn btn-outline-warning w-100 rounded-pill">
+                            <i class="fas fa-times-circle me-2"></i> Retirer la vérification
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-success w-100 rounded-pill">
+                            <i class="fas fa-check-circle me-2"></i> Vérifier le profil
+                        </button>
+                    {% endif %}
+                </form>
+                
+                <form action="{% url 'admin_user_toggle' user_obj.id %}" method="post">
+                    {% csrf_token %}
+                    {% if user_obj.is_active_account %}
+                        <button type="submit" class="btn btn-outline-danger w-100 rounded-pill">
+                            <i class="fas fa-ban me-2"></i> Suspendre le compte
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-emerald w-100 rounded-pill">
+                            <i class="fas fa-undo me-2"></i> Réactiver le compte
+                        </button>
+                    {% endif %}
+                </form>
+
+                <a href="{% url 'admin_user_edit' user_obj.id %}" class="btn btn-primary w-100 rounded-pill">
+                    <i class="fas fa-edit me-2"></i> Modifier le compte
+                </a>
+
+                {% if user_obj != request.user %}
+                <a href="{% url 'admin_user_delete' user_obj.id %}" class="btn btn-outline-danger w-100 rounded-pill">
+                    <i class="fas fa-trash me-2"></i> Supprimer
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Content -->
+    <div class="col-lg-8">
+        {% if user_obj.role == 'CLIENT' %}
+            <!-- (Contenu Client déjà implémenté précédemment) -->
+            <!-- 1. Informations Principales & Localisation -->
+            <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                <h5 class="fw-800 mb-4 text-dark"><i class="fas fa-info-circle me-2 text-primary"></i> Informations Principales</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 bg-light">
+                            <div class="small text-muted mb-1">Nom complet</div>
+                            <div class="fw-800">{{ user_obj.get_full_name|default:user_obj.display_name }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 bg-light">
+                            <div class="small text-muted mb-1">Contact</div>
+                            <div class="fw-800">{{ user_obj.phone_number|default:"Non renseigné" }}</div>
+                            <div class="small text-primary">{{ user_obj.email }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="p-3 rounded-4 bg-soft-sky border border-sky border-opacity-10">
+                            <div class="small text-muted mb-1">Localisation (Mali)</div>
+                            <div class="fw-800 text-dark">
+                                <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                {% if client_profile and client_profile.region_obj %}
+                                    {{ client_profile.region_obj.nom }}
+                                    {% if client_profile.quartier %}, {{ client_profile.quartier.nom }}{% endif %}
+                                {% elif user_obj.client_profile and user_obj.client_profile.region_obj %}
+                                    {{ user_obj.client_profile.region_obj.nom }}
+                                    {% if user_obj.client_profile.quartier %}, {{ user_obj.client_profile.quartier.nom }}{% endif %}
+                                {% else %}
+                                    {{ user_obj.city|default:"Ville non précisée" }}
+                                {% endif %}
+                                {% if user_obj.country %}<span class="text-muted small">({{ user_obj.country }})</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Historique des Demandes & Missions -->
+            <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-800 mb-0"><i class="fas fa-tasks me-2 text-primary"></i> Historique des Demandes</h5>
+                    <span class="badge bg-soft-indigo text-indigo rounded-pill">{{ requests.count }} demande(s)</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle text-nowrap">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="small fw-700">Titre de la mission</th>
+                                <th class="small fw-700">Date</th>
+                                <th class="small fw-700">Budget</th>
+                                <th class="small fw-700">Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in requests %}
+                            <tr>
+                                <td class="fw-800 small">{{ req.title }}</td>
+                                <td class="text-muted small">{{ req.created_at|date:"d/m/Y" }}</td>
+                                <td class="fw-700 small text-primary">{{ req.budget_fcfa|intcomma }} FCFA</td>
+                                <td>
+                                    <span class="badge {% if req.status == 'terminee' %}bg-success{% elif req.status == 'en_cours' %}bg-primary{% elif req.status == 'annulee' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill small" style="font-size: 0.6rem;">
+                                        {{ req.get_status_display|upper }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted small">Aucune demande publiée.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- 3. Prestataires Contactés -->
+                <div class="col-md-6">
+                    <div class="admin-card p-4 h-100 border-0 shadow-sm">
+                        <h5 class="fw-800 mb-4"><i class="fas fa-address-book me-2 text-primary"></i> Prestataires Contactés</h5>
+                        <div class="space-y-3">
+                            {% for provider in contacted_providers %}
+                            <div class="d-flex align-items-center gap-3 p-2 rounded-4 border border-light">
+                                <div style="width: 40px; height: 40px;">
+                                    {% if provider.avatar %}
+                                        <img src="{{ provider.avatar.url }}" alt="{{ provider.get_full_name|default:provider.display_name }} avatar" class="rounded-circle w-100 h-100 object-fit-cover shadow-sm">
+                                    {% else %}
+                                        <div class="rounded-circle w-100 h-100 bg-soft-indigo d-flex align-items-center justify-content-center fw-800 small text-primary">
+                                            {{ provider.display_name|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <div class="fw-800 text-dark text-truncate small">{{ provider.get_full_name|default:provider.display_name }}</div>
+                                    <div class="text-muted" style="font-size: 0.6rem;">{{ provider.provider_profile.title|default:"Expert Linker" }}</div>
+                                </div>
+                                <a href="{% url 'admin_user_detail' provider.id %}" class="btn btn-sm btn-light rounded-circle"><i class="fas fa-eye"></i></a>
+                            </div>
+                            {% empty %}
+                            <p class="text-center py-4 text-muted small">Aucun contact établi.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Notes données (Reviews) -->
+                <div class="col-md-6">
+                    <div class="admin-card p-4 h-100 border-0 shadow-sm">
+                        <h5 class="fw-800 mb-4"><i class="fas fa-star me-2 text-warning"></i> Avis Laissés</h5>
+                        <div class="space-y-3">
+                            {% for review in reviews_given %}
+                            <div class="p-3 rounded-4 bg-light border-0">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-800 small text-dark">{{ review.provider.display_name }}</span>
+                                    <div class="text-warning small">
+                                        {% for i in "12345" %}
+                                            <i class="{% if forloop.counter <= review.rating %}fas{% else %}far{% endif %} fa-star"></i>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="mb-0 text-muted italic small" style="font-size: 0.75rem;">"{{ review.comment|truncatechars:80 }}"</p>
+                            </div>
+                            {% empty %}
+                            <p class="text-center py-4 text-muted small">Aucun avis laissé.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% elif user_obj.role == 'PRESTATAIRE' %}
+            <!-- 1. Performance & Réputation -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="admin-card p-4 text-center border-0 shadow-sm">
+                        <div class="text-warning mb-2 fs-3">
+                            <i class="fas fa-star"></i> {{ provider_profile.reputation_score|floatformat:1 }}
+                        </div>
+                        <div class="small text-muted fw-700">Note Moyenne</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-4 text-center border-0 shadow-sm">
+                        <div class="text-primary mb-2 fs-3">
+                            <i class="fas fa-check-circle"></i> {{ provider_profile.completed_missions }}
+                        </div>
+                        <div class="small text-muted fw-700">Missions Réalisées</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-4 text-center border-0 shadow-sm">
+                        <div class="text-success mb-2 fs-3">
+                            <i class="fas fa-wallet"></i> {{ provider_profile.total_earned_fcfa|intcomma }}
+                        </div>
+                        <div class="small text-muted fw-700">Revenus (FCFA)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Expertise & Conditions -->
+            <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                <h5 class="fw-800 mb-4"><i class="fas fa-award me-2 text-primary"></i> Expertise & Profil</h5>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="small text-muted fw-700 d-block mb-1">Domaine de compétence</label>
+                            <span class="fw-800 text-dark">{{ provider_profile.title|default:"Non renseigné" }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-muted fw-700 d-block mb-1">Contact direct</label>
+                            <span class="fw-800 text-primary">{{ user_obj.phone_number|default:"Non renseigné" }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-muted fw-700 d-block mb-1">Expérience</label>
+                            <span class="badge bg-soft-indigo text-indigo px-3">{{ provider_profile.get_categorie_experience_display }}</span>
+                        </div>
+                        <div>
+                            <label class="small text-muted fw-700 d-block mb-1">Compétences</label>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                {% for skill in provider_profile.competences.all %}
+                                <span class="badge bg-light text-dark border small fw-600">{{ skill.nom }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="small text-muted fw-700 d-block mb-1">Tarification</label>
+                            <span class="fw-800 text-primary">{{ provider_profile.flat_rate_fcfa|default:0|intcomma }} FCFA / mission</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-muted fw-700 d-block mb-1">Disponibilité</label>
+                            <span class="badge bg-primary bg-opacity-10 text-primary px-3">{{ provider_profile.get_disponibilite_display }}</span>
+                        </div>
+                        <div>
+                            <label class="small text-muted fw-700 d-block mb-1">Zone d'intervention</label>
+                            <span class="fw-800 text-dark">
+                                <i class="fas fa-map-marker-alt me-2 text-danger"></i>
+                                {% if provider_profile.region_obj %}
+                                    {{ provider_profile.region_obj.nom }}
+                                    {% if provider_profile.quartier %}, {{ provider_profile.quartier.nom }}{% endif %}
+                                {% else %}
+                                    {{ user_obj.city|default:"Ville non précisée" }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Services Proposés -->
+            <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                <h5 class="fw-800 mb-4"><i class="fas fa-concierge-bell me-2 text-primary"></i> Services Proposés</h5>
+                <div class="row g-3">
+                    {% for offer in service_offers %}
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 border border-light bg-light bg-opacity-50">
+                            <div class="fw-800 text-dark mb-1">{{ offer.title }}</div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-primary fw-700 small">{{ offer.price_fcfa|intcomma }} FCFA</span>
+                                <span class="text-muted small">Livré en {{ offer.delivery_days }}j</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small px-3">Aucun service spécifique créé.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 4. Vérification des Documents -->
+            <div class="admin-card p-4 mb-4 border-0 shadow-sm bg-soft-indigo">
+                <h5 class="fw-800 mb-3 text-primary"><i class="fas fa-file-contract me-2"></i> Vérification des Documents</h5>
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-700 text-dark">Curriculum Vitae (CV)</div>
+                        <div class="small text-muted">Vérifiez l'expérience déclarée par le prestataire.</div>
+                    </div>
+                    {% if provider_profile.cv_file %}
+                        <a href="{{ provider_profile.cv_file.url }}" target="_blank" class="btn btn-primary rounded-pill px-4">
+                            <i class="fas fa-download me-2"></i> Consulter le CV
+                        </a>
+                    {% else %}
+                        <span class="text-danger small fw-700">Aucun fichier déposé</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 5. Historique Clients -->
+            <div class="admin-card p-4 border-0 shadow-sm">
+                <h5 class="fw-800 mb-4"><i class="fas fa-users me-2 text-primary"></i> Historique Clients</h5>
+                <div class="d-flex flex-wrap gap-3">
+                    {% for client in past_clients %}
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-pill bg-light border">
+                        {% if client.avatar %}
+                            <img src="{{ client.avatar.url }}" class="rounded-circle" width="30" height="30" alt="{{ client.get_full_name|default:client.display_name }} avatar">
+                        {% else %}
+                            <div class="rounded-circle bg-white d-flex align-items-center justify-content-center fw-800 text-muted avatar-fallback" aria-label="{{ client.get_full_name|default:client.display_name }} avatar">{{ client.display_name|first|upper }}</div>
+                        {% endif %}
+                        <span class="small fw-700 pe-2">{{ client.get_full_name|default:client.display_name }}</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small">Aucun client passé.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Footer Section (Logs & Signalements) pour tous -->
+        {% if user_obj.role != 'CLIENT' %}
+        <div class="admin-card p-4 mt-4 border-0 shadow-sm">
+            <h5 class="fw-800 mb-4"><i class="fas fa-flag me-2 text-danger"></i> Signalements & Litiges</h5>
+            <div class="list-group list-group-flush">
+                {% for report in user_reports %}
+                <div class="list-group-item bg-transparent px-0">
+                    <div class="d-flex justify-content-between">
+                        <div class="fw-700 small">{{ report.get_reason_display }}</div>
+                        <span class="badge {% if report.status == 'resolu' %}bg-soft-success text-success{% else %}bg-soft-danger text-danger{% endif %} rounded-pill small">
+                            {% if report.status == 'resolu' %}Résolu{% else %}Ouvert{% endif %}
+                        </span>
+                    </div>
+                    <div class="text-muted small mt-1">{{ report.description|truncatechars:100 }}</div>
+                </div>
+                {% empty %}
+                <p class="text-center py-4 text-muted small">Aucun signalement associé.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('.verify-profile-form');
+    if (form) {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalHtml = submitBtn.innerHTML;
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Traitement...';
+            
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // Update verification badges/texts on the screen
+                    document.querySelectorAll('.verification-status').forEach(el => {
+                        const isProfileDetail = el.classList.contains('profile-detail-status');
+                        if (data.is_verified) {
+                            el.innerHTML = `<span class="text-primary fw-700"><i class="fas fa-check-circle"></i> ${isProfileDetail ? 'Profil Vérifié' : 'Vérifié'}</span>`;
+                        } else {
+                            el.innerHTML = '<span class="text-muted fw-700">Non vérifié</span>';
+                        }
+                    });
+                    
+                    // Update the button inside the form
+                    if (data.is_verified) {
+                        submitBtn.className = 'btn btn-outline-warning w-100 rounded-pill';
+                        submitBtn.innerHTML = '<i class="fas fa-times-circle me-2"></i> Retirer la vérification';
+                    } else {
+                        submitBtn.className = 'btn btn-success w-100 rounded-pill';
+                        submitBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i> Vérifier le profil';
+                    }
+                    
+                    // Show a custom alert/notification
+                    const container = document.querySelector('.content-viewport');
+                    if (container) {
+                        const alertDiv = document.createElement('div');
+                        alertDiv.className = 'alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 d-flex align-items-center animate-up mb-4';
+                        alertDiv.style.cssText = 'background:var(--card); border:1px solid var(--border)!important;';
+                        alertDiv.innerHTML = `
+                            <div class="alert-icon-wrap me-3 d-flex align-items-center justify-content-center" style="width:36px; height:36px; border-radius:10px; background:rgba(99,102,241,0.1); color:var(--p);">
+                                <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                            </div>
+                            <div class="fw-700" style="color:var(--txt); font-size:0.9rem;">${data.message}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="font-size:0.7rem;"></button>
+                        `;
+                        // Insert alert at top of viewport
+                        container.insertBefore(alertDiv, container.firstChild);
+                        // Auto-hide after 5 seconds
+                        setTimeout(() => {
+                            try {
+                                const bsAlert = new bootstrap.Alert(alertDiv);
+                                bsAlert.close();
+                            } catch (e) {
+                                alertDiv.remove();
+                            }
+                        }, 5000);
+                    }
+                }
+            } catch (err) {
+                console.error('Error toggling verification:', err);
+                submitBtn.innerHTML = originalHtml;
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+
+
+

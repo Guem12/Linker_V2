@@ -1,0 +1,230 @@
+/* CSS extrait de templates\accounts\profile_form.html */
+
+.profile-card {
+        background: var(--bg-card);
+        border: 1px solid rgba(16, 185, 129, 0.06);
+        border-radius: 28px;
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+    }
+
+    .avatar-upload-wrap {
+        position: relative;
+        width: 160px;
+        height: 160px;
+        margin: 0 auto 2rem;
+    }
+    .avatar-preview-img {
+        width: 100%; height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: center;
+        aspect-ratio: 1 / 1;
+        border: 5px solid white;
+        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+    }
+    .avatar-placeholder-div {
+        width: 100%; height: 100%;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 3.5rem; font-weight: 800;
+        color: white;
+        background: var(--gradient-primary);
+        border: 5px solid white;
+        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+    }
+    .avatar-edit-btn {
+        position: absolute;
+        bottom: 5px; right: 5px;
+        width: 45px; height: 45px;
+        background: var(--gradient-primary);
+        color: white;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        border: 3px solid white;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    .avatar-edit-btn:hover { transform: scale(1.1); }
+
+    .input-label {
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .custom-form-control {
+        background: rgba(16, 185, 129, 0.02) !important;
+        border: 1.5px solid rgba(16, 185, 129, 0.1) !important;
+        border-radius: 14px !important;
+        padding: 0.75rem 1rem !important;
+        transition: all 0.3s ease !important;
+    }
+    
+    .d-block {
+        display: block !important;
+    }
+    
+    .d-none {
+        display: none !important;
+    }
+
+    .profile-sidebar-card {
+        top: 100px;
+    }
+
+    .profile-user-name {
+        color: var(--text-main);
+    }
+
+    .profile-role-badge {
+        background: var(--gradient-primary);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .profile-verification-border {
+        border-color: rgba(16, 185, 129, 0.08) !important;
+    }
+
+    .provider-profile-card {
+        border-left: 6px solid var(--primary);
+    }
+
+    .client-profile-card {
+        border-left: 6px solid var(--secondary);
+    }
+
+    .client-profile-title {
+        color: var(--secondary);
+        border-color: rgba(49, 46, 129, 0.1);
+    }
+
+    .currency-prefix {
+        background: var(--gradient-primary);
+        border: none;
+        border-radius: 14px 0 0 14px;
+        font-size: 0.85rem;
+        letter-spacing: 0.05em;
+    }
+
+    .budget-input {
+        border-radius: 0 14px 14px 0 !important;
+    }
+
+    .text-muted-custom {
+        color: var(--text-muted);
+    }
+
+    .form-check-label-emphasis {
+        color: var(--text-main);
+    }
+
+    .btn-rounded-lg {
+        border-radius: 16px;
+    }
+
+    .info-icon {
+        color: var(--primary);
+    }
+
+    .custom-form-control:focus {
+        border-color: var(--primary) !important;
+        background: var(--bg-card) !important;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+    }
+
+    .section-title {
+        font-weight: 800;
+        color: var(--primary);
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid rgba(16, 185, 129, 0.05);
+        display: flex; align-items: center; gap: 0.75rem;
+    }
+
+    /* 🌙 Mode Sombre */
+    /* Style Choices.js Premium */
+    .choices {
+        margin-bottom: 0;
+    }
+    .choices__inner {
+        background: rgba(16, 185, 129, 0.02) !important;
+        border: 1.5px solid rgba(16, 185, 129, 0.1) !important;
+        border-radius: 14px !important;
+        padding: 0.5rem 1rem !important;
+        min-height: 50px;
+    }
+    .choices__list--multiple .choices__item {
+        background: var(--gradient-primary) !important;
+        border: none !important;
+        border-radius: 50px !important;
+        padding: 4px 12px !important;
+        font-weight: 700 !important;
+        font-size: 0.8rem !important;
+        margin-bottom: 4px !important;
+    }
+    .choices__list--dropdown {
+        background: var(--bg-card) !important;
+        border-radius: 14px !important;
+        border: 1px solid rgba(16, 185, 129, 0.1) !important;
+        box-shadow: var(--shadow-lg) !important;
+        margin-top: 5px !important;
+        z-index: 1000 !important;
+    }
+    .choices__item--selectable.is-highlighted {
+        background-color: rgba(16, 185, 129, 0.05) !important;
+        color: var(--primary) !important;
+    }
+
+    /* Mode Sombre Choices.js */
+    body.dark-mode .choices__inner {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        color: white !important;
+    }
+    body.dark-mode .choices__list--dropdown {
+        background: #1e293b !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    body.dark-mode .choices__item--selectable {
+        color: white !important;
+    }
+    body.dark-mode .choices__input {
+        background: transparent !important;
+        color: white !important;
+    }
+    body.dark-mode .choices__item--selectable.is-highlighted {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: white !important;
+    }
+
+    body.dark-mode .profile-card {
+        background: var(--bg-card-dark);
+        border-color: rgba(255, 255, 255, 0.05);
+    }
+    body.dark-mode .custom-form-control {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .custom-form-control::placeholder {
+        color: rgba(255, 255, 255, 0.4) !important;
+    }
+    body.dark-mode .custom-form-control:focus {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border-color: var(--primary-light) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .input-label {
+        color: var(--text-muted-dark);
+    }
+    body.dark-mode .bg-light {
+        background: rgba(255, 255, 255, 0.03) !important;
+    }

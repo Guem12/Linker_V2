@@ -1,0 +1,586 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load widget_tweaks humanize %}
+
+
+
+{% block title %}Missions Disponibles | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_available_requests.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row g-4 animate-up">
+
+    
+
+    <div class="col-12">
+        
+        <!-- Barre de Filtres Horizontale -->
+        <div class="filter-bar-horizontal mb-4 p-3 rounded-4" style="background: var(--bg-card); border: 1px solid var(--glass-border); box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
+            <form method="get" class="row g-3 align-items-end">
+                
+                <!-- CATÉGORIE -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="filter-label small fw-bold mb-1" for="category" style="color: var(--text-main);">
+                        <i class="fa-regular fa-folder-open text-primary"></i> Catégorie
+                    </label>
+                    <select id="category" name="category" class="modern-select form-select rounded-pill" onchange="this.form.submit()">
+                        <option value="">Toutes les catégories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- QUARTIER -->
+                <div class="col-md-3 col-sm-6">
+                    <label class="filter-label small fw-bold mb-1" for="quartier" style="color: var(--text-main);">
+                        <i class="fa-solid fa-location-dot text-primary"></i> Quartier
+                    </label>
+                    <select id="quartier" name="quartier" class="modern-select form-select rounded-pill" onchange="this.form.submit()">
+                        <option value="">Tous les quartiers</option>
+                        <optgroup label="🏘️ Commune I">
+                            <option value="Banconi" {% if request.GET.quartier == 'Banconi' %}selected{% endif %}>Banconi</option>
+                            <option value="Boulkassombougou" {% if request.GET.quartier == 'Boulkassombougou' %}selected{% endif %}>Boulkassombougou</option>
+                            <option value="Djélibougou" {% if request.GET.quartier == 'Djélibougou' %}selected{% endif %}>Djélibougou</option>
+                            <option value="Doumanzana" {% if request.GET.quartier == 'Doumanzana' %}selected{% endif %}>Doumanzana</option>
+                            <option value="Fadjiguila" {% if request.GET.quartier == 'Fadjiguila' %}selected{% endif %}>Fadjiguila</option>
+                            <option value="Sotuba" {% if request.GET.quartier == 'Sotuba' %}selected{% endif %}>Sotuba</option>
+                            <option value="Korofina" {% if request.GET.quartier == 'Korofina' %}selected{% endif %}>Korofina</option>
+                            <option value="Sikoroni" {% if request.GET.quartier == 'Sikoroni' %}selected{% endif %}>Sikoroni</option>
+                        </optgroup>
+                        <!-- Les autres communes sont ignorées pour ne pas surcharger, on va laisser celles de base -->
+                    </select>
+                </div>
+                
+                <!-- EXPÉRIENCE -->
+                <div class="col-md-2 col-sm-6">
+                    <label class="filter-label small fw-bold mb-1" style="color: var(--text-main);"><i class="fa-solid fa-graduation-cap text-primary"></i> Expérience</label>
+                    <select name="experience_min" class="modern-select form-select rounded-pill" onchange="this.form.submit()">
+                        <option value="">Tout</option>
+                        <option value="0" {% if request.GET.experience_min == '0' %}selected{% endif %}>🌟 0-2</option>
+                        <option value="2" {% if request.GET.experience_min == '2' %}selected{% endif %}>📈 2-5</option>
+                        <option value="5" {% if request.GET.experience_min == '5' %}selected{% endif %}>✅ 5-10</option>
+                    </select>
+                </div>
+                
+                <!-- STATUT -->
+                <div class="col-md-2 col-sm-6">
+                    <label class="filter-label small fw-bold mb-1" style="color: var(--text-main);"><i class="fa-solid fa-flag text-primary"></i> Statut</label>
+                    <select name="status" class="modern-select form-select rounded-pill" onchange="this.form.submit()">
+                        <option value="">Tout</option>
+                        <option value="open" {% if request.GET.status == 'open' %}selected{% endif %}>🟢 Ouvert</option>
+                        <option value="in_progress" {% if request.GET.status == 'in_progress' %}selected{% endif %}>🟡 En cours</option>
+                    </select>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="col-md-2 col-sm-12 d-flex justify-content-end gap-2">
+                    <button type="submit" class="btn btn-primary rounded-pill w-100 fw-bold">Filtrer</button>
+                    {% if request.GET %}
+                        <a href="{% url 'provider_requests' %}" class="btn btn-light border rounded-circle d-flex align-items-center justify-content-center text-muted" style="width: 40px; height: 40px;" title="Réinitialiser">
+                            <i class="fa-solid fa-undo"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    
+    <!-- ============================================
+
+         SECTION PRINCIPALE - LISTE DES MISSIONS
+
+    ============================================ -->
+
+    <div class="col-12">
+
+        
+
+        <div class="mb-4">
+
+            <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0 d-inline-flex align-items-center gap-2 hover-up" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; color: var(--text-main);">
+
+                <i class="fa-solid fa-arrow-left small"></i>
+
+                <span class="fw-700 small">Dashboard</span>
+
+            </a>
+
+        </div>
+
+        <!-- EN-TÊTE -->
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+
+            <div>
+
+                <h2 class="fw-800 text-gradient mb-1">
+
+                    <i class="fa-solid fa-briefcase me-2"></i>Explorer les Opportunités
+
+                </h2>
+
+                <p class="mb-0" style="color: var(--text-muted);">
+
+                    <i class="fa-regular fa-file-lines me-1"></i> {{ available_requests.count }} mission(s) trouvée(s)
+
+                </p>
+
+            </div>
+
+        </div>
+
+        
+
+        <!-- 📊 BANNIÈRE QUOTA D'ABONNEMENT -->
+
+        {% if quota_proposals.percentage >= 100 %}
+
+        <div class="alert border-0 rounded-4 mb-4 shadow-sm" style="background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03)); border-left: 4px solid #ef4444 !important;">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="rounded-3 p-2" style="background: rgba(239,68,68,0.1);">
+
+                    <i class="fa-solid fa-lock text-danger fa-lg"></i>
+
+                </div>
+
+                <div class="flex-grow-1">
+
+                    <h6 class="fw-800 text-danger mb-1">Quota de candidatures atteint</h6>
+
+                    <p class="mb-0 small text-muted">Vous avez utilisé {{ quota_proposals.used }}/{{ quota_proposals.total }} candidatures ce mois.</p>
+
+                </div>
+
+                <a href="{% url 'subscription_upgrade' %}" class="btn btn-danger btn-sm rounded-pill fw-800 px-4 flex-shrink-0">
+
+                    <i class="fa-solid fa-gem me-1"></i>Passer Premium
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% elif quota_proposals.percentage >= 80 %}
+
+        <div class="alert border-0 rounded-4 mb-4 shadow-sm" style="background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(245,158,11,0.03)); border-left: 4px solid #f59e0b !important;">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="rounded-3 p-2" style="background: rgba(245,158,11,0.1);">
+
+                    <i class="fa-solid fa-triangle-exclamation text-warning fa-lg"></i>
+
+                </div>
+
+                <div class="flex-grow-1">
+
+                    <h6 class="fw-800 mb-1" style="color: #d97706;">Quota bientôt atteint</h6>
+
+                    <p class="mb-0 small text-muted">{{ quota_proposals.used }}/{{ quota_proposals.total }} candidatures utilisées — il vous en reste {{ quota_proposals.total|add:"-"|add:quota_proposals.used }} ce mois.</p>
+
+                </div>
+
+                <a href="{% url 'subscription_upgrade' %}" class="btn btn-sm rounded-pill fw-800 px-4 flex-shrink-0" style="background: #f59e0b; color: white;">
+
+                    <i class="fa-solid fa-rocket me-1"></i>Augmenter
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+
+        <!-- GRILLE DES MISSIONS -->
+
+        <div class="row g-4">
+
+            {% for service_request in available_requests %}
+
+            <div class="col-md-6">
+
+                <div class="mission-card-grid h-100 position-relative">
+
+                    <!-- BOUTON FAVORIS -->
+
+                    <form action="{% url 'toggle_favorite' %}" method="POST" class="position-absolute" style="top: 10px; right: 10px; z-index: 10;">
+
+                        {% csrf_token %}
+
+                        <input type="hidden" name="project_id" value="{{ service_request.id }}">
+
+                        <button type="submit" class="btn btn-white rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0 border" style="width: 32px; height: 32px; background: white;" title="{% if service_request.id in favorite_project_ids %}Retirer des favoris{% else %}Ajouter aux favoris{% endif %}">
+
+                            <i class="fa-{% if service_request.id in favorite_project_ids %}solid{% else %}regular{% endif %} fa-heart {% if service_request.id in favorite_project_ids %}text-danger{% endif %}" style="font-size: 0.8rem;"></i>
+
+                        </button>
+
+                    </form>
+
+                    
+
+                    <!-- EN-TÊTE DE LA CARTE -->
+
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+
+                        <span class="badge bg-primary bg-opacity-10 rounded-pill px-3 py-2 fw-700" style="font-size: 0.7rem;">
+
+                            <i class="fa-regular fa-folder me-1"></i>{{ service_request.category.name|upper }}
+
+                        </span>
+
+                        <span class="small" style="color: var(--text-dim); margin-right: 35px;">
+                            <i class="fa-regular fa-calendar me-1"></i>{{ service_request.created_at|date:"d M Y" }}
+                        </span>
+
+                    </div>
+
+                    
+
+                    <!-- TITRE -->
+
+                    <h5 class="fw-800 mb-3" style="color: var(--primary);">{{ service_request.title }}</h5>
+
+                    
+
+                    <!-- DESCRIPTION (LIMITÉE À 30 MOTS) -->
+
+                    <p class="small mb-3 line-clamp-3" style="color: var(--text-muted);">
+
+                        <i class="fa-regular fa-message me-1"></i> {{ service_request.description|truncatewords:30 }}
+
+                    </p>
+
+                    
+
+                    <!-- COMPÉTENCES REQUISES (AFFICHAGE TAGS) -->
+
+                    {% if service_request.competences_requises.exists %}
+
+                    <div class="mb-3">
+
+                        <div class="d-flex flex-wrap gap-1">
+
+                            {% for comp in service_request.competences_requises.all|slice:":4" %}
+
+                                <span class="badge bg-soft-primary rounded-pill small px-2 py-1">
+
+                                    <i class="fa-solid fa-tag me-1" style="font-size: 0.6rem;"></i>{{ comp.nom }}
+
+                                </span>
+
+                            {% endfor %}
+
+                            {% if service_request.competences_requises.count > 4 %}
+
+                                <span class="badge bg-light text-muted rounded-pill small px-2 py-1">
+
+                                    +{{ service_request.competences_requises.count|add:"-4" }}
+
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    {% endif %}
+
+                    
+
+                    <!-- INFORMATIONS MISSION (BUDGET, LIEU, EXPÉRIENCE) -->
+
+                    <div class="d-flex flex-wrap gap-3 mb-3 small fw-600" style="color: var(--text-muted);">
+
+                        <span title="Budget">
+
+                            <i class="fa-solid fa-sack-xmark me-1" style="color: var(--accent-warm);"></i> 
+
+                            {{ service_request.budget_fcfa|intcomma }} FCFA
+
+                        </span>
+
+                        
+
+                        {% if service_request.quartier_mission or service_request.region_obj or service_request.city %}
+
+                            <span title="Localisation" class="d-inline-flex align-items-center me-3">
+
+                                <i class="fa-solid fa-location-dot me-1" style="color: var(--coral);"></i> 
+
+                                {% if service_request.quartier_mission %}
+
+                                    Bamako - {{ service_request.quartier_mission.nom }}
+
+                                {% elif service_request.region_obj %}
+
+                                    Mali - {{ service_request.region_obj.nom }}
+
+                                {% elif service_request.quartier %}
+
+                                    Bamako - {{ service_request.quartier }}
+
+                                {% elif service_request.region %}
+
+                                    Mali - {{ service_request.region }}
+
+                                {% else %}
+
+                                    {{ service_request.city|default:service_request.client.city|default:"Bamako" }}
+
+                                {% endif %}
+
+                            </span>
+
+                        {% endif %}
+
+                        
+
+                        {% if service_request.experience_years_required > 0 %}
+
+                            <span title="Expérience requise">
+
+                                <i class="fa-solid fa-chart-simple me-1" style="color: var(--primary);"></i> 
+
+                                {{ service_request.experience_years_required }} an(s)
+
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    
+
+                        <!-- CLIENT ET BOUTON POSTULER -->
+
+                        <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between">
+
+                            <div class="d-flex align-items-center gap-2">
+
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 32px; height: 32px; font-size: 0.7rem; background: var(--gradient-accent);">
+
+                                    {{ service_request.client.display_name|slice:":1"|upper }}
+
+                                </div>
+
+                                <span class="small fw-700" style="color: var(--primary);">
+
+                                    <i class="fa-regular fa-user me-1"></i>{{ service_request.client.get_full_name|default:service_request.client.display_name }}
+
+                                </span>
+
+                            </div>
+
+                            {% if quota_proposals.percentage >= 100 %}
+
+                                <a href="{% url 'subscription_upgrade' %}" class="btn btn-outline-danger btn-sm px-3 fw-700">
+
+                                    <i class="fa-solid fa-lock me-1"></i>Quota atteint
+
+                                </a>
+
+                            {% else %}
+
+                                <a href="{% url 'provider_propose' service_request.id %}" class="btn btn-success btn-sm px-4 fw-700 shadow-sm">
+
+                                    Postuler <i class="fa-solid fa-paper-plane ms-1"></i>
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <!-- AUCUNE MISSION TROUVÉE -->
+
+            <div class="col-12">
+
+                <div class="card p-5 text-center border-0 shadow-sm" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.02), rgba(6, 182, 212, 0.02)); border: 2px dashed var(--border-light);">
+
+                    <i class="fa-solid fa-inbox fa-3x mb-3" style="color: var(--text-dim);"></i>
+
+                    <h4 class="fw-700" style="color: var(--text-muted);">Aucune mission disponible</h4>
+
+                    <p class="mb-3" style="color: var(--text-muted);">
+
+                        Ajustez vos filtres ou revenez plus tard pour voir les nouvelles opportunités.
+
+                    </p>
+
+                    <a href="{% url 'provider_requests' %}" class="btn btn-outline-primary btn-sm px-4">
+
+                        <i class="fa-solid fa-arrows-rotate me-2"></i>Réinitialiser les filtres
+
+                    </a>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        
+
+        <!-- ============================================
+
+             PAGINATION
+
+        ============================================ -->
+
+        {% if is_paginated %}
+
+        <nav class="mt-5">
+
+            <ul class="pagination justify-content-center">
+
+                {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+
+                            <i class="fa-solid fa-angles-left"></i>
+
+                        </a>
+
+                    </li>
+
+                    <li class="page-item">
+
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+
+                            <i class="fa-solid fa-angle-left"></i>
+
+                        </a>
+
+                    </li>
+
+                {% endif %}
+
+                
+
+                <li class="page-item active">
+
+                    <span class="page-link">
+
+                        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+
+                    </span>
+
+                </li>
+
+                
+
+                {% if page_obj.has_next %}
+
+                    <li class="page-item">
+
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+
+                            <i class="fa-solid fa-angle-right"></i>
+
+                        </a>
+
+                    </li>
+
+                    <li class="page-item">
+
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+
+                            <i class="fa-solid fa-angles-right"></i>
+
+                        </a>
+
+                    </li>
+
+                {% endif %}
+
+            </ul>
+
+        </nav>
+
+        {% endif %}
+
+        <!-- FIN PAGINATION -->
+
+        
+
+    </div>
+
+    <!-- FIN SECTION PRINCIPALE -->
+
+    
+
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const filterForm = document.querySelector('.filter-panel form');
+
+        if (filterForm) {
+
+            const dynamicInputs = filterForm.querySelectorAll('select, input[type="number"]');
+
+            dynamicInputs.forEach(input => {
+
+                input.addEventListener('change', () => {
+
+                    const grid = document.querySelector('.col-lg-9');
+
+                    if (grid) grid.style.opacity = '0.5';
+
+                    filterForm.submit();
+
+                });
+
+            });
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
+
+
+
+
+

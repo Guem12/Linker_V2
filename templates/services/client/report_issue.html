@@ -1,0 +1,494 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block title %}Signaler un problème | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+<link rel="stylesheet" href="{% static 'css/cl_report_issue.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="issue-report-container">
+
+    <div class="issue-header">
+
+        <h1>🚨 Signaler un problème</h1>
+
+        <p>Nous sommes là pour vous aider. Décrivez le problème rencontré pour que nous puissions intervenir rapidement.</p>
+
+    </div>
+
+
+
+    {% if service_request %}
+
+    <div class="service-request-info">
+
+        <h4>📋 Mission concernée</h4>
+
+        <div class="service-request-details">
+
+            <div class="detail-item">
+
+                <span class="detail-label">Titre</span>
+
+                <span class="detail-value">{{ service_request.title }}</span>
+
+            </div>
+
+            <div class="detail-item">
+
+                <span class="detail-label">Budget</span>
+
+                <span class="detail-value">{{ service_request.budget_fcfa }} FCFA</span>
+
+            </div>
+
+            <div class="detail-item">
+
+                <span class="detail-label">Statut</span>
+
+                <span class="detail-value">{{ service_request.get_status_display }}</span>
+
+            </div>
+
+            <div class="detail-item">
+
+                <span class="detail-label">Date de création</span>
+
+                <span class="detail-value">{{ service_request.created_at|date:"d/m/Y" }}</span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+
+
+    <div class="issue-form-card">
+
+        <form method="post" id="issueReportForm">
+
+            {% csrf_token %}
+
+            
+
+            <div class="form-section">
+
+                <h3>🎯 Type de problème</h3>
+
+                <div class="issue-type-grid">
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="qualite" required>
+
+                        <div class="issue-type-icon">⚠️</div>
+
+                        <div class="issue-type-title">Problème de qualité</div>
+
+                        <div class="issue-type-description">Le travail ne correspond pas aux standards attendus</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="retard" required>
+
+                        <div class="issue-type-icon">⏰</div>
+
+                        <div class="issue-type-title">Retard de livraison</div>
+
+                        <div class="issue-type-description">Le prestataire ne respecte pas les délais</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="paiement" required>
+
+                        <div class="issue-type-icon">💰</div>
+
+                        <div class="issue-type-title">Litige de paiement</div>
+
+                        <div class="issue-type-description">Désaccord sur les termes financiers</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="communication" required>
+
+                        <div class="issue-type-icon">💬</div>
+
+                        <div class="issue-type-title">Communication</div>
+
+                        <div class="issue-type-description">Difficultés de communication avec le prestataire</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="perimetre" required>
+
+                        <div class="issue-type-icon">📏</div>
+
+                        <div class="issue-type-title">Changement de périmètre</div>
+
+                        <div class="issue-type-description">Le travail demandé a été modifié</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="conduite" required>
+
+                        <div class="issue-type-icon">🚫</div>
+
+                        <div class="issue-type-title">Conduite inappropriée</div>
+
+                        <div class="issue-type-description">Comportement non professionnel</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="technique" required>
+
+                        <div class="issue-type-icon">🔧</div>
+
+                        <div class="issue-type-title">Problème technique</div>
+
+                        <div class="issue-type-description">Difficultés techniques ou outils</div>
+
+                    </label>
+
+                    
+
+                    <label class="issue-type-card">
+
+                        <input type="radio" name="issue_type" value="autre" required>
+
+                        <div class="issue-type-icon">📝</div>
+
+                        <div class="issue-type-title">Autre</div>
+
+                        <div class="issue-type-description">Autre type de problème</div>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="form-section">
+
+                <h3>📝 Détails du problème</h3>
+
+                
+
+                <div class="mb-3">
+
+                    <label for="{{ form.title.id_for_label }}" class="form-label fw-600" style="color: var(--text-main);">{{ form.title.label }}</label>
+
+                    {{ form.title }}
+
+                    {% if form.title.errors %}
+
+                        <div class="text-danger mt-1">
+
+                            {% for error in form.title.errors %}
+
+                                <small>{{ error }}</small>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+
+                <div class="mb-3">
+
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-600" style="color: var(--text-main);">{{ form.description.label }}</label>
+
+                    {{ form.description }}
+
+                    <div class="help-text">
+
+                        Soyez aussi précis que possible. Incluez les dates, les personnes concernées, et toutes les informations qui pourraient nous aider à résoudre ce problème rapidement.
+
+                    </div>
+
+                    {% if form.description.errors %}
+
+                        <div class="text-danger mt-1">
+
+                            {% for error in form.description.errors %}
+
+                                <small>{{ error }}</small>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+
+            <div class="form-section">
+
+                <h3>🚨 Priorité</h3>
+
+                <div class="priority-selector">
+
+                    <label class="priority-option">
+
+                        <input type="radio" name="priority" value="low" required>
+
+                        <span class="priority-label">🟢 Faible</span>
+
+                        <span class="priority-description">Mineur, ne bloque pas la mission</span>
+
+                    </label>
+
+                    
+
+                    <label class="priority-option">
+
+                        <input type="radio" name="priority" value="medium" required>
+
+                        <span class="priority-label">🟡 Moyen</span>
+
+                        <span class="priority-description">Gênant mais contournable</span>
+
+                    </label>
+
+                    
+
+                    <label class="priority-option">
+
+                        <input type="radio" name="priority" value="high" required>
+
+                        <span class="priority-label">🔴 Élevé</span>
+
+                        <span class="priority-description">Bloque le bon déroulement</span>
+
+                    </label>
+
+                    
+
+                    <label class="priority-option">
+
+                        <input type="radio" name="priority" value="urgent" required>
+
+                        <span class="priority-label">🚨 Urgent</span>
+
+                        <span class="priority-description">Critique, intervention immédiate</span>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="warning-box">
+
+                <h4>⚠️ Important</h4>
+
+                <p>Notre équipe d'administrateurs examinera votre signalement dans les plus brefs délais. Un litige injustifié ou abusif pourrait entraîner des sanctions sur votre compte. Nous vous recommandons de toujours tenter une résolution amiable avant de signaler.</p>
+
+            </div>
+
+
+
+            <button type="submit" class="btn-submit">
+
+                🚨 Signaler le problème
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Gérer la sélection des types de problème
+
+    const issueTypeCards = document.querySelectorAll('.issue-type-card');
+
+    issueTypeCards.forEach(card => {
+
+        card.addEventListener('click', function() {
+
+            issueTypeCards.forEach(c => c.classList.remove('selected'));
+
+            this.classList.add('selected');
+
+        });
+
+    });
+
+
+
+    // Gérer la sélection de priorité
+
+    const priorityOptions = document.querySelectorAll('.priority-option');
+
+    priorityOptions.forEach(option => {
+
+        option.addEventListener('click', function() {
+
+            priorityOptions.forEach(o => o.classList.remove('selected'));
+
+            this.classList.add('selected');
+
+        });
+
+    });
+
+
+
+    // Validation du formulaire
+
+    const form = document.getElementById('issueReportForm');
+
+    form.addEventListener('submit', function(e) {
+
+        const issueType = document.querySelector('input[name="issue_type"]:checked');
+
+        const priority = document.querySelector('input[name="priority"]:checked');
+
+        
+
+        if (!issueType) {
+
+            e.preventDefault();
+
+            alert('Veuillez sélectionner un type de problème');
+
+            return;
+
+        }
+
+        
+
+        if (!priority) {
+
+            e.preventDefault();
+
+            alert('Veuillez sélectionner une priorité');
+
+            return;
+
+        }
+
+        
+
+        // Confirmer avant soumission
+
+        e.preventDefault(); // Stop normal submission
+
+        Swal.fire({
+
+            title: "Signaler ce problème ?",
+
+            text: "Une équipe d'administrateurs examinera votre demande.",
+
+            icon: "warning",
+
+            showCancelButton: true,
+
+            confirmButtonColor: "var(--danger, #ef4444)",
+
+            cancelButtonColor: "var(--text-muted, #64748b)",
+
+            confirmButtonText: "Oui, signaler",
+
+            cancelButtonText: "Annuler",
+
+            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+            color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+            customClass: {
+
+                popup: 'rounded-4 shadow-lg border-0',
+
+                confirmButton: 'btn btn-danger rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+            },
+
+            buttonsStyling: false
+
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                e.target.submit();
+
+            }
+
+        });
+
+    });
+
+});
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+{% endblock %}
+
+
+
+
+
+
+

@@ -1,0 +1,80 @@
+/* CSS extrait de templates\services\provider\ongoing_missions.html */
+
+.mission-row {
+
+        background: var(--bg-card);
+
+        border-radius: 20px;
+
+        padding: 1.25rem 1.5rem;
+
+        border: 1px solid var(--glass-border);
+
+        margin-bottom: 1rem;
+
+        transition: all 0.2s ease;
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 1.5rem;
+
+    }
+
+
+
+    .mission-row:hover {
+
+        border-color: var(--primary-light);
+
+        background: rgba(16, 185, 129, 0.02);
+
+    }
+
+    
+
+    body.dark-mode .mission-row {
+
+        background: var(--bg-card-dark);
+
+        border-color: rgba(255, 255, 255, 0.06);
+
+    }
+
+    body.dark-mode .mission-item-title {
+        color: var(--text-main-dark) !important;
+    }
+
+@media (max-width: 768px) {
+    .mission-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        padding: 1.25rem 1rem;
+    }
+
+    .mission-item-title {
+        font-size: 1.05rem;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .mission-actions-row {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.5rem !important;
+    }
+
+    .mission-actions-row .btn,
+    .mission-actions-row .badge {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.85rem;
+        white-space: normal !important;
+        text-align: center;
+        max-width: 100%;
+    }
+}
+
+

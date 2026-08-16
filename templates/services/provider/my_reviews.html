@@ -1,0 +1,227 @@
+{% extends 'user_dashboard_base.html' %}
+
+
+
+{% block title %}Mes Avis | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_my_reviews.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row g-4 animate-up">
+
+    <!-- Stats and Rating Overview -->
+
+    <div class="col-lg-4">
+
+        <div class="card border-0 shadow-sm h-100 glass" style="padding: 0; overflow: hidden;">
+
+            <div class="rating-hero text-center text-white position-relative" style="z-index: 1;">
+
+                <div class="display-1 fw-800 mb-2">{{ avg_rating|floatformat:1 }}</div>
+
+                <div class="fs-3 mb-3" style="color: var(--accent-warm);">
+
+                    {% for i in "12345"|make_list %}
+
+                        <i class="fa-{% if forloop.counter <= avg_rating %}solid{% else %}regular{% endif %} fa-star"></i>
+
+                    {% endfor %}
+
+                </div>
+
+                <p class="small opacity-80 mb-0">Basé sur {{ reviews.count }} avis vérifiés</p>
+
+            </div>
+
+            
+
+            <div class="p-4">
+
+                <p class="small fw-700 text-uppercase mb-3" style="color: var(--text-dim); font-size: 0.7rem; letter-spacing: 0.08em;">Détails des notes</p>
+
+                {% for i in "54321"|make_list %}
+
+                <div class="d-flex align-items-center gap-2 mb-2">
+
+                    <span class="small fw-700" style="width: 20px; color: var(--text-muted);">{{ i }}</span>
+
+                    <i class="fa-solid fa-star small" style="color: var(--accent-warm);"></i>
+
+                    <div class="rating-bar flex-grow-1">
+
+                        <div class="rating-bar-fill js-progress" data-width="{% if reviews.count > 0 %}{% widthratio 100 reviews.count 100 %}{% else %}0{% endif %}"></div>
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Reviews List -->
+
+    <div class="col-lg-8">
+
+        <div class="mb-4">
+
+            <h1 class="fw-800 text-gradient mb-1">
+
+                <i class="fa-solid fa-star me-3 opacity-75"></i>Retours d'Expériences Clients
+
+            </h1>
+
+            <p style="color: var(--text-muted);">Ce que les clients disent de votre travail sur Linker.</p>
+
+        </div>
+
+
+
+        {% for review in reviews %}
+
+        <div class="review-card shadow-sm">
+
+            <div class="d-flex justify-content-between align-items-start mb-3">
+
+                <div class="d-flex align-items-center gap-3">
+
+                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-800 text-white" style="width: 48px; height: 48px; background: var(--gradient-accent);">
+
+                        {{ review.client.display_name|slice:":1"|upper }}
+
+                    </div>
+
+                    <div>
+
+                        <h6 class="fw-800 mb-0" style="color: var(--primary);">{{ review.client.get_full_name|default:review.client.display_name }}</h6>
+
+                        <small style="color: var(--text-dim);">{{ review.created_at|date:"d F Y" }}</small>
+
+                    </div>
+
+                </div>
+
+                <div style="color: var(--accent-warm);">
+
+                    {% for i in "12345"|make_list %}
+
+                        <i class="fa-{% if forloop.counter <= review.rating %}solid{% else %}regular{% endif %} fa-star small"></i>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            
+
+            <p class="mb-3" style="color: var(--text-main);">" {{ review.comment }} "</p>
+
+            
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div class="d-inline-block px-3 py-1 rounded-pill" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+
+                    <small class="fw-700 small-xs" style="color: var(--primary);">PROJET : {{ review.service_request.title }}</small>
+
+                </div>
+
+                
+
+                {% if not review.provider_reply %}
+
+                    <a href="{% url 'provider_review_reply' review.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+
+                        <i class="fas fa-reply me-1"></i> Répondre
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+
+
+            {% if review.provider_reply %}
+
+                <div class="mt-4 ms-md-4 p-4 rounded-4 position-relative" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <div class="d-flex align-items-center gap-2">
+
+                            <div class="bg-primary p-1 rounded-circle">
+
+                                <i class="fas fa-reply text-white small px-1"></i>
+
+                            </div>
+
+                            <span class="small fw-800 text-primary text-uppercase ls-1" style="font-size: 0.65rem;">Votre Réponse</span>
+
+                        </div>
+
+                        <small class="text-muted small fw-600">{{ review.reply_at|date:"d M Y" }}</small>
+
+                    </div>
+
+                    <p class="mb-3 text-secondary" style="font-style: italic; line-height: 1.6;">" {{ review.provider_reply }} "</p>
+
+                    <a href="{% url 'provider_review_reply' review.id %}" class="btn btn-link btn-sm p-0 text-decoration-none text-primary fw-bold" style="font-size: 0.75rem;">
+
+                        <i class="fas fa-edit me-1"></i> Modifier la réponse
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        {% empty %}
+
+        <div class="card p-5 text-center border-0 shadow-sm border-dashed" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.02), rgba(49, 46, 129, 0.02));">
+
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto" style="width: 90px; height: 90px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(245, 158, 11, 0.08));">
+
+                <i class="fa-solid fa-comment-slash fa-2x" style="color: var(--primary); opacity: 0.5;"></i>
+
+            </div>
+
+            <h3 class="fw-800" style="color: var(--text-muted);">Aucun avis pour l'instant</h3>
+
+            <p class="mb-0" style="color: var(--text-muted);">Les avis apparaîtront ici une fois que vous aurez terminé vos premières missions.</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

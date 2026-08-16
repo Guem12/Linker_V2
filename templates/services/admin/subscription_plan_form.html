@@ -1,0 +1,32 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Modifier Plan d'Abonnement | Linker Admin{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-800 mb-0"><i class="fa-solid fa-pen me-2 text-primary"></i>Modifier le plan : {{ object.name }}</h2>
+    
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <div class="alert alert-info rounded-3">
+            <i class="fa-solid fa-info-circle me-2"></i>
+            <strong>Info :</strong> Mettez <code>-1</code> pour indiquer une limite illimitée (affiché comme ∞).
+        </div>
+        
+        <form method="post">
+            {% csrf_token %}
+            {{ form|crispy }}
+            <hr class="my-4">
+            <div class="text-end">
+                <a href="{% url 'admin_subscription_plans' %}" class="btn btn-light px-4 py-2 me-2">Annuler</a>
+                <button type="submit" class="btn btn-primary px-5 py-2 fw-700 shadow-sm">
+                    <i class="fa-solid fa-save me-2"></i>Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

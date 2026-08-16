@@ -1,0 +1,69 @@
+/* CSS extrait de templates\services\provider\portfolio_list.html */
+
+.portfolio-card {
+
+        background: var(--bg-card);
+
+        border: 1px solid var(--glass-border);
+
+        border-radius: 22px;
+
+        overflow: hidden;
+
+        transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+
+    }
+
+    .portfolio-card:hover {
+
+        transform: translateY(-8px);
+
+        box-shadow: var(--shadow);
+
+        border-color: var(--primary);
+
+    }
+
+    .portfolio-card:hover .portfolio-img-wrap img,
+
+    .portfolio-card:hover .portfolio-img-wrap .portfolio-placeholder {
+
+        transform: scale(1.06);
+
+    }
+
+    .portfolio-img-wrap {
+
+        overflow: hidden;
+
+        height: 200px;
+
+    }
+
+    .portfolio-img-wrap img,
+
+    .portfolio-img-wrap .portfolio-placeholder {
+
+        transition: transform 0.5s ease;
+
+        height: 100%;
+
+        width: 100%;
+
+        object-fit: cover;
+
+    }
+
+    .portfolio-placeholder {
+
+        background: var(--bg-body);
+
+        display: flex; align-items: center; justify-content: center;
+
+    }
+
+
+
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-clamp: 2; }
+
+    .border-dashed { border-style: dashed !important; border-width: 2px !important; }

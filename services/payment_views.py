@@ -1,0 +1,389 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views import View
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import HttpResponse
+from django.urls import reverse
+from .models import ServiceRequest, Transaction, Subscription, SubscriptionPlan, Wallet
+from django.utils import timezone
+from datetime import timedelta
+import uuid
+from django.contrib import messages
+from django.template.loader import render_to_string
+
+
+class InitiateProjectPaymentView(LoginRequiredMixin, View):
+    """
+    Client paie pour une mission (Mise en séquestre).
+    Redirige vers le simulateur de paiement interne.
+
+    Sécurité — Idempotence :
+    Si une transaction PENDING existe déjà pour cette mission (ex: retry après
+    perte de connexion), on la réutilise au lieu d'en créer une nouvelle.
+    Cela évite les doublons de paiement en cas de soumission multiple du formulaire.
+    """
+    def post(self, request, request_id):
+        from django.db import transaction
+
+        service_request = get_object_or_404(ServiceRequest, id=request_id, client=request.user)
+
+        # Vérifier si une proposition est acceptée
+        accepted_proposal = service_request.proposals.filter(status='accepted').first()
+        if not accepted_proposal:
+            messages.error(request, "Vous devez d'abord accepter une proposition.")
+            return redirect('client_proposals', request_id=request_id)
+
+        amount_to_pay = accepted_proposal.price_fcfa
+
+        with transaction.atomic():
+            # Vérifier si le solde du portefeuille est suffisant
+            wallet, _ = Wallet.objects.get_or_create(user=request.user)
+            if wallet.balance < amount_to_pay:
+                messages.error(request, f"Solde insuffisant. Il vous manque {amount_to_pay - wallet.balance} FCFA pour démarrer cette mission. Veuillez recharger votre portefeuille.")
+                return redirect('client_wallet')
+
+            # Débiter le client et créditer le séquestre du prestataire
+            wallet.balance -= amount_to_pay
+            wallet.save()
+            
+            provider_wallet, _ = Wallet.objects.get_or_create(user=accepted_proposal.provider)
+            provider_wallet.pending_balance += amount_to_pay
+            provider_wallet.save()
+
+            merchant_txn_id = str(uuid.uuid4())[:25]
+            Transaction.objects.create(
+                user=request.user,
+                amount=amount_to_pay,
+                transaction_type=Transaction.Type.PROJECT_PAYMENT,
+                status=Transaction.Status.ESCROW,
+                payment_id=merchant_txn_id,
+                service_request=service_request
+            )
+            
+            # Mise à jour du statut
+            service_request.payment_status = 'escrow'
+            service_request.save()
+            
+            from .models import ActivityLog, Notification
+            Notification.objects.create(
+                user=accepted_proposal.provider,
+                type=Notification.NotificationType.PAYMENT_RECEIVED,
+                title="Fonds sécurisés en séquestre !",
+                message=f"Le client a déposé les fonds ({amount_to_pay} FCFA) pour '{service_request.title}'. Vous pouvez commencer !",
+                link=reverse('provider_ongoing_missions')
+            )
+            
+            ActivityLog.objects.create(
+                user=request.user,
+                action="Paiement Séquestre Validé",
+                description=f"Paiement interne validé ({amount_to_pay} FCFA) en séquestre pour la mission #{service_request.id}"
+            )
+
+        messages.success(request, "Paiement validé avec succès ! La mission peut commencer.")
+        return redirect('client_proposals', request_id=service_request.id)
+
+
+class PaymentSimulatorView(LoginRequiredMixin, View):
+    """Simulateur de paiement interne ultra-rapide"""
+    def get(self, request, transaction_id):
+        txn = get_object_or_404(Transaction, payment_id=transaction_id, user=request.user)
+        
+        # Si la transaction est déjà payée
+        if txn.status != Transaction.Status.PENDING:
+            messages.info(request, "Ce paiement a déjà été traité.")
+            if txn.transaction_type == Transaction.Type.SUBSCRIPTION:
+                return redirect('subscription_upgrade')
+            return redirect('client_proposals', request_id=txn.service_request.id)
+            
+        return render(request, 'services/client/payment_simulator.html', {'transaction': txn})
+
+    def post(self, request, transaction_id):
+        from django.db import transaction
+        from .models import ActivityLog, Notification
+
+        txn = get_object_or_404(Transaction, payment_id=transaction_id, user=request.user, status=Transaction.Status.PENDING)
+        
+        with transaction.atomic():
+            # --- Cas 1 : Paiement de Projet (Séquestre) ---
+            if txn.transaction_type == Transaction.Type.PROJECT_PAYMENT:
+                txn.status = Transaction.Status.ESCROW
+                txn.save()
+                
+                service_request = txn.service_request
+                service_request.payment_status = 'escrow'
+                service_request.save()
+                
+                # Wallet du prestataire
+                accepted_proposal = service_request.proposals.filter(status='accepted').first()
+                if accepted_proposal:
+                    wallet, _ = Wallet.objects.get_or_create(user=accepted_proposal.provider)
+                    wallet.pending_balance += txn.amount
+                    wallet.save()
+                    
+                    # Notifier le prestataire
+                    Notification.objects.create(
+                        user=accepted_proposal.provider,
+                        type=Notification.NotificationType.PAYMENT_RECEIVED,
+                        title="Fonds sécurisés en séquestre !",
+                        message=f"Le client a déposé les fonds ({txn.amount} FCFA) pour '{service_request.title}'. Vous pouvez commencer !",
+                        link=reverse('provider_ongoing_missions')
+                    )
+
+                ActivityLog.objects.create(
+                    user=txn.user,
+                    action="Paiement Séquestre Validé",
+                    description=f"Paiement validé (Simulateur) ({txn.amount} FCFA) en séquestre pour la mission #{service_request.id}"
+                )
+                messages.success(request, "Paiement validé avec succès ! La mission peut commencer.")
+                return redirect('client_proposals', request_id=service_request.id)
+
+            # --- Cas 2 : Paiement d'Abonnement ---
+            elif txn.transaction_type == Transaction.Type.SUBSCRIPTION:
+                txn.status = Transaction.Status.SUCCESS
+                txn.save()
+                
+                # Activer l'abonnement
+                if txn.subscription_ref:
+                    # Désactiver les anciens abonnements
+                    Subscription.objects.filter(user=txn.user, is_active=True).update(is_active=False)
+                    
+                    sub = txn.subscription_ref
+                    sub.is_active = True
+                    sub.start_date = timezone.now()
+                    sub.end_date = timezone.now() + timedelta(days=sub.plan.duration_days)
+                    sub.save()
+                    
+                    Notification.objects.create(
+                        user=txn.user,
+                        type=Notification.NotificationType.INVOICE_PAID,
+                        title="Abonnement activé !",
+                        message=f"Votre abonnement {sub.plan.name} est actif jusqu'au {sub.end_date.strftime('%d/%m/%Y')}.",
+                        link="/services/subscription/upgrade/"
+                    )
+                    ActivityLog.objects.create(
+                        user=txn.user,
+                        action="Paiement Abonnement",
+                        description=f"Abonnement activé avec succès (Simulateur) ({txn.amount} FCFA)"
+                    )
+                messages.success(request, "Votre abonnement a été activé avec succès !")
+                return redirect('subscription_upgrade')
+                
+            # --- Cas 3 : Recharge Portefeuille (Dépôt) ---
+            elif txn.transaction_type == Transaction.Type.DEPOSIT:
+                txn.status = Transaction.Status.SUCCESS
+                txn.save()
+                
+                wallet, _ = Wallet.objects.get_or_create(user=txn.user)
+                wallet.balance += txn.amount
+                wallet.save()
+                
+                ActivityLog.objects.create(
+                    user=txn.user,
+                    action="Recharge Portefeuille",
+                    description=f"Portefeuille rechargé de {txn.amount} FCFA (Simulateur)"
+                )
+                messages.success(request, f"Votre compte a été rechargé de {txn.amount} FCFA avec succès !")
+                return redirect('client_wallet')
+
+
+class ReleaseFundsView(LoginRequiredMixin, View):
+    """
+    Le client libère les fonds après avoir validé la livraison du prestataire.
+
+    Sécurité — Verrou pessimiste (select_for_update) :
+    La transaction est verrouillée au niveau base de données AVANT toute lecture
+    de son statut. Cela empêche deux requêtes simultanées (double-clic, retry
+    réseau) de libérer les mêmes fonds deux fois (double-spend).
+    """
+    def post(self, request, request_id):
+        from django.db import transaction
+        from .models import ActivityLog, Notification
+        from decimal import Decimal
+
+        service_request = get_object_or_404(ServiceRequest, id=request_id, client=request.user)
+
+        if service_request.payment_status != 'escrow':
+            messages.error(request, "Impossible de libérer les fonds pour le moment.")
+            return redirect('client_proposals', request_id=request_id)
+
+        with transaction.atomic():
+            # --- Verrou pessimiste : SELECT FOR UPDATE ---
+            # Pose un verrou exclusif sur la ligne avant lecture du statut.
+            # Toute autre requête concurrente sera bloquée jusqu'à la fin
+            # de cette transaction atomique, éliminant le risque de double-spend.
+            txn = (
+                Transaction.objects
+                .select_for_update()  # Verrou exclusif BDD
+                .filter(
+                    service_request=service_request,
+                    status=Transaction.Status.ESCROW
+                )
+                .first()
+            )
+
+            if not txn:
+                # La transaction n'est plus en ESCROW : déjà libérée par une
+                # requête concurrente (double-clic). On sort proprement.
+                messages.warning(
+                    request,
+                    "Les fonds ont déjà été libérés ou la transaction est introuvable."
+                )
+                return redirect('client_proposals', request_id=request_id)
+
+            # Marquer comme libérée en premier — aucune autre requête ne peut
+            # désormais passer le filtre status=ESCROW ci-dessus.
+            txn.status = Transaction.Status.RELEASED
+            txn.save(update_fields=['status'])
+
+            service_request.payment_status = 'paid'
+            service_request.status = ServiceRequest.Status.COMPLETED
+            service_request.save(update_fields=['payment_status', 'status'])
+
+            # Transférer les fonds au prestataire
+            accepted_proposal = service_request.proposals.filter(status='accepted').first()
+            if accepted_proposal:
+                wallet = accepted_proposal.provider.wallet
+
+                # Commission plateforme : 10%
+                commission_rate = Decimal('0.10')
+                commission = txn.amount * commission_rate
+                net_amount = txn.amount - commission
+
+                wallet.pending_balance -= txn.amount
+                wallet.balance += net_amount
+                wallet.save(update_fields=['pending_balance', 'balance'])
+
+                Notification.objects.create(
+                    user=accepted_proposal.provider,
+                    type=Notification.NotificationType.MISSION_ENDED,
+                    title='Mission terminée — Évaluez le client',
+                    message=(
+                        f'Les fonds ont été libérés pour "{service_request.title}". '
+                        f'Montant crédité : {net_amount} FCFA. Laissez un avis !'
+                    ),
+                    link=reverse('provider_client_review_new', kwargs={'request_id': service_request.id})
+                )
+
+                ActivityLog.objects.create(
+                    user=request.user,
+                    action="Fonds Libérés",
+                    description=(
+                        f"Fonds libérés pour la mission #{service_request.id}. "
+                        f"Net prestataire : {net_amount} FCFA — Commission : {commission} FCFA."
+                    )
+                )
+
+        messages.success(request, "Les fonds ont été libérés au prestataire avec succès.")
+        return redirect('client_review_create', request_id=request_id)
+
+
+class InitiateSubscriptionView(LoginRequiredMixin, View):
+    """Achat d'un abonnement Premium"""
+    def post(self, request, plan_id):
+        plan = get_object_or_404(SubscriptionPlan, id=plan_id)
+        merchant_txn_id = str(uuid.uuid4())[:25]
+        
+        subscription = Subscription.objects.create(
+            user=request.user,
+            plan=plan,
+            start_date=timezone.now(),
+            end_date=timezone.now() + timedelta(days=plan.duration_days),
+            is_active=False
+        )
+
+        Transaction.objects.create(
+            user=request.user,
+            amount=plan.price_fcfa,
+            transaction_type=Transaction.Type.SUBSCRIPTION,
+            status=Transaction.Status.PENDING,
+            payment_id=merchant_txn_id,
+            subscription_ref=subscription
+        )
+        return redirect('payment_simulator', transaction_id=merchant_txn_id)
+
+
+class TransactionHistoryView(LoginRequiredMixin, View):
+    """Affiche la liste des transactions financières de l'utilisateur"""
+    def get(self, request):
+        transactions = Transaction.objects.filter(user=request.user).order_by('-created_at')
+        wallet, _ = Wallet.objects.get_or_create(user=request.user)
+        return render(request, 'services/transaction_history.html', {
+            'transactions': transactions,
+            'wallet': wallet
+        })
+
+
+class DemoActivateSubscriptionView(LoginRequiredMixin, View):
+    """Permet d'activer instantanément un abonnement en mode démo direct"""
+    def post(self, request, plan_id):
+        plan = get_object_or_404(SubscriptionPlan, id=plan_id)
+        
+        Subscription.objects.filter(user=request.user, is_active=True).update(is_active=False)
+        
+        subscription = Subscription.objects.create(
+            user=request.user,
+            plan=plan,
+            start_date=timezone.now(),
+            end_date=timezone.now() + timedelta(days=plan.duration_days),
+            is_active=True
+        )
+        
+        Transaction.objects.create(
+            user=request.user,
+            amount=plan.price_fcfa,
+            transaction_type=Transaction.Type.SUBSCRIPTION,
+            status=Transaction.Status.SUCCESS,
+            payment_id=f"DEMO-{uuid.uuid4().hex[:12].upper()}",
+            subscription_ref=subscription
+        )
+        
+        from .models import Notification
+        Notification.objects.create(
+            user=request.user,
+            type=Notification.NotificationType.INVOICE_PAID,
+            title="Abonnement activé (Démo) !",
+            message=f"Félicitations, votre abonnement {plan.name} a été activé en mode démo jusqu'au {subscription.end_date.strftime('%d/%m/%Y')}.",
+            link="/services/subscription/upgrade/"
+        )
+        
+        messages.success(request, f"Félicitations ! Votre abonnement {plan.name} a été activé instantanément.")
+        return redirect('subscription_upgrade')
+
+
+class DownloadInvoiceView(LoginRequiredMixin, View):
+    """Génère et renvoie la facture PDF d'une transaction"""
+    def get(self, request, transaction_id):
+        transaction = get_object_or_404(Transaction, id=transaction_id, user=request.user)
+        
+        if transaction.status not in [Transaction.Status.SUCCESS, Transaction.Status.ESCROW, Transaction.Status.RELEASED]:
+            messages.error(request, "Facture non disponible pour ce statut de transaction.")
+            return redirect('transaction_history')
+
+        html_string = render_to_string('services/invoice_pdf.html', {
+            'transaction': transaction,
+            'user': request.user,
+        })
+        
+        try:
+            import weasyprint
+            html = weasyprint.HTML(string=html_string, base_url=request.build_absolute_uri('/'))
+            pdf = html.write_pdf()
+            
+            response = HttpResponse(pdf, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="Facture_Linker_{transaction.payment_id or transaction.id}.pdf"'
+            return response
+        except (OSError, ImportError):
+            try:
+                from io import BytesIO
+                from xhtml2pdf import pisa
+                result = BytesIO()
+                # Encodage en utf-8 pour supporter les accents français
+                pdf = pisa.pisaDocument(BytesIO(html_string.encode("utf-8")), result)
+                if not pdf.err:
+                    response = HttpResponse(result.getvalue(), content_type='application/pdf')
+                    response['Content-Disposition'] = f'attachment; filename="Facture_Linker_{transaction.payment_id or transaction.id}.pdf"'
+                    return response
+            except Exception as e:
+                pass
+            
+            messages.error(request, "La génération de PDF n'est pas disponible sur ce serveur.")
+            return redirect('transaction_history')

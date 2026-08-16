@@ -1,0 +1,112 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block user_content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-lg" style="background: var(--bg-card); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid var(--glass-border) !important;">
+
+                <div class="card-header bg-primary text-white border-0 py-4" style="border-radius: 20px 20px 0 0;">
+
+                    <h2 class="mb-0 h4"><i class="fas fa-reply me-2"></i>Droit de réponse</h2>
+
+                    <p class="mb-0 opacity-75">Répondre à l'avis de {{ object.client.display_name }}</p>
+
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+                    <div class="p-4 rounded-4 mb-4 border-start border-4 border-primary" style="background: var(--bg-body); border-color: var(--primary) !important;">
+
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+
+                            <div class="text-warning">
+
+                                {% for i in "12345"|make_list %}
+
+                                    <i class="fa{% if forloop.counter <= object.rating %}-solid{% else %}-regular{% endif %} fa-star"></i>
+
+                                {% endfor %}
+
+                            </div>
+
+                            <small class="text-muted">{{ object.created_at|date:"d M Y" }}</small>
+
+                        </div>
+
+                        <p class="mb-0 italic text-secondary">"{{ object.comment }}"</p>
+
+                    </div>
+
+
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-bold">{{ form.provider_reply.label }}</label>
+
+                            {{ form.provider_reply }}
+
+                            {% if form.provider_reply.errors %}
+
+                                <div class="text-danger mt-1 small">{{ form.provider_reply.errors }}</div>
+
+                            {% endif %}
+
+                            <div class="form-text mt-2">
+
+                                <i class="fas fa-info-circle me-1"></i> Votre réponse sera visible publiquement à côté de l'avis du client. Soyez professionnel et factuel.
+
+                            </div>
+
+                        </div>
+
+
+
+                        <div class="d-grid gap-2">
+
+                            <button type="submit" class="btn btn-primary btn-lg shadow-sm" style="border-radius: 12px;">
+
+                                <i class="fas fa-paper-plane me-2"></i>Publier ma réponse
+
+                            </button>
+
+                            <a href="{% url 'provider_reviews' %}" class="btn btn-outline-secondary" style="border-radius: 12px;">Annuler</a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<link rel="stylesheet" href="{% static 'css/pv_review_reply_form.css' %}">
+
+{% endblock %}
+
+
+
+
+
+
+

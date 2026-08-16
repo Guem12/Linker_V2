@@ -1,0 +1,442 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load fcfa_filters %}
+
+
+
+{% block title %}Chat avec {{ conversation.provider.display_name }} | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/cl_conversation_detail.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container-fluid py-2">
+
+    <div class="chat-master-container animate-up">
+
+        <!-- Header -->
+
+        <header class="chat-header d-flex justify-content-between align-items-center">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <a href="{% url 'client_conversation_list' %}" class="action-btn" title="Retour">
+
+                    <i class="fa-solid fa-chevron-left"></i>
+
+                </a>
+
+                <div class="avatar-wrapper">
+
+                    <div class="avatar-container avatar-md" style="border: 2px solid var(--glass-border);">
+                        {% if conversation.provider.avatar %}
+                            <img src="{{ conversation.provider.avatar.url }}" class="avatar-img">
+                        {% else %}
+                            <div class="avatar-fallback">
+                                {% if conversation.provider.first_name and conversation.provider.last_name %}
+                                    {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
+                                {% else %}
+                                    {{ conversation.provider.display_name|slice:":2"|upper }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="status-indicator {% if not conversation.provider.is_online %}d-none{% endif %}" data-presence-user="{{ conversation.provider.id }}" data-presence-type="dot"></div>
+
+                </div>
+
+                <div>
+
+                    <h5 class="fw-800 text-main mb-0">{{ conversation.provider.get_full_name|default:conversation.provider.display_name }}</h5>
+
+                    <div class="small fw-700 text-success" style="font-size: 0.8rem;"
+                         data-presence-user="{{ conversation.provider.id }}"
+                         data-presence-type="status-text"
+                         data-last-seen="{{ conversation.provider.last_seen|date:'c' }}">
+                        {% if conversation.provider.is_online %}En ligne{% elif conversation.provider.last_seen %}Vu il y a {{ conversation.provider.last_seen|timesince }}{% else %}Hors ligne{% endif %}
+                    </div>
+
+                    <div class="project-tag mt-1" style="font-size: 0.75rem; color: var(--primary); font-weight: 700;">
+
+                        <i class="fa-solid fa-link"></i> {{ conversation.service_request.title }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div>
+                <a href="{% url 'report_create' %}?conversation_id={{ conversation.id }}" class="btn btn-outline-danger btn-sm rounded-pill shadow-sm" title="Signaler l'utilisateur">
+                    <i class="fa-regular fa-flag"></i> <span class="d-none d-md-inline ms-1">Signaler</span>
+                </a>
+            </div>
+
+        </header>
+
+
+
+        <!-- Messages -->
+
+        <main class="chat-messages-area" id="chat-messages">
+
+            {% for message in chat_messages %}
+
+                <div class="message-row {% if message.sender == request.user %}me{% else %}not-me{% endif %}" id="msg-{{ message.id }}">
+
+                    <div class="bubble">
+
+                        {{ message.content }}
+
+                        {% if message.attachment %}
+
+                            <div class="attachment-box mt-3">
+
+                                {% if '.jpg' in message.attachment.name|lower or '.jpeg' in message.attachment.name|lower or '.png' in message.attachment.name|lower or '.gif' in message.attachment.name|lower or '.webp' in message.attachment.name|lower %}
+
+                                    <a href="{{ message.attachment.url }}" target="_blank" class="d-block mb-2 overflow-hidden rounded-3 border">
+
+                                        <img src="{{ message.attachment.url }}" class="img-fluid w-100" style="max-height: 250px; object-fit: cover;">
+
+                                    </a>
+
+                                {% endif %}
+
+                                <a href="{{ message.attachment.url }}" class="attachment-card" target="_blank">
+
+                                    <div class="fw-700 small text-truncate">{{ message.attachment.name|split_path_last }}</div>
+
+                                    <i class="fa-solid fa-download ms-auto opacity-50"></i>
+
+                                </a>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="message-meta">
+
+                        {{ message.created_at|date:"H:i" }}
+
+                        {% if message.sender == request.user %}
+
+                            <i class="fa-solid fa-check{% if message.is_read %}-double text-primary{% endif %}"></i>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+            <div id="scroll-anchor"></div>
+
+        </main>
+
+
+
+        <!-- Footer -->
+
+        <footer class="chat-input-area">
+
+            <div id="attachment-preview-bar" class="d-none mb-3">
+
+                <div class="d-flex align-items-center gap-3 p-2 bg-white rounded-4 border">
+
+                    <div id="preview-filename" class="fw-700 small flex-grow-1 text-truncate">nom.pdf</div>
+
+                    <button type="button" id="btn-cancel-file" class="action-btn text-danger"><i class="fa-solid fa-x"></i></button>
+
+                </div>
+
+            </div>
+
+            <form id="premium-chat-form" method="post" enctype="multipart/form-data">
+
+                {% csrf_token %}
+
+                <input type="file" name="attachment" id="hidden-file-input" class="d-none">
+
+                <div class="input-wrapper">
+
+                    <button type="button" class="action-btn" id="btn-attach"><i class="fa-solid fa-plus-circle"></i></button>
+
+                    <input type="text" name="content" id="chat-input" class="chat-field" placeholder="Votre message..." autocomplete="off">
+
+                    <button type="submit" class="action-btn send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+
+                </div>
+
+            </form>
+
+        </footer>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const messagesArea = document.getElementById('chat-messages');
+
+        const chatForm = document.getElementById('premium-chat-form');
+
+        const chatInput = document.getElementById('chat-input');
+
+        const fileInput = document.getElementById('hidden-file-input');
+
+        const conversationId = "{{ conversation.id }}";
+
+        const currentUserId = "{{ request.user.id }}";
+
+        let lastMessageId = "{% if chat_messages %}{{ chat_messages.last.id }}{% else %}0{% endif %}";
+
+
+
+        const scrollToBottom = () => { messagesArea.scrollTop = messagesArea.scrollHeight; };
+
+        scrollToBottom();
+
+
+
+        // WebSocket
+
+        const ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+
+        const socketUrl = `${ws_scheme}://${window.location.host}/ws/chat/${conversationId}/`;
+
+        let chatSocket = new WebSocket(socketUrl);
+
+
+
+        chatSocket.onmessage = function(e) {
+
+            const data = JSON.parse(e.data);
+
+            if (data.type === 'chat_message') {
+
+                appendMessage(data);
+
+                scrollToBottom();
+
+                lastMessageId = data.message_id;
+
+            }
+
+        };
+
+
+
+        // Polling Fallback if WebSocket fails
+
+        let pollingInterval = null;
+
+        const startPolling = () => {
+
+            if (pollingInterval) return;
+
+            console.log("Starting polling fallback...");
+
+            pollingInterval = setInterval(() => {
+
+                fetch(`/services/api/chat/${conversationId}/messages/?last_id=${lastMessageId}`)
+
+                    .then(r => r.json())
+
+                    .then(data => {
+
+                        if (data.status === 'success' && data.messages.length > 0) {
+
+                            data.messages.forEach(msg => {
+
+                                appendMessage({
+
+                                    message_id: msg.id,
+
+                                    message: msg.content,
+
+                                    sender_id: msg.is_me ? currentUserId : 0,
+
+                                    sender_username: msg.sender,
+
+                                    timestamp: msg.time,
+
+                                    has_attachment: msg.has_attachment,
+
+                                    attachment_url: msg.attachment_url,
+
+                                    attachment_name: msg.attachment_name
+
+                                });
+
+                                lastMessageId = msg.id;
+
+                            });
+
+                            scrollToBottom();
+
+                        }
+
+                    });
+
+            }, 3000);
+
+        };
+
+
+
+        chatSocket.onclose = () => startPolling();
+
+        chatSocket.onerror = () => startPolling();
+
+
+
+        // File handling
+
+        document.getElementById('btn-attach').onclick = () => fileInput.click();
+
+        fileInput.onchange = function() {
+
+            if (this.files[0]) {
+
+                document.getElementById('preview-filename').textContent = this.files[0].name;
+
+                document.getElementById('attachment-preview-bar').classList.remove('d-none');
+
+            }
+
+        };
+
+        document.getElementById('btn-cancel-file').onclick = () => {
+
+            fileInput.value = '';
+
+            document.getElementById('attachment-preview-bar').classList.add('d-none');
+
+        };
+
+
+
+        // Send
+
+        chatForm.onsubmit = function(e) {
+
+            e.preventDefault();
+
+            const content = chatInput.value.trim();
+
+            const hasFile = fileInput.files.length > 0;
+
+
+
+            if (!content && !hasFile) return;
+
+
+
+            if (hasFile) {
+
+                const formData = new FormData(this);
+
+                fetch(window.location.href, {
+
+                    method: 'POST',
+
+                    body: formData,
+
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': '{{ csrf_token }}' }
+
+                }).then(res => res.json()).then(data => {
+
+                    if (data.status === 'success') {
+
+                        chatInput.value = ''; fileInput.value = '';
+
+                        document.getElementById('attachment-preview-bar').classList.add('d-none');
+
+                    }
+
+                });
+
+            } else if (chatSocket.readyState === WebSocket.OPEN) {
+
+                chatSocket.send(JSON.stringify({ 'message': content, 'sender_id': currentUserId }));
+
+                chatInput.value = '';
+
+            } else {
+
+                // Fallback send if WebSocket is closed
+
+                const formData = new FormData();
+
+                formData.append('content', content);
+
+                formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+                fetch(window.location.href, {
+
+                    method: 'POST',
+
+                    body: formData,
+
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+
+                }).then(() => { chatInput.value = ''; });
+
+            }
+
+        };
+
+
+
+        function appendMessage(data) {
+
+            if (document.getElementById(`msg-${data.message_id}`)) return;
+
+            const isMe = data.sender_id == currentUserId;
+
+            const div = document.createElement('div');
+
+            div.className = `message-row ${isMe ? 'me' : 'not-me'}`;
+
+            div.id = `msg-${data.message_id}`;
+
+            div.innerHTML = `<div class="bubble">${data.message}</div><div class="message-meta">${data.timestamp}</div>`;
+
+            messagesArea.appendChild(div);
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

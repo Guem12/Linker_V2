@@ -1,0 +1,77 @@
+/* CSS extrait de templates\services\client\dashboard_fragment.html */
+
+.ls-1 { letter-spacing: 0.1em; }
+
+    .nav-pills .nav-link {
+
+        white-space: nowrap;
+
+        overflow: hidden;
+
+        text-overflow: ellipsis;
+
+    }
+
+    .nav-pills .nav-link.active {
+
+        background: var(--gradient-primary);
+
+        color: white !important;
+
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+
+    }
+
+    .nav-pills .nav-link:not(.active):hover {
+
+        background: rgba(16, 185, 129, 0.05);
+
+        color: var(--primary) !important;
+
+    }
+
+    .hover-opacity-100:hover { opacity: 1 !important; }
+
+    .border-dashed { border-style: dashed !important; border-width: 2px !important; }
+
+    
+
+    .btn-white {
+
+        background: var(--bg-card);
+
+        color: var(--primary) !important;
+
+        border: none;
+
+        transition: all 0.3s ease;
+
+    }
+
+    .btn-white:hover {
+
+        background: var(--bg-body);
+
+        transform: translateY(-3px);
+
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
+
+    }
+
+    .shadow-glow {
+
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+
+    }
+
+    .hover-scale {
+
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    }
+
+    .hover-scale:hover {
+
+        transform: scale(1.05);
+
+    }

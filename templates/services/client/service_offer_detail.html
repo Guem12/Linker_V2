@@ -1,0 +1,290 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load humanize %}
+
+
+
+{% block title %}{{ offer.title }} | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/cl_service_offer_detail.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="animate-up">
+
+    <!-- Hero Section -->
+
+    <div class="offer-hero">
+
+        <div class="container position-relative z-1">
+
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'client_service_offers' %}" class="text-white fw-600 text-decoration-none" style="text-shadow: 0 1px 2px rgba(0,0,0,0.1);">Catalogue</a></li>
+                    <li class="breadcrumb-item text-white fw-600 active" aria-current="page" style="text-shadow: 0 1px 2px rgba(0,0,0,0.1);">{{ offer.category.name }}</li>
+                </ol>
+            </nav>
+
+            <h1 class="display-5 fw-900 mb-4 text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.15);">{{ offer.title }}</h1>
+
+            <div class="d-flex align-items-center gap-3">
+
+                <span class="badge rounded-pill px-3 py-2 fw-800" style="background: var(--bg-card); color: var(--primary);">
+
+                    <i class="fa-solid fa-clock me-1"></i> Livraison en {{ offer.delivery_days }} jours
+
+                </span>
+
+                <span class="badge text-white border border-white border-opacity-25 rounded-pill px-3 py-2 fw-800" style="background: rgba(255, 255, 255, 0.1);">
+
+                    <i class="fa-solid fa-shield-check me-1"></i> Paiement sécurisé
+
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="container pb-5">
+
+        <div class="row g-4">
+
+            <!-- Left Column: Details -->
+
+            <div class="col-lg-8">
+
+                <div class="offer-card-main mb-4">
+
+                    <h4 class="fw-800 text-primary mb-4">Description du service</h4>
+
+                    <div class="text-muted lh-lg mb-5" style="white-space: pre-line;">
+
+                        {{ offer.description }}
+
+                    </div>
+
+
+
+                    <h4 class="fw-800 text-primary mb-4">À propos du prestataire</h4>
+
+                    <div class="provider-box mb-5">
+
+                        <div class="d-flex align-items-center gap-4">
+
+                            {% if offer.provider.avatar %}
+
+                                <img src="{{ offer.provider.avatar.url }}" class="rounded-4 shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+
+                            {% else %}
+
+                                <div class="rounded-4 bg-primary d-flex align-items-center justify-content-center text-white fw-bold shadow-sm" style="width: 80px; height: 80px; font-size: 2rem;">
+
+                                    {{ offer.provider.display_name|slice:":1"|upper }}
+
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <h5 class="fw-800 mb-1" style="color: var(--text-main);">{{ offer.provider.get_full_name|default:offer.provider.display_name }}</h5>
+
+                                <div class="d-flex align-items-center gap-3 mb-2">
+
+                                    <span class="small fw-700" style="color: var(--primary);">
+
+                                        <i class="fa-solid fa-star text-warning me-1"></i> {{ offer.provider.provider_profile.reputation_score|default:"5.0" }} ({{ offer.provider.reviews_received.count }} avis)
+
+                                    </span>
+
+                                    <span class="small text-muted fw-600">
+
+                                        <i class="fa-solid fa-check-circle text-success me-1"></i> Identité vérifiée
+
+                                    </span>
+
+                                </div>
+
+                                <a href="{% url 'client_provider_profile' offer.provider.id %}" class="btn btn-outline-primary btn-sm rounded-pill fw-800">
+
+                                    Voir le profil complet
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    {% if other_offers %}
+
+                    <h4 class="fw-800 text-primary mb-4">Autres services de {{ offer.provider.display_name }}</h4>
+
+                    <div class="row g-3">
+
+                        {% for other in other_offers %}
+
+                        <div class="col-md-4">
+
+                            <a href="{% url 'client_service_offer_detail' other.id %}" class="text-decoration-none">
+
+                                <div class="p-3 border rounded-4 hover-up h-100" style="background: var(--bg-body); border-color: var(--glass-border) !important;">
+
+                                    <h6 class="fw-800 line-clamp-2 mb-2" style="color: var(--text-main);">{{ other.title }}</h6>
+
+                                    <div class="fw-900 small" style="color: var(--primary);">{{ other.price_fcfa|intcomma }} FCFA</div>
+
+                                </div>
+
+                            </a>
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Right Column: Pricing & Action -->
+
+            <div class="col-lg-4">
+
+                <div class="sidebar-sticky">
+
+                    <div class="pricing-card mb-4">
+
+                        <div class="text-center mb-4 text-white">
+                            <h2 class="fw-900 mb-0 text-white">{{ offer.price_fcfa|intcomma }} <small class="fs-5 opacity-75 text-white">FCFA</small></h2>
+                            <p class="small opacity-75 text-white">Tarif tout compris</p>
+                        </div>
+
+                        
+
+                        <div class="features-list mb-4">
+
+                            <div class="feature-item">
+
+                                <i class="fa-solid fa-check"></i>
+
+                                <span>Livraison : {{ offer.delivery_days }} jours</span>
+
+                            </div>
+
+                            <div class="feature-item">
+
+                                <i class="fa-solid fa-check"></i>
+
+                                <span>Support dédié Linker</span>
+
+                            </div>
+
+                            <div class="feature-item">
+
+                                <i class="fa-solid fa-check"></i>
+
+                                <span>Paiement à la livraison</span>
+
+                            </div>
+
+                            <div class="feature-item">
+
+                                <i class="fa-solid fa-check"></i>
+
+                                <span>Garantie satisfaction</span>
+
+                            </div>
+
+                        </div>
+
+
+
+                        {% if user.is_authenticated %}
+                            {% if already_ordered %}
+                                <button disabled class="btn shadow text-center d-block text-decoration-none w-100 fw-bold border-0" style="background: var(--glass-border); color: var(--text-muted); cursor: not-allowed; border-radius: 50px; padding: 1.2rem;">
+                                    L'offre est en cours <i class="fa-solid fa-clock ms-2"></i>
+                                </button>
+                                <p class="text-center small mt-2 fw-bold text-danger">
+                                    Vous avez déjà une commande en cours pour ce service.
+                                </p>
+                            {% else %}
+                                <a href="{% url 'client_service_offer_checkout' offer.id %}" class="btn btn-order shadow text-center d-block text-decoration-none">
+                                    Commander ce service <i class="fa-solid fa-cart-shopping ms-2"></i>
+                                </a>
+                            {% endif %}
+                        {% else %}
+
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-order shadow text-center d-block text-decoration-none">
+
+                                Se connecter pour commander <i class="fa-solid fa-right-to-bracket ms-2"></i>
+
+                            </a>
+
+                        {% endif %}
+
+                        
+
+                        <p class="text-center small mt-3 mb-0 opacity-75">
+
+                            <i class="fa-solid fa-lock me-1"></i> Transaction sécurisée
+
+                        </p>
+
+                    </div>
+
+
+
+                    <div class="card border-0 shadow-sm p-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                        <h6 class="fw-800 mb-3" style="color: var(--text-main);">Besoin d'un devis sur mesure ?</h6>
+
+                        <p class="small text-muted mb-4">Contactez le prestataire pour discuter de vos besoins spécifiques.</p>
+
+                        <a href="{% url 'client_provider_profile' offer.provider.id %}" class="btn btn-outline-primary w-100 rounded-pill fw-800">
+
+                            Contacter le prestataire
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

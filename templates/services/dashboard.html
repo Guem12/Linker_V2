@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de Bord | Linker{% endblock %}
+
+{% block content %}
+    {% if user.role == 'CLIENT' %}
+        {# Inclure le contenu du dashboard client ou rediriger #}
+        {% include 'services/client/dashboard_fragment.html' %}
+    {% elif user.role == 'PRESTATAIRE' %}
+        {# Rediriger vers le dashboard prestataire spécifique via JS ou inclure #}
+        <script>window.location.href = "{% url 'provider_dashboard' %}";</script>
+    {% else %}
+        <div class="container py-5 text-center">
+            <h2 class="fw-800 text-gradient">Bienvenue sur Linker</h2>
+            <p class="text-muted">Veuillez compléter votre profil pour accéder à toutes les fonctionnalités.</p>
+            <a href="{% url 'profile_edit' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-800 shadow">Compléter mon profil</a>
+        </div>
+    {% endif %}
+{% endblock %}
+
+
+

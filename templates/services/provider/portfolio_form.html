@@ -1,0 +1,213 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load widget_tweaks %}
+
+
+
+{% block title %}{% if form.instance.pk %}Modifier Projet{% else %}Nouveau Projet{% endif %} | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_portfolio_form.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="form-hero">
+
+    <div class="container text-center position-relative" style="z-index: 2;">
+
+        <h1 class="display-5 fw-800 mb-2">
+
+            {% if form.instance.pk %}Modifier mon projet{% else %}Ajouter une réalisation{% endif %}
+
+        </h1>
+
+        <p class="lead opacity-75">Mettez en avant vos succès pour convaincre vos futurs clients.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="container pb-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8 animate-up">
+
+            <div class="form-card p-4 p-md-5">
+
+                <form method="post" enctype="multipart/form-data">
+
+                    {% csrf_token %}
+
+                    
+
+                    <div class="mb-5">
+
+                        <h4 class="fw-800 text-gradient mb-4"><i class="fa-solid fa-star me-2"></i>Détails du projet</h4>
+
+                        
+
+                        <div class="mb-4">
+
+                            <label class="input-label">Titre de la réalisation</label>
+
+                            {% render_field form.title class="form-control custom-form-control" placeholder="Ex: Refonte du portail E-commerce" %}
+
+                            {% if form.title.errors %}<div class="text-danger small mt-1 fw-600">{{ form.title.errors|striptags }}</div>{% endif %}
+
+                        </div>
+
+
+
+                        <div class="mb-4">
+
+                            <label class="input-label">Description du projet</label>
+
+                            {% render_field form.description class="form-control custom-form-control" rows="5" placeholder="Défis relevés, technologies utilisées, résultats..." %}
+
+                            {% if form.description.errors %}<div class="text-danger small mt-1 fw-600">{{ form.description.errors|striptags }}</div>{% endif %}
+
+                        </div>
+
+
+
+                        <div class="row g-4">
+
+                            <div class="col-md-6">
+
+                                <label class="input-label">Date de réalisation</label>
+
+                                {% render_field form.completion_date class="form-control custom-form-control" type="date" %}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="input-label">URL du projet (facultatif)</label>
+
+                                {% render_field form.project_url class="form-control custom-form-control" placeholder="https://..." %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="mb-5">
+
+                        <label class="input-label">Illustration visuelle</label>
+
+                        <div class="image-dropzone">
+
+                            {% if form.instance.image %}
+
+                                <img id="image-preview" src="{{ form.instance.image.url }}" class="rounded-3 shadow-sm mb-3 d-block mx-auto" style="max-height: 200px;">
+
+                            {% else %}
+
+                                <div id="image-placeholder" class="mb-3" style="color: var(--primary); opacity: 0.4;">
+
+                                    <i class="fa-solid fa-cloud-arrow-up fa-3x"></i>
+
+                                </div>
+
+                            {% endif %}
+
+                            <p class="small text-muted mb-0">Déposez une capture d'écran ou cliquez pour choisir</p>
+
+                            {% render_field form.image class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer;" onchange="previewImage(this)" %}
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="d-flex gap-3 pt-4 border-top">
+
+                        <button type="submit" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+
+                            {% if form.instance.pk %}Enregistrer les modifications{% else %}Publier ce projet{% endif %}
+
+                        </button>
+
+                        <a href="{% url 'provider_portfolio' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+    function previewImage(input) {
+
+        if (input.files && input.files[0]) {
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+
+                let img = document.getElementById('image-preview');
+
+                const placeholder = document.getElementById('image-placeholder');
+
+                
+
+                if (!img) {
+
+                    img = document.createElement('img');
+
+                    img.id = 'image-preview';
+
+                    img.className = 'rounded-3 shadow-sm mb-3 d-block mx-auto';
+
+                    img.style = 'max-height: 200px;';
+
+                    placeholder.parentNode.insertBefore(img, placeholder);
+
+                    placeholder.style.display = 'none';
+
+                }
+
+                img.src = e.target.result;
+
+            }
+
+            reader.readAsDataURL(input.files[0]);
+
+        }
+
+    }
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

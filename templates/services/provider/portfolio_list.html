@@ -1,0 +1,151 @@
+{% extends 'user_dashboard_base.html' %}
+
+
+
+{% block title %}Mon Portfolio | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_portfolio_list.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row g-4 animate-up">
+
+    <!-- Header -->
+
+    <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h1 class="fw-800 text-gradient mb-1">
+
+                <i class="fa-solid fa-briefcase me-3 opacity-75"></i>Mon Portfolio
+
+            </h1>
+
+            <p class="mb-0" style="color: var(--text-muted);">Présentez vos meilleures réalisations pour attirer plus de clients.</p>
+
+        </div>
+
+        <a href="{% url 'provider_portfolio_new' %}" class="btn btn-primary rounded-pill px-4 fw-800 shadow-sm">
+
+            <i class="fa-solid fa-plus me-2"></i> Ajouter un projet
+
+        </a>
+
+    </div>
+
+
+
+    <!-- Portfolio Grid -->
+
+    <div class="col-12">
+
+        <div class="row g-4">
+
+            {% for item in portfolio_items %}
+
+            <div class="col-md-4">
+
+                <div class="portfolio-card h-100 border-0 shadow-sm">
+
+                    <div class="portfolio-img-wrap">
+
+                        {% if item.image %}
+
+                            <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.title }}">
+
+                        {% else %}
+
+                            <div class="portfolio-placeholder">
+
+                                <i class="fa-solid fa-image fa-3x" style="color: var(--text-dim); opacity: 0.3;"></i>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-800 mb-2 text-truncate" style="color: var(--primary);">{{ item.title }}</h5>
+
+                        <p class="small mb-4 line-clamp-2" style="color: var(--text-muted);">{{ item.description }}</p>
+
+                        
+
+                        <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+
+                            <span class="small fw-700" style="color: var(--text-dim);">{{ item.completion_date|date:"M Y" }}</span>
+
+                            <div class="d-flex gap-2">
+
+                                <a href="{% url 'provider_portfolio_edit' item.id %}" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: var(--bg-body); border: 1px solid var(--glass-border); transition: all 0.3s;" title="Modifier">
+
+                                    <i class="fa-solid fa-pen small" style="color: var(--primary);"></i>
+
+                                </a>
+
+                                <a href="{% url 'provider_portfolio_delete' item.id %}" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: var(--bg-body); border: 1px solid var(--glass-border); transition: all 0.3s;" title="Supprimer">
+
+                                    <i class="fa-solid fa-trash text-danger small"></i>
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <div class="col-12">
+
+                <div class="card p-5 text-center border-0 shadow-sm border-dashed" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.02), rgba(49, 46, 129, 0.02));">
+
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto" style="width: 100px; height: 100px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(49, 46, 129, 0.08));">
+
+                        <i class="fa-solid fa-briefcase fa-2x" style="color: var(--primary); opacity: 0.6;"></i>
+
+                    </div>
+
+                    <h3 class="fw-800" style="color: var(--text-muted);">Votre portfolio est vide</h3>
+
+                    <p class="mb-4" style="color: var(--text-muted);">Un portfolio bien rempli augmente votre visibilité de 80% !</p>
+
+                    <a href="{% url 'provider_portfolio_new' %}" class="btn btn-primary px-5 py-3 fw-800">Ajouter mon premier projet</a>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

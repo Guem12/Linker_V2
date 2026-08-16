@@ -1,0 +1,182 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% block title %}Détail du Litige #{{ dispute.id }}{% endblock %}
+
+{% block user_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            
+            <h1 class="h3 mb-0 text-gray-800">Litige sur : {{ dispute.mission.title }}</h1>
+        </div>
+        <div>
+            {% if dispute.status == 'ouvert' or dispute.status == 'en_attente_reponse' %}
+                <span class="badge bg-warning text-dark fs-6"><i class="fas fa-clock me-1"></i>En attente de réponse</span>
+            {% elif dispute.status == 'en_arbitrage' %}
+                <span class="badge bg-info fs-6"><i class="fas fa-gavel me-1"></i>En arbitrage</span>
+            {% else %}
+                <span class="badge bg-success fs-6"><i class="fas fa-check-circle me-1"></i>Résolu ({{ dispute.get_status_display }})</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Informations du litige -->
+        <div class="col-lg-8">
+            <!-- Poursuite (Ouverture) -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                    <h5 class="mb-0 text-danger"><i class="fas fa-exclamation-circle me-2"></i>Plainte Initiale</h5>
+                    <div class="text-muted small mt-1">
+                        Ouvert par <strong>{{ dispute.opened_by.display_name }}</strong> le {{ dispute.created_at|date:"d M Y à H:i" }}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p><strong>Raison :</strong> {{ dispute.get_reason_display }}</p>
+                    <p><strong>Description :</strong></p>
+                    <div class="bg-light p-3 rounded-3 text-muted">
+                        {{ dispute.description|linebreaksbr }}
+                    </div>
+
+                    {% if dispute.evidence_files.all %}
+                        <h6 class="mt-4 fw-bold">Preuves fournies :</h6>
+                        <ul class="list-group list-group-flush">
+                            {% for evidence in dispute.evidence_files.all %}
+                                {% if evidence.submitted_by == dispute.opened_by %}
+                                <li class="list-group-item bg-transparent px-0">
+                                    <i class="fas fa-paperclip text-muted me-2"></i>
+                                    <a href="{{ evidence.file.url }}" target="_blank">{{ evidence.file.name }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Réponse de la partie adverse -->
+            {% if dispute.opposing_response %}
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                        <h5 class="mb-0 text-primary"><i class="fas fa-reply me-2"></i>Réponse de la partie adverse</h5>
+                        <div class="text-muted small mt-1">
+                            Soumise le {{ dispute.updated_at|date:"d M Y à H:i" }}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="bg-light p-3 rounded-3 text-muted">
+                            {{ dispute.opposing_response|linebreaksbr }}
+                        </div>
+
+                        {% if dispute.evidence_files.all %}
+                            <h6 class="mt-4 fw-bold">Preuves de la partie adverse :</h6>
+                            <ul class="list-group list-group-flush">
+                                {% for evidence in dispute.evidence_files.all %}
+                                    {% if evidence.submitted_by != dispute.opened_by %}
+                                    <li class="list-group-item bg-transparent px-0">
+                                        <i class="fas fa-paperclip text-muted me-2"></i>
+                                        <a href="{{ evidence.file.url }}" target="_blank">{{ evidence.file.name }}</a>
+                                    </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                </div>
+            {% elif dispute.status == 'en_attente_reponse' and request.user != dispute.opened_by %}
+                <!-- Formulaire de réponse pour l'autre partie -->
+                <div class="card shadow-sm border-0 mb-4 border-start border-4 border-warning">
+                    <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                        <h5 class="mb-0 text-warning"><i class="fas fa-pen me-2"></i>Votre Réponse</h5>
+                        <div class="text-muted small mt-1 text-danger">
+                            <i class="fas fa-hourglass-half me-1"></i> Date limite : {{ dispute.response_deadline|date:"d M Y à H:i" }}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Votre version des faits *</label>
+                                <textarea name="response_text" class="form-control" rows="5" required placeholder="Expliquez votre point de vue en détail..."></textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Ajouter des preuves (fichiers, captures d'écran, etc.)</label>
+                                <input type="file" name="evidence_files" class="form-control" multiple>
+                                <div class="form-text">Vous pouvez sélectionner plusieurs fichiers.</div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg rounded-pill">Soumettre ma réponse</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% elif dispute.status == 'en_attente_reponse' %}
+                <div class="alert alert-warning shadow-sm">
+                    <i class="fas fa-clock me-2"></i> En attente de la réponse de la partie adverse. Date limite : <strong>{{ dispute.response_deadline|date:"d M Y à H:i" }}</strong>.
+                </div>
+            {% endif %}
+
+            <!-- Résolution de l'Administration -->
+            {% if dispute.resolution_notes %}
+                <div class="card shadow-sm border-0 border-start border-4 border-success mb-4">
+                    <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                        <h5 class="mb-0 text-success"><i class="fas fa-gavel me-2"></i>Décision de l'Administration</h5>
+                        <div class="text-muted small mt-1">
+                            Rendue le {{ dispute.resolved_at|date:"d M Y à H:i" }}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="p-3 rounded-3" style="background:rgba(25,135,84,.05); border: 1px solid rgba(25,135,84,.2);">
+                            {{ dispute.resolution_notes|linebreaksbr }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Infos Mission / Sidebar -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 position-sticky" style="top:2rem;">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">À propos de la mission</h5>
+                    <div class="mb-3">
+                        <div class="small text-muted mb-1">Montant concerné</div>
+                        <div class="fs-5 fw-bold text-success">{{ dispute.mission.budget_fcfa }} FCFA</div>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <div class="small text-muted mb-1">Client</div>
+                        <div class="fw-medium">
+                            <i class="fas fa-user-circle text-muted me-2"></i>{{ dispute.mission.client.display_name }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small text-muted mb-1">Statut du paiement</div>
+                        <div class="fw-medium">
+                            {% if dispute.mission.is_frozen %}
+                                <span class="badge bg-danger"><i class="fas fa-snowflake me-1"></i>Gelé</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ dispute.mission.get_payment_status_display }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-grid mt-4">
+                        <a href="{% if request.user == dispute.mission.client %}{% url 'client_request_detail' dispute.mission.id %}{% else %}{% url 'provider_request_detail' dispute.mission.id %}{% endif %}" class="btn btn-outline-secondary rounded-pill">
+                            Aller à la mission
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

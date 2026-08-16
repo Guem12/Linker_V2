@@ -1,0 +1,137 @@
+{% extends 'user_dashboard_base.html' %}
+{% load humanize %}
+
+{% block title %}Historique des Transactions | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/transaction_history.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="container py-4 animate-up">
+
+    <!-- En-tête de page -->
+    <div class="page-header mb-5">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <p class="small fw-700 text-uppercase mb-2 opacity-75" style="letter-spacing: 0.1em;">
+                    <i class="fa-solid fa-wallet me-2"></i>Finances
+                </p>
+                <h1 class="fw-900 mb-1" style="font-size: 2rem;">Historique des Transactions</h1>
+                <p class="opacity-75 mb-0">Consultez tous vos mouvements financiers sur Linker.</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'subscription_upgrade' %}" class="btn fw-800 rounded-pill px-4 py-2 shadow-sm text-white" style="background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3);">
+                    <i class="fa-solid fa-gem me-2"></i>Voir les Plans
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes Portefeuille -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="wallet-card">
+                <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Solde Disponible</p>
+                <div class="wallet-balance mb-1">{{ wallet.balance|intcomma }}</div>
+                <p class="text-muted fw-600 mb-0">FCFA</p>
+                <div class="mt-3 pt-3 border-top">
+                    <a href="#" class="btn btn-sm btn-outline-primary rounded-pill fw-700 px-3">
+                        <i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Retirer
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="wallet-card">
+                <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Fonds en Séquestre</p>
+                <div class="mb-1" style="font-size: 2.5rem; font-weight: 900; color: var(--primary);">{{ wallet.pending_balance|intcomma }}</div>
+                <p class="text-muted fw-600 mb-0">FCFA · Bloqués par la plateforme</p>
+                <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted fw-600"><i class="fa-solid fa-shield-check text-primary me-1"></i>Protégé par Linker</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="wallet-card">
+                <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Total Transactions</p>
+                <div class="mb-1" style="font-size: 2.5rem; font-weight: 900; color: var(--text-main);">{{ transactions|length }}</div>
+                <p class="text-muted fw-600 mb-0">Opérations effectuées</p>
+                <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted fw-600"><i class="fa-solid fa-clock-rotate-left me-1"></i>Depuis votre inscription</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des Transactions -->
+    <div class="mb-4">
+        <h4 class="fw-800 mb-4">
+            <i class="fa-solid fa-list-ul text-primary me-2"></i>Détail des Opérations
+        </h4>
+
+        {% if transactions %}
+            {% for tx in transactions %}
+            <div class="tx-row">
+                <!-- Icône -->
+                <div class="tx-icon {{ tx.transaction_type }}">
+                    {% if tx.transaction_type == 'subscription' %}
+                        <i class="fa-solid fa-gem"></i>
+                    {% elif tx.transaction_type == 'project_payment' %}
+                        <i class="fa-solid fa-briefcase"></i>
+                    {% elif tx.transaction_type == 'withdrawal' %}
+                        <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                    {% else %}
+                        <i class="fa-solid fa-rotate-left"></i>
+                    {% endif %}
+                </div>
+
+                <!-- Infos -->
+                <div class="flex-grow-1">
+                    <div class="fw-800 mb-0" style="color: var(--text-main);">{{ tx.get_transaction_type_display }}</div>
+                    <div class="small text-muted fw-600">
+                        {{ tx.created_at|date:"d M Y à H:i" }}
+                        {% if tx.payment_id %}
+                            · <span class="font-monospace" style="font-size: 0.7rem;">Ref: {{ tx.payment_id|truncatechars:14 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Statut -->
+                <div class="text-center">
+                    <span class="tx-status {{ tx.status }}">{{ tx.get_status_display }}</span>
+                </div>
+
+                <!-- Montant -->
+                <div class="text-end" style="min-width: 130px;">
+                    {% if tx.transaction_type == 'withdrawal' or tx.transaction_type == 'refund' %}
+                        <div class="tx-amount-negative">-{{ tx.amount|intcomma }} F</div>
+                    {% else %}
+                        <div class="tx-amount-positive">+{{ tx.amount|intcomma }} F</div>
+                    {% endif %}
+                    
+                    {% if tx.status == 'success' or tx.status == 'escrow' or tx.status == 'released' %}
+                        <a href="{% url 'download_invoice' tx.id %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill mt-2 py-1 px-3" style="font-size: 0.75rem;">
+                            <i class="fa-solid fa-download me-1"></i>Facture
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="fa-solid fa-receipt fa-4x text-muted opacity-25"></i>
+            </div>
+            <h4 class="fw-800 text-muted">Aucune transaction pour le moment</h4>
+            <p class="text-muted mb-4">Vos paiements et abonnements apparaîtront ici dès votre première transaction.</p>
+            <a href="{% url 'subscription_upgrade' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-800 shadow">
+                <i class="fa-solid fa-rocket me-2"></i>Découvrir les Plans Premium
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

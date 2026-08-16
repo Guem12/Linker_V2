@@ -1,0 +1,220 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+
+{% block title %}Détail Litige #{{ dispute.id }} | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.rd-hero { background: var(--card); border-radius: 20px; padding: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 2rem; position: relative; overflow: hidden; }
+.rd-hero::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gradient-primary); }
+.rd-badge { font-size: 0.65rem; font-weight: 800; padding: 0.35rem 0.85rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.4rem; letter-spacing: 0.05em; }
+.rd-badge.ouvert { background: rgba(79, 70, 229, 0.15); color: #4f46e5; }
+.rd-badge.attente { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+.rd-badge.resolu { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.rd-title { font-size: 1.5rem; font-weight: 800; color: var(--txt); margin: 0.75rem 0; }
+.rd-meta { color: var(--txt-m); font-size: 0.85rem; font-weight: 500; display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.rd-meta-item { display: flex; align-items: center; gap: 0.5rem; }
+.rd-meta-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--primary); }
+
+.rd-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow); }
+.rd-card-title { font-size: 1rem; font-weight: 800; color: var(--txt); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem; }
+.rd-card-icon { width: 32px; height: 32px; border-radius: 10px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; display: flex; align-items: center; justify-content: center; }
+
+.content-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; color: var(--txt); font-size: 0.9rem; line-height: 1.6; }
+.ev-link { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--card); border: 1px solid var(--border); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--txt); text-decoration: none; transition: all 0.2s; }
+.ev-link:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+.action-bar { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; box-shadow: var(--shadow); }
+.btn-arbitrate { padding: 0.6rem 1.2rem; font-weight: 700; border-radius: 10px; transition: all 0.2s; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="mb-3 animate-up">
+    
+</div>
+
+{% if messages %}
+<div class="animate-up mb-4" style="animation-delay:0.05s;">
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-4 border-0" role="alert" style="box-shadow:var(--shadow);">
+            <i class="fas fa-info-circle me-2"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="rd-hero animate-up" style="animation-delay: 0.1s;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            {% if dispute.status in 'resolu_client,resolu_prestataire,resolu_partage,clos' %}
+                <span class="rd-badge resolu"><i class="fas fa-check-circle"></i>{{ dispute.get_status_display|upper }}</span>
+            {% elif dispute.status in 'en_attente_reponse,en_arbitrage' %}
+                <span class="rd-badge attente"><i class="fas fa-clock"></i>{{ dispute.get_status_display|upper }}</span>
+            {% else %}
+                <span class="rd-badge ouvert"><i class="fas fa-gavel"></i>{{ dispute.get_status_display|upper }}</span>
+            {% endif %}
+            
+            <h1 class="rd-title">Litige #{{ dispute.id }}</h1>
+            
+            <div class="rd-meta">
+                <div class="rd-meta-item">
+                    <div class="rd-meta-icon"><i class="fas fa-calendar-alt"></i></div>
+                    <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Ouverture</div><div style="color:var(--txt); font-weight:700;">{{ dispute.mission.created_at|date:"d M Y, H:i" }}</div></div>
+                </div>
+                <div class="rd-meta-item">
+                    <div class="rd-meta-icon"><i class="fas fa-tags"></i></div>
+                    <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Motif</div><div style="color:var(--txt); font-weight:700;">{{ dispute.get_reason_display }}</div></div>
+                </div>
+                <div class="rd-meta-item">
+                    <div class="rd-meta-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);"><i class="fas fa-wallet"></i></div>
+                    <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Budget Séquestre</div><div style="color:var(--txt); font-weight:700;">{{ dispute.mission.budget_fcfa|intcomma }} FCFA</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_request_detail' dispute.mission.id %}" target="_blank" class="btn btn-light" style="font-weight: 700; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm);"><i class="fas fa-external-link-alt me-2 text-primary"></i>Voir la mission</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 animate-up" style="animation-delay: 0.15s;">
+    <!-- Colonne Principale: Plainte et Défense -->
+    <div class="col-lg-8">
+        <div class="rd-card">
+            <div class="rd-card-title">
+                <div class="rd-card-icon"><i class="fas fa-bullhorn"></i></div>
+                <div>
+                    <div>Plainte (Par: <a href="{% url 'admin_user_detail' dispute.opened_by.id %}" class="text-decoration-none text-primary">{{ dispute.opened_by.display_name }}</a>)</div>
+                </div>
+            </div>
+            
+            <div class="content-box mb-3">
+                {{ dispute.description|linebreaksbr }}
+            </div>
+            
+            {% if dispute.evidence_files.all %}
+            <div>
+                <div style="font-size: 0.75rem; font-weight: 800; color: var(--txt-m); text-transform: uppercase; margin-bottom: 0.5rem;">Preuves fournies</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for ev in dispute.evidence_files.all %}
+                        {% if ev.submitted_by == dispute.opened_by %}
+                            <a href="{{ ev.file.url }}" target="_blank" class="ev-link"><i class="fas fa-paperclip text-primary"></i>{{ ev.file.name }}</a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="rd-card">
+            <div class="rd-card-title">
+                <div class="rd-card-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="fas fa-shield-alt"></i></div>
+                Défense (Partie adverse)
+            </div>
+            
+            {% if dispute.opposing_response %}
+                <div class="content-box mb-3">
+                    {{ dispute.opposing_response|linebreaksbr }}
+                </div>
+                
+                {% if dispute.evidence_files.all %}
+                <div>
+                    <div style="font-size: 0.75rem; font-weight: 800; color: var(--txt-m); text-transform: uppercase; margin-bottom: 0.5rem;">Preuves fournies</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for ev in dispute.evidence_files.all %}
+                            {% if ev.submitted_by != dispute.opened_by %}
+                                <a href="{{ ev.file.url }}" target="_blank" class="ev-link"><i class="fas fa-paperclip text-primary"></i>{{ ev.file.name }}</a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning border-0 rounded-3 mb-0" style="background: rgba(245, 158, 11, 0.1); color: #d97706; font-weight: 600;">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Aucune réponse n'a encore été fournie.
+                    {% if dispute.response_deadline %}
+                    <br><small class="ms-4 mt-1 d-block opacity-75">Date limite : {{ dispute.response_deadline|date:"d M Y H:i" }}</small>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Colonne Latérale: Arbitrage -->
+    <div class="col-lg-4">
+        {% if dispute.status in 'en_attente_reponse,en_arbitrage' %}
+        <div class="action-bar border-start border-4 border-primary">
+            <h5 class="fw-800 text-primary mb-3"><i class="fas fa-gavel me-2"></i>Rendre une décision</h5>
+            <p class="small text-muted mb-4 fw-500">Examinez les preuves et tranchez le litige. Cette action libérera ou remboursera les fonds.</p>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-800" style="font-size: 0.8rem; color: var(--txt);">Décision Finale <span class="text-danger">*</span></label>
+                    <select name="decision" class="form-select border-0" id="decisionSelect" required onchange="toggleSplit()" style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 600;">
+                        <option value="">-- Choisir la résolution --</option>
+                        <option value="resolu_client">Faveur Client (Remboursement total)</option>
+                        <option value="resolu_prestataire">Faveur Prestataire (Paiement total)</option>
+                        <option value="resolu_partage">Partage (Ex: 50/50)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3" id="splitDiv" style="display: none;">
+                    <label class="form-label fw-800" style="font-size: 0.8rem; color: var(--txt);">Part du client (%)</label>
+                    <div class="input-group">
+                        <input type="number" name="split_percentage" class="form-control border-0" min="1" max="99" placeholder="Ex: 50" style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 600;">
+                        <span class="input-group-text border-0" style="background: var(--bg);"><i class="fas fa-percent"></i></span>
+                    </div>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem; font-weight: 600;">Le reste ira au prestataire.</small>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-800" style="font-size: 0.8rem; color: var(--txt);">Notes (Visibles par les parties) <span class="text-danger">*</span></label>
+                    <textarea name="notes" class="form-control border-0" rows="4" required placeholder="Justifiez votre décision de manière neutre..." style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 500;"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-arbitrate" onclick="return confirm('Confirmez-vous cette décision finale ?')">
+                    <i class="fas fa-check-circle me-2"></i>Valider la décision
+                </button>
+            </form>
+        </div>
+        <script>
+            function toggleSplit() {
+                var val = document.getElementById('decisionSelect').value;
+                document.getElementById('splitDiv').style.display = (val === 'resolu_partage') ? 'block' : 'none';
+            }
+        </script>
+        {% else %}
+        <div class="action-bar border-start border-4" style="border-color: #10b981 !important;">
+            <h5 class="fw-800 mb-3" style="color: #10b981;"><i class="fas fa-check-circle me-2"></i>Décision rendue</h5>
+            
+            <div class="mb-3">
+                <div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Statut final</div>
+                <div style="color:var(--txt); font-weight:700;">{{ dispute.get_status_display }}</div>
+            </div>
+            
+            {% if dispute.resolution_split_percentage %}
+            <div class="mb-3">
+                <div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Répartition</div>
+                <div style="color:var(--txt); font-weight:700;">Client: {{ dispute.resolution_split_percentage }}% / Prestataire: {{ 100|add:"-"|add:dispute.resolution_split_percentage }}%</div>
+            </div>
+            {% endif %}
+            
+            <div class="mb-3">
+                <div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Arbitre</div>
+                <div style="color:var(--txt); font-weight:700;">{{ dispute.resolved_by.display_name|default:"Administrateur" }}</div>
+            </div>
+            
+            <div class="mb-0">
+                <div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800; margin-bottom: 0.25rem;">Notes de résolution</div>
+                <div class="content-box" style="font-size: 0.8rem;">
+                    {{ dispute.resolution_notes|linebreaksbr }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

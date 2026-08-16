@@ -1,0 +1,9 @@
+/* CSS extrait de templates\registration\login.html */
+
+body.dark-mode .position-relative hr {
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+    body.dark-mode .position-relative span {
+        background: var(--bg-card-dark) !important;
+        color: var(--text-muted-dark);
+    }

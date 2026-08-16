@@ -1,0 +1,123 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% block title %}Mon Support | Linker{% endblock %}
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/support_ticket_list.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="support-header text-center">
+    <div class="container">
+        <h1 class="fw-800 mb-2">Centre de Support Client</h1>
+        <p class="opacity-75">Nous sommes là pour vous aider à réussir vos missions.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="support-card p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="fw-800 mb-0">Mes Tickets</h3>
+                    <a href="{% url 'support_ticket_create' %}" class="btn btn-primary rounded-pill px-4">
+                        <i class="fa-solid fa-plus me-2"></i> Nouveau Ticket
+                    </a>
+                </div>
+
+                {% if tickets %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="text-muted small text-uppercase">
+                            <tr>
+                                <th>Sujet</th>
+                                <th>Catégorie</th>
+                                <th>Priorité</th>
+                                <th>Statut</th>
+                                <th>Première réponse</th>
+                                <th>Dernière mise à jour</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets %}
+                            <tr class="ticket-row" data-href="{% url 'support_ticket_detail' ticket.pk %}">
+
+                                <td>
+                                    <div class="fw-700 text-dark">{{ ticket.subject }}</div>
+                                    <div class="text-muted small">#{{ ticket.id }}</div>
+                                </td>
+                                <td>
+                                    <span class="small fw-600 text-muted">{{ ticket.get_category_display }}</span>
+                                </td>
+                                <td>
+                                    {% if ticket.priority == 'urgent' %}
+                                        <span class="text-danger fw-700">🚨 Urgent</span>
+                                    {% elif ticket.priority == 'eleve' %}
+                                        <span class="text-warning fw-700">🔴 Élevé</span>
+                                    {% else %}
+                                        <span class="text-muted fw-600">{{ ticket.get_priority_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ ticket.status }}">
+                                        {{ ticket.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if ticket.first_response_at %}
+                                        {% if ticket.is_within_sla %}
+                                            <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(16,185,129,0.12); color: #047857;">
+                                                <i class="fa-solid fa-circle-check me-1"></i> {{ ticket.first_response_display }}
+                                            </span>
+                                        {% else %}
+                                            <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(239,68,68,0.12); color: #dc2626;">
+                                                <i class="fa-solid fa-circle-exclamation me-1"></i> Hors délai ({{ ticket.first_response_display }})
+                                            </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="small text-muted"><i class="fa-solid fa-hourglass-half me-1"></i> En attente</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">
+                                    {{ ticket.updated_at|date:"d M Y, H:i" }}
+                                </td>
+                                <td class="text-end">
+                                    <i class="fa-solid fa-chevron-right text-muted small"></i>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="mb-3 opacity-25">
+                        <i class="fa-solid fa-ticket fa-4x"></i>
+                    </div>
+                    <h5 class="fw-700">Aucun ticket en cours</h5>
+                    <p class="text-muted">Vous n'avez pas encore de demande de support.</p>
+                    <a href="{% url 'support_ticket_create' %}" class="btn btn-outline-primary rounded-pill mt-2">
+                        Créer mon premier ticket
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('.ticket-row[data-href]').forEach(function(row) {
+        row.addEventListener('click', function() {
+            window.location = this.dataset.href;
+        });
+    });
+</script>
+{% endblock %}
+
+
+

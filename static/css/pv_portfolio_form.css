@@ -1,0 +1,143 @@
+/* CSS extrait de templates\services\provider\portfolio_form.html */
+
+.form-hero {
+
+        background: var(--gradient-hero);
+
+        padding: 4rem 0 5rem;
+
+        margin-top: -2rem;
+
+        margin-bottom: -4rem;
+
+        color: white;
+
+        position: relative;
+
+        overflow: hidden;
+
+    }
+
+    .form-hero::after {
+
+        content: '';
+
+        position: absolute;
+
+        bottom: -2px; left: 0; right: 0;
+
+        height: 50px;
+
+        background: var(--bg-body);
+
+        clip-path: ellipse(55% 100% at 50% 100%);
+
+    }
+
+
+
+    .form-card {
+
+        background: var(--bg-card);
+
+        border: 1px solid rgba(16, 185, 129, 0.06);
+
+        border-radius: 28px;
+
+        box-shadow: var(--shadow-lg);
+
+        position: relative;
+
+        overflow: hidden;
+
+    }
+
+    .form-card::before {
+
+        content: '';
+
+        position: absolute;
+
+        top: 0; left: 0; right: 0;
+
+        height: 6px;
+
+        background: var(--gradient-primary);
+
+    }
+
+
+
+    .input-label {
+
+        font-weight: 700;
+
+        text-transform: uppercase;
+
+        font-size: 0.72rem;
+
+        letter-spacing: 0.08em;
+
+        color: var(--text-dim);
+
+        margin-bottom: 0.6rem;
+
+        display: block;
+
+    }
+
+
+
+    .custom-form-control {
+
+        background: var(--bg-body) !important;
+
+        border: 1.5px solid var(--glass-border) !important;
+
+        border-radius: 14px !important;
+
+        padding: 0.8rem 1.2rem !important;
+
+        transition: all 0.3s ease !important;
+
+        color: var(--text-main) !important;
+
+    }
+
+    .custom-form-control:focus {
+
+        border-color: var(--primary) !important;
+
+        background: var(--bg-card) !important;
+
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+
+    }
+
+
+
+    .image-dropzone {
+
+        background: var(--bg-body);
+
+        border: 2px dashed var(--glass-border);
+
+        border-radius: 20px;
+
+        padding: 2rem;
+
+        text-align: center;
+
+        position: relative;
+
+        transition: all 0.3s ease;
+
+    }
+
+    .image-dropzone:hover {
+
+        background: var(--bg-card);
+
+        border-color: var(--primary);
+
+    }

@@ -1,0 +1,27 @@
+/* CSS extrait de templates\services\favorites.html */
+
+.bg-soft-indigo { background-color: rgba(16, 185, 129, 0.1); }
+    .bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.1); }
+    .btn-soft-danger { 
+        background: rgba(239, 68, 68, 0.1); 
+        color: #ef4444; 
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-soft-danger:hover { 
+        background: #ef4444; 
+        color: white; 
+        transform: scale(1.1);
+    }
+    
+    /* 🌙 Mode Sombre */
+    body.dark-mode .card {
+        background: var(--bg-card-dark) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    body.dark-mode .border-top {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    body.dark-mode .text-muted {
+        color: rgba(255, 255, 255, 0.5) !important;
+    }

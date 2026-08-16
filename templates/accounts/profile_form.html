@@ -1,0 +1,343 @@
+{% extends 'user_dashboard_base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Mon Profil | Linker{% endblock %}
+
+{% block extra_css %}
+<!-- Choices.js CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/accounts_profile_form.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="row justify-content-center animate-up py-4">
+    <div class="col-lg-11">
+        <div class="d-flex align-items-center justify-content-between mb-5">
+            <div>
+                <h1 class="fw-800 text-gradient mb-1">Configuration du Profil</h1>
+                <p class="text-muted mb-0">Personnalisez votre présence pour optimiser votre visibilité.</p>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-primary btn-sm px-4 rounded-pill fw-700">
+                <i class="fa-solid fa-arrow-left me-2"></i> Dashboard
+            </a>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            
+            {% if u_form.errors or p_form.errors or c_form.errors %}
+            <div class="alert alert-danger mb-4 rounded-4 border-0 shadow-sm">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fa-solid fa-triangle-exclamation fs-4 me-2"></i>
+                    <strong>Veuillez corriger les erreurs ci-dessous.</strong>
+                </div>
+                {{ u_form.non_field_errors }}
+                {% if user.role == 'PRESTATAIRE' %}
+                    {{ p_form.non_field_errors }}
+                {% elif user.role == 'CLIENT' %}
+                    {{ c_form.non_field_errors }}
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            <div class="row g-4">
+                <!-- Sidebar -->
+                <div class="col-lg-4">
+                    <div class="profile-card p-4 text-center sticky-top profile-sidebar-card" style="top: calc(var(--hd-h) + 1.5rem); z-index: 10;">
+                        <div class="avatar-upload-wrap">
+                            {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" id="avatar-preview" class="avatar-preview-img" alt="Photo de profil de {{ user.get_full_name|default:user.display_name }}">
+                            {% else %}
+                                <div id="avatar-placeholder" class="avatar-placeholder-div">
+                                    {{ user.display_name|slice:":1"|upper }}
+                                </div>
+                            {% endif %}
+                            <label for="{{ u_form.avatar.id_for_label }}" class="avatar-edit-btn shadow">
+                                <i class="fa-solid fa-camera"></i>
+                            </label>
+                            <div class="d-none">
+                                {{ u_form.avatar }}
+                            </div>
+                        </div>
+                        {% if u_form.avatar.errors %}
+                            <div class="text-danger small mt-2 fw-600">{{ u_form.avatar.errors|striptags }}</div>
+                        {% endif %}
+                        
+                        <h4 class="fw-800 mb-1 profile-user-name">{{ user.get_full_name|default:user.display_name }}</h4>
+                        <span class="badge rounded-pill px-3 py-2 text-white mb-4 profile-role-badge">
+                            {{ user.get_role_display }}
+                        </span>
+                        
+                        <div class="text-start mt-4 pt-4 border-top profile-verification-border">
+                            <div class="mb-3 text-center">
+                                {% if user.is_verified_profile %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-800 small">
+                                        <i class="fa-solid fa-circle-check me-1"></i>
+                                        PROFIL VÉRIFIÉ
+                                    </span>
+                                {% else %}
+                                    <span class="badge {% if user.email_verified %}bg-primary bg-opacity-10 text-primary{% else %}bg-soft-amber text-amber{% endif %} rounded-pill px-3 py-2 fw-800 small">
+                                        <i class="fa-solid {% if user.email_verified %}fa-shield-check{% else %}fa-clock{% endif %} me-1"></i>
+                                        {% if user.email_verified %}COMPTE VÉRIFIÉ{% else %}VÉRIFICATION EN ATTENTE{% endif %}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="col-lg-8">
+                    <!-- Base Info -->
+                    <div class="profile-card p-4 p-md-5 mb-4">
+                        <h3 class="section-title"><i class="fa-solid fa-id-card"></i> Informations de base</h3>
+                        <div class="row g-3">
+                            {% for field in u_form %}
+                                {% if field.name != 'avatar' and field.name != 'username' and field.name != 'city' and field.name != 'country' %}
+                                <div class="{% if field.name == 'bio' %}col-12{% else %}col-md-6{% endif %} mb-3">
+                                    <label class="input-label">{{ field.label }}</label>
+                                    {% render_field field class="form-control custom-form-control" placeholder=field.label %}
+                                    {% if field.errors %}<div class="text-danger small mt-1 fw-600">{{ field.errors|striptags }}</div>{% endif %}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Localisation -->
+                    <div class="profile-card p-4 p-md-5 mb-4 localisation-card">
+                        <h3 class="section-title"><i class="fa-solid fa-map-location-dot"></i> Localisation</h3>
+                        <div class="row g-3">
+                            <div class="col-md-6 mb-3">
+                                <label class="input-label">{{ u_form.country.label }}</label>
+                                {% render_field u_form.country class="form-control custom-form-control bg-light" readonly="readonly" %}
+                            </div>
+                            <div class="col-md-6 mb-3" id="city-field-container">
+                                <label class="input-label">{{ u_form.city.label }}</label>
+                                {% render_field u_form.city class="form-control custom-form-control bg-light" readonly="readonly" %}
+                            </div>
+
+                            {% if p_form %}
+                                <div class="col-md-6 mb-3">
+                                    <label class="input-label">{{ p_form.quartier.label }}</label>
+                                    {% render_field p_form.quartier class="form-select custom-form-control" %}
+                                    {% if p_form.quartier.errors %}<div class="text-danger small mt-1 fw-600">{{ p_form.quartier.errors|striptags }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="input-label">{{ p_form.region_obj.label }}</label>
+                                    {% render_field p_form.region_obj class="form-select custom-form-control" %}
+                                    {% if p_form.region_obj.errors %}<div class="text-danger small mt-1 fw-600">{{ p_form.region_obj.errors|striptags }}</div>{% endif %}
+                                </div>
+                            {% elif c_form %}
+                                <div class="col-md-6 mb-3">
+                                    <label class="input-label">{{ c_form.quartier.label }}</label>
+                                    {% render_field c_form.quartier class="form-select custom-form-control" %}
+                                    {% if c_form.quartier.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.quartier.errors|striptags }}</div>{% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="input-label">{{ c_form.region_obj.label }}</label>
+                                    {% render_field c_form.region_obj class="form-select custom-form-control" %}
+                                    {% if c_form.region_obj.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.region_obj.errors|striptags }}</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <!-- Provider Specific -->
+                    {% if p_form %}
+                    <div class="profile-card p-4 p-md-5 mb-4 provider-profile-card">
+                        <h3 class="section-title"><i class="fa-solid fa-briefcase"></i> Identité Professionnelle</h3>
+                        <div class="row g-3">
+                            {% for field in p_form %}
+                            {% if field.name != 'adresse_complete' and field.name != 'quartier' and field.name != 'region_obj' and field.name != 'localisation_type' %}
+                            <div class="col-12 mb-3">
+                                <label class="input-label">{{ field.label }}</label>
+                                {% if field.name == 'competences' %}
+                                    <div class="modern-select-wrapper">
+                                        {% render_field field %}
+                                        {% if field.help_text %}<div class="form-text small opacity-75 mt-2">{{ field.help_text }}</div>{% endif %}
+                                        {% if field.errors %}<div class="text-danger small mt-1 fw-600">{{ field.errors|striptags }}</div>{% endif %}
+                                    </div>
+                                {% elif field.field.widget.input_type == 'checkbox' %}
+                                    <div class="form-check form-switch p-3 rounded-4 bg-light">
+                                        {% render_field field class="form-check-input" %}
+                                        <label class="form-check-label ms-2 small fw-800 form-check-label-emphasis">ACTIVER CE PARAMÈTRE</label>
+                                    </div>
+                                {% else %}
+                                    {% render_field field class="form-control custom-form-control" placeholder=field.label %}
+                                    {% if field.help_text %}<div class="form-text small opacity-75 mt-1">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small mt-1 fw-600">{{ field.errors|striptags }}</div>{% endif %}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Client Specific -->
+                    {% if c_form %}
+                    <div class="profile-card p-4 p-md-5 mb-4 client-profile-card">
+                        <h3 class="section-title client-profile-title">
+                            <i class="fa-solid fa-user-tie"></i> Profil Client
+                        </h3>
+                        <div class="row g-3">
+                            {% for field in c_form %}
+                            {% if field.name != 'quartier' and field.name != 'region_obj' %}
+                            <div class="col-12 mb-3">
+                                <label class="input-label">{{ field.label }}</label>
+                                {% if field.name == 'budget_avg' %}
+                                    <div class="input-group">
+                                        <span class="input-group-text fw-800 text-white currency-prefix">
+                                            FCFA
+                                        </span>
+                                        {% render_field field class="form-control custom-form-control budget-input" %}
+                                    </div>
+                                    <div class="form-text small mt-2 fw-600 text-muted-custom">
+                                        <i class="fas fa-info-circle me-1 info-icon"></i>
+                                        {{ field.help_text }}
+                                    </div>
+                                {% else %}
+                                    {% render_field field class="form-control custom-form-control" placeholder=field.label %}
+                                    {% if field.help_text %}<div class="form-text small opacity-75 mt-1">{{ field.help_text }}</div>{% endif %}
+                                {% endif %}
+                                {% if field.errors %}<div class="text-danger small mt-1 fw-600">{{ field.errors|striptags }}</div>{% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-3">
+                        <button type="submit" id="profile-submit-btn" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                            <span class="submit-text">Enregistrer mon profil <i class="fa-solid fa-check-circle ms-2"></i></span>
+                            <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                            <span class="loading-text d-none">Enregistrement...</span>
+                        </button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-light px-4 py-3 fw-700 border btn-rounded-lg">Annuler</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.querySelector('form');
+        const submitBtn = document.getElementById('profile-submit-btn');
+        const submitText = submitBtn.querySelector('.submit-text');
+        const loadingText = submitBtn.querySelector('.loading-text');
+        const spinner = submitBtn.querySelector('.spinner-border');
+
+        form.addEventListener('submit', function() {
+            setTimeout(() => {
+                submitBtn.disabled = true;
+                submitText.classList.add('d-none');
+                loadingText.classList.remove('d-none');
+                spinner.classList.remove('d-none');
+            }, 50);
+        });
+        const quartierSelect = document.querySelector('select[name="quartier"]');
+        const regionSelect = document.querySelector('select[name="region_obj"]');
+        const cityInput = document.querySelector('input[name="city"]');
+        const cityContainer = document.getElementById('city-field-container');
+
+        function enforceLocationRules() {
+            if (!quartierSelect || !regionSelect || !cityInput) return;
+
+            const isQuartierSelected = quartierSelect.value !== '';
+            const isRegionSelected = regionSelect.value !== '';
+
+            if (isQuartierSelected) {
+                regionSelect.disabled = true;
+                regionSelect.value = '';
+                cityInput.value = 'Bamako';
+                if (cityContainer) {
+                    cityContainer.classList.remove('d-none');
+                }
+            } else if (isRegionSelected) {
+                quartierSelect.disabled = true;
+                quartierSelect.value = '';
+                cityInput.value = '';
+                if (cityContainer) {
+                    cityContainer.classList.add('d-none');
+                }
+            } else {
+                regionSelect.disabled = false;
+                quartierSelect.disabled = false;
+                cityInput.value = '';
+                if (cityContainer) {
+                    cityContainer.classList.remove('d-none');
+                }
+            }
+        }
+
+        if (quartierSelect && regionSelect) {
+            quartierSelect.addEventListener('change', enforceLocationRules);
+            regionSelect.addEventListener('change', enforceLocationRules);
+            enforceLocationRules(); // Initial check
+        }
+    });
+    </script>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Choices.js JS -->
+<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialisation de Choices.js pour les compétences
+        const competencesSelect = document.querySelector('.modern-select-multiple');
+        if (competencesSelect) {
+            new Choices(competencesSelect, {
+                removeItemButton: true,
+                maxItemCount: 15,
+                searchEnabled: true,
+                placeholder: true,
+                placeholderValue: 'Recherchez vos compétences...',
+                noResultsText: 'Aucune compétence trouvée',
+                noChoicesText: 'Plus de choix disponibles',
+                itemSelectText: 'Cliquer pour ajouter',
+            });
+        }
+
+        const avatarInput = document.getElementById('{{ u_form.avatar.auto_id }}');
+        if (avatarInput) {
+            avatarInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const preview = document.getElementById('avatar-preview');
+                        const placeholder = document.getElementById('avatar-placeholder');
+                        
+                        if (preview) {
+                            preview.src = event.target.result;
+                        } else if (placeholder) {
+                            const img = document.createElement('img');
+                            img.id = 'avatar-preview';
+                            img.src = event.target.result;
+                            img.alt = 'Aperçu de la photo de profil';
+                            img.className = 'avatar-preview-img';
+                            placeholder.parentNode.replaceChild(img, placeholder);
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                    
+                    // Auto-submit pour ne pas forcer l'utilisateur à scroller tout en bas
+                    const form = this.closest('form');
+                    if (form) {
+                        form.submit();
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+
+
+

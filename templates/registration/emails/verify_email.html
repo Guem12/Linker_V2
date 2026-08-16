@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérifiez votre email - Linker</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: #1E293B;
+            background: #f4f7ff;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.1);
+            text-align: center;
+        }
+        .code {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            color: #10B981;
+            background: #f3f0ff;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 30px 0;
+            display: inline-block;
+        }
+        .footer {
+            margin-top: 30px;
+            font-size: 12px;
+            color: #94A3B8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Vérification de votre compte</h2>
+        <p>Bienvenue sur Linker ! Utilisez le code ci-dessous pour vérifier votre adresse email.</p>
+        <div class="code">{{ code }}</div>
+        <p>Ce code expirera dans 15 minutes.</p>
+        <div class="footer">
+            Si vous n'avez pas demandé ce code, vous pouvez ignorer cet email.
+        </div>
+    </div>
+</body>
+</html>
+
+
+

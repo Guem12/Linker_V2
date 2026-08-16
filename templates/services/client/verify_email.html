@@ -1,0 +1,84 @@
+{% extends 'user_dashboard_base.html' %}
+
+
+
+{% block title %}Vérification de l'email | Linker{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container py-5 animate-up">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-5">
+
+            <div class="card border-0 shadow-sm p-4 p-md-5 rounded-4 text-center" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style="width: 80px; height: 80px; background: rgba(16, 185, 129, 0.1);">
+
+                    <i class="fa-solid fa-envelope-circle-check text-primary fs-1"></i>
+
+                </div>
+
+                <h1 class="fw-800 mb-2" style="color: var(--text-main);">Vérification de l'email</h1>
+
+                <p class="text-muted mb-5">Entrez le code de vérification à 5 chiffres envoyé à votre adresse email.</p>
+
+
+
+                <form method="post">
+
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+
+                        <label class="fw-700 small text-uppercase ls-1 d-block mb-3 text-start" style="color: var(--text-muted);">Code de vérification</label>
+
+                        <input type="text" name="code" maxlength="5" required
+
+                               class="form-control text-center fs-2 fw-800 py-3"
+
+                               style="letter-spacing: 0.5em; border-radius: 16px;"
+
+                               placeholder="00000">
+
+                    </div>
+
+
+
+                    <div class="d-grid gap-3">
+
+                        <button type="submit" class="btn btn-primary rounded-pill py-3 fw-800 shadow-sm">
+
+                            Vérifier mon compte
+
+                        </button>
+
+                        <a href="{% url 'verify_email' %}" class="btn btn-link text-decoration-none fw-700" style="color: var(--primary);">
+
+                            Renvoyer le code
+
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

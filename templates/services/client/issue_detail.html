@@ -1,0 +1,174 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block title %}Détail du Signalement | Linker{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="container py-5">
+
+    <div class="mb-4">
+
+        
+
+    </div>
+
+
+
+    <div class="row">
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+
+                        <div>
+
+                            <span class="badge {% if issue.priority == 'urgent' %}bg-danger{% elif issue.priority == 'high' %}bg-warning{% else %}bg-info{% endif %} rounded-pill mb-2">
+
+                                {{ issue.get_priority_display }}
+
+                            </span>
+
+                            <h1 class="h3 fw-bold mb-1" style="color: var(--text-main);">{{ issue.title }}</h1>
+
+                            <p class="text-muted small mb-0">Signalé le {{ issue.created_at|date:"d F Y à H:i" }}</p>
+
+                        </div>
+
+                        <div class="text-end">
+
+                            <span class="badge {% if issue.status == 'resolu' %}bg-success{% elif issue.status == 'en_cours' %}bg-primary{% else %}bg-secondary{% endif %} fs-6 px-3 py-2 rounded-pill">
+
+                                {{ issue.get_status_display }}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="mb-4">
+
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Description du problème</h6>
+
+                        <div class="p-3 rounded-3" style="background: var(--bg-body); color: var(--text-main);">
+
+                            {{ issue.description|linebreaks }}
+
+                        </div>
+
+                    </div>
+
+
+
+                    {% if issue.admin_notes %}
+
+                    <div class="mb-4">
+
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Réponse de l'administration</h6>
+
+                        <div class="p-3 border-start border-primary border-4 rounded-3" style="background: var(--bg-body);">
+
+                            <p class="mb-0 fw-medium" style="color: var(--text-main);">{{ issue.admin_notes|linebreaks }}</p>
+
+                        </div>
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold mb-3" style="color: var(--text-main);">Détails de la mission</h6>
+
+                    <div class="d-flex align-items-center mb-3">
+
+                        <div class="icon-box rounded-3 me-3 p-2" style="background: var(--bg-body);">
+
+                            <i class="fas fa-briefcase text-primary"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p class="mb-0 small text-muted">Mission associée</p>
+
+                            <p class="mb-0 fw-bold" style="color: var(--text-main);">{{ issue.service_request.title }}</p>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="d-flex align-items-center mb-3">
+
+                        <div class="icon-box rounded-3 me-3 p-2" style="background: var(--bg-body);">
+
+                            <i class="fas fa-tag text-info"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p class="mb-0 small text-muted">Type de problème</p>
+
+                            <p class="mb-0 fw-bold" style="color: var(--text-main);">{{ issue.get_issue_type_display }}</p>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <hr class="my-4 opacity-10">
+
+
+
+
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<link rel="stylesheet" href="{% static 'css/cl_issue_detail.css' %}">
+
+{% endblock %}
+
+
+
+
+
+
+

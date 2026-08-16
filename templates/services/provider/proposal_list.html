@@ -1,0 +1,401 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load humanize %}
+
+
+
+{% block title %}Mes Propositions | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_proposal_list.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+    <div class="row g-4 animate-up">
+
+    <!-- Sidebar -->
+
+    <div class="col-lg-3">
+
+        <div class="card border-0 shadow-sm p-4 h-100 glass dashboard-sidebar-card">
+
+            <h5 class="fw-800 text-gradient mb-4">Statut des Envois</h5>
+
+            <div class="nav flex-column nav-pills gap-2 sidebar-filter">
+
+                <a href="?" class="nav-link {% if not request.GET.status %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
+
+                    <span>Toutes</span>
+
+                    <span class="badge {% if not request.GET.status %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
+
+                        {{ total_count }}
+
+                    </span>
+
+                </a>
+
+                <a href="?status=pending" class="nav-link {% if request.GET.status == 'pending' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
+
+                    <span><i class="fa-solid fa-hourglass-half me-2" style="color: var(--accent-warm);"></i>En attente</span>
+
+                    <span class="badge {% if request.GET.status == 'pending' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
+
+                        {{ pending_count }}
+
+                    </span>
+
+                </a>
+
+                <a href="?status=accepted" class="nav-link {% if request.GET.status == 'accepted' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
+
+                    <span><i class="fa-solid fa-circle-check me-2" style="color: var(--emerald);"></i>Acceptées (En cours)</span>
+
+                    <span class="badge {% if request.GET.status == 'accepted' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
+
+                        {{ accepted_count }}
+
+                    </span>
+
+                </a>
+
+                <a href="?status=rejected" class="nav-link {% if request.GET.status == 'rejected' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
+
+                    <span><i class="fa-solid fa-circle-xmark me-2 text-danger"></i>Refusées</span>
+
+                    <span class="badge {% if request.GET.status == 'rejected' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
+
+                        {{ rejected_count }}
+
+                    </span>
+
+                </a>
+
+            </div>
+
+            
+
+            <hr class="opacity-10 my-4">
+
+            
+
+            <div class="p-3 rounded-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(6, 182, 212, 0.05));">
+
+                <p class="small mb-0" style="color: var(--text-muted);">
+
+                    <i class="fa-solid fa-wand-magic-sparkles me-2" style="color: var(--primary);"></i>
+
+                    Vos propositions sont examinées pour garantir une mise en relation optimale avec les clients.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Main Content -->
+
+    <div class="col-lg-9">
+
+        <div class="mb-4">
+
+            <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0 d-inline-flex align-items-center gap-2 hover-up" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; color: var(--text-main);">
+
+                <i class="fa-solid fa-arrow-left small"></i>
+
+                <span class="fw-700 small">Dashboard</span>
+
+            </a>
+
+        </div>
+
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5">
+            <div>
+                <h1 class="fw-800 text-gradient mb-1">Mes Propositions Envoyées</h1>
+                <p class="mb-0" style="color: var(--text-muted);">Suivez l'état de vos offres et gérez vos opportunités.</p>
+            </div>
+            <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill px-4 fw-800 text-nowrap w-100 w-md-auto text-center">
+                <i class="fa-solid fa-plus me-2"></i>Trouver d'autres missions
+            </a>
+        </div>
+
+
+
+        <div class="card border-0 shadow-sm overflow-hidden p-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; border-radius: 20px;">
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+
+                <h5 class="fw-800 mb-0" style="color: var(--text-main);">Vos propositions</h5>
+
+                <div class="position-relative" style="width: 100%; max-width: 350px;">
+
+                    <i class="fa-solid fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 15px;"></i>
+
+                    <input type="text" id="searchInput" class="form-control rounded-pill ps-5 border-0 shadow-sm" placeholder="Rechercher une mission, un client..." style="background: var(--bg-body); transition: all 0.3s;">
+
+                </div>
+
+            </div>
+
+
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0 proposals-table text-nowrap" id="proposalsTable">
+
+                    <thead>
+
+                        <tr class="small text-uppercase ls-1" style="color: var(--text-dim); font-size: 0.7rem;">
+
+                            <th class="px-4 py-3 border-0">Mission</th>
+
+                            <th class="py-3 border-0">Envoyé le</th>
+
+                            <th class="py-3 border-0">Budget/Délai</th>
+
+                            <th class="py-3 border-0">Aperçu message</th>
+
+                            <th class="py-3 border-0">Statut</th>
+
+                            <th class="px-4 py-3 border-0 text-end">Action</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for proposal in proposals %}
+
+                        <tr>
+
+                            <td class="px-4">
+
+                                <div class="fw-800 mb-0" style="color: var(--primary);">{{ proposal.service_request.title }}</div>
+
+                                <small style="color: var(--text-muted);">Client: {{ proposal.service_request.client.display_name }}</small>
+
+                            </td>
+
+                            <td class="small text-muted">
+
+                                {{ proposal.created_at|date:"d/m/Y" }}
+
+                            </td>
+
+                            <td>
+
+                                <div class="fw-700 text-primary small">{{ proposal.price_fcfa|intcomma }} FCFA</div>
+
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ proposal.delivery_days }} jours</div>
+
+                            </td>
+
+                            <td>
+
+                                <div class="text-muted italic small line-clamp-1" style="max-width: 200px;">"{{ proposal.message|truncatechars:50 }}"</div>
+
+                            </td>
+
+                            <td>
+
+                                {% if proposal.service_request.status == 'terminee' %}
+
+                                    <span class="badge bg-soft-primary rounded-pill px-3 fw-700" style="color: var(--primary);">
+
+                                        Mission Terminée
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge {% if proposal.status == 'accepted' %}bg-primary bg-opacity-10{% elif proposal.status == 'rejected' %}bg-soft-danger{% else %}bg-soft-indigo{% endif %} rounded-pill px-3 fw-700">
+
+                                        {{ proposal.get_status_display }}
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td class="px-4 text-end">
+
+                                {% if proposal.service_request.status == 'terminee' %}
+
+                                    <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0" style="color: var(--primary);">
+
+                                        <i class="fa-solid fa-check-double me-1"></i>Achevée
+
+                                    </a>
+
+                                {% elif proposal.status == 'accepted' %}
+
+                                    <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn-discuss">
+
+                                        <i class="fa-solid fa-comments me-1"></i>Discuter
+
+                                    </a>
+
+                                {% else %}
+
+                                    <button class="btn btn-sm rounded-circle" disabled style="background: var(--glass-border, rgba(0,0,0,0.05)); border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); color: var(--text-muted) !important; opacity: 0.6;">
+
+                                        <i class="fa-solid fa-eye"></i>
+
+                                    </button>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+
+                            <td colspan="5" class="text-center py-5">
+
+                                <i class="fa-solid fa-paper-plane fa-3x mb-3" style="color: var(--text-dim); opacity: 0.25;"></i>
+
+                                <h5 class="fw-700" style="color: var(--text-muted);">Aucune proposition</h5>
+
+                                <p class="small" style="color: var(--text-muted);">Vous n'avez pas encore envoyé de propositions pour ces missions.</p>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+    {% endblock %}
+
+
+
+{% block extra_js %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+    const searchInput = document.getElementById('searchInput');
+
+    const tableRows = document.querySelectorAll('#proposalsTable tbody tr');
+
+
+
+    // Filter animation effect setup
+
+    tableRows.forEach(row => {
+
+        row.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+
+    });
+
+
+
+    searchInput.addEventListener('input', function(e) {
+
+        const term = e.target.value.toLowerCase().trim();
+
+        let hasVisibleRows = false;
+
+        
+
+        tableRows.forEach(row => {
+
+            // Ignorer la ligne "Aucune proposition"
+
+            if (row.querySelector('td[colspan]')) return;
+
+            
+
+            const text = row.textContent.toLowerCase();
+
+            if (text.includes(term)) {
+
+                row.style.display = '';
+
+                // Petite animation d'apparition
+
+                setTimeout(() => {
+
+                    row.style.opacity = '1';
+
+                    row.style.transform = 'translateY(0)';
+
+                }, 10);
+
+                hasVisibleRows = true;
+
+            } else {
+
+                row.style.opacity = '0';
+
+                row.style.transform = 'translateY(10px)';
+
+                setTimeout(() => {
+
+                    row.style.display = 'none';
+
+                }, 300);
+
+            }
+
+        });
+
+        
+
+        // Input focus styling
+
+        if(term.length > 0) {
+
+            searchInput.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.15)';
+
+        } else {
+
+            searchInput.style.boxShadow = 'none';
+
+        }
+
+    });
+
+});
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,160 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load humanize %}
+
+
+
+{% block title %}Missions en Cours | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pv_ongoing_missions.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row justify-content-center animate-up">
+
+    <div class="col-lg-10">
+
+        <div class="mb-4">
+
+            <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0 d-inline-flex align-items-center gap-2" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; color: var(--text-main);">
+
+                <i class="fa-solid fa-arrow-left small"></i>
+
+                <span class="fw-700 small">Dashboard</span>
+
+            </a>
+
+        </div>
+
+
+
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4 mb-md-5">
+
+            <div>
+
+                <h1 class="fw-800 text-gradient mb-1">Missions en Cours</h1>
+
+                <p class="mb-0" style="color: var(--text-muted);">Gérez vos projets actifs et livrez vos travaux.</p>
+
+            </div>
+
+            <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill px-4 fw-800 text-nowrap">
+
+                <i class="fa-solid fa-plus me-2"></i>Trouver de nouvelles missions
+
+            </a>
+
+        </div>
+
+
+
+        <div class="row g-3">
+
+            {% for proposal in current_missions %}
+
+            <div class="col-12">
+
+                <div class="mission-row">
+
+                    <div class="flex-grow-1 min-w-0">
+
+                        <h6 class="fw-800 mb-1 mission-item-title" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
+
+                        <div class="d-flex flex-wrap gap-2 gap-md-3 small fw-600 text-muted">
+
+                            <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}</span>
+
+                            <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|intcomma }} FCFA</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0 mission-actions-row">
+
+
+                        {% if proposal.service_request.status == 'en_cours' and proposal.service_request.payment_status == 'pending' %}
+
+                        <span class="badge bg-soft-warning text-warning fw-700 px-3 py-2 rounded-pill"><i class="fa-solid fa-hourglass-half me-1"></i> Attente paiement (Ne pas commencer)</span>
+
+                        {% elif proposal.service_request.status == 'en_cours' and proposal.service_request.payment_status == 'escrow' %}
+
+                        <span class="badge bg-soft-success text-success fw-700 px-3 py-2 rounded-pill"><i class="fa-solid fa-lock me-1"></i> Fonds sécurisés</span>
+
+                        <a href="{% url 'provider_delivery_new' proposal.service_request.id %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" title="Livrer le travail">
+
+                            <i class="fa-solid fa-upload"></i>
+
+                        </a>
+
+                        {% endif %}
+
+                        
+
+                        {% if proposal.service_request.status == 'terminee' and proposal.service_request.payment_status == 'paid' %}
+
+                        <a href="{% url 'provider_client_review_new' proposal.service_request.id %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm" title="Évaluer le client">
+
+                            <i class="fa-solid fa-star"></i> Noter le client
+
+                        </a>
+                        {% endif %}
+
+                        {% if proposal.service_request.status == 'terminee' %}
+
+                        <a href="{% url 'provider_invoice_new' proposal.service_request.id %}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Créer une facture">
+
+                            <i class="fa-solid fa-file-invoice-dollar me-1"></i> Facturer
+
+                        </a>
+
+                        {% endif %}
+
+                        <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn btn-light btn-sm border rounded-pill px-3" title="Envoyer un message">
+                            <i class="fa-solid fa-message"></i>
+                        </a>
+
+                        <a href="{% url 'dispute_create' mission_id=proposal.service_request.id %}" class="btn btn-sm rounded-pill px-3 shadow-sm" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2);" title="Signaler un problème avec cette mission">
+                            <i class="fa-solid fa-balance-scale"></i>
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <div class="col-12">
+
+                <div class="text-center py-5 border border-dashed rounded-4 opacity-75 mt-4" style="background: var(--bg-card);">
+
+                    <i class="fa-solid fa-rocket fa-3x mb-3 text-muted opacity-50"></i>
+
+                    <h5 class="fw-700 text-muted">Aucune mission en cours</h5>
+
+                    <p class="small text-muted">Vos propositions acceptées apparaîtront ici.</p>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+

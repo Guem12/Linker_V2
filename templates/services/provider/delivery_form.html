@@ -1,0 +1,322 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+
+
+{% block user_content %}
+
+<div class="delivery-form-container py-5">
+
+    <div class="container">
+
+        <div class="row justify-content-center">
+
+            <div class="col-lg-7">
+
+                <div class="premium-card">
+
+                    <div class="card-header-gradient">
+
+                        <div class="d-flex align-items-center">
+
+                            <div class="icon-wrapper me-3">
+
+                                <i class="fas fa-cloud-upload-alt text-white fs-4"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h2 class="mb-1 text-white fw-bold h4">Déposer une livraison</h2>
+
+                                <p class="mb-0 text-white small">Mission : {{ service_request.title }}</p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    
+
+                    <div class="card-body p-4 p-md-5">
+
+                        <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate id="deliveryForm">
+
+                            {% csrf_token %}
+
+                            
+
+                            <!-- Custom File Upload Field -->
+
+                            <div class="form-group mb-4">
+
+                                <label class="form-label text-muted fw-semibold small text-uppercase tracking-wide">Fichier de livraison</label>
+
+                                <div class="premium-file-upload">
+
+                                    <div class="file-upload-wrapper">
+
+                                        <div class="upload-icon-area text-center mb-3">
+
+                                            <i class="fas fa-file-upload text-success fs-1 mb-2"></i>
+
+                                            <p class="mb-0 text-muted fw-medium">Cliquez pour sélectionner un fichier</p>
+
+                                            <p class="small text-muted mb-0 opacity-75">ZIP, PDF, ou autre document prouvant le travail</p>
+
+                                        </div>
+
+                                        <div class="actual-file-input">
+
+                                            {{ form.file }}
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="selected-file-name text-success fw-bold text-center mt-2 small" style="display: none;">
+
+                                        <i class="fas fa-check-circle me-1"></i> <span class="file-name-text"></span>
+
+                                    </div>
+
+                                </div>
+
+                                {% if form.file.errors %}
+
+                                    <div class="text-danger mt-2 small fw-medium"><i class="fas fa-exclamation-circle me-1"></i>{{ form.file.errors }}</div>
+
+                                {% endif %}
+
+                            </div>
+
+
+
+                            <div class="form-group mb-5">
+
+                                <label class="form-label text-muted fw-semibold small text-uppercase tracking-wide">{{ form.description.label }}</label>
+
+                                <div class="premium-textarea-wrapper">
+
+                                    {{ form.description }}
+
+                                </div>
+
+                                {% if form.description.errors %}
+
+                                    <div class="text-danger mt-2 small fw-medium"><i class="fas fa-exclamation-circle me-1"></i>{{ form.description.errors }}</div>
+
+                                {% endif %}
+
+                            </div>
+
+
+
+                            <div class="d-flex flex-column flex-sm-row gap-3">
+
+                                <button type="submit" class="btn btn-premium-primary flex-grow-1 py-3 fw-bold shadow-sm">
+
+                                    <i class="fas fa-paper-plane me-2"></i>Envoyer la livraison
+
+                                </button>
+
+                                <a href="{% url 'provider_dashboard' %}" class="btn btn-premium-secondary py-3 px-4 fw-bold">
+
+                                    Annuler
+
+                                </a>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<link rel="stylesheet" href="{% static 'css/pv_delivery_form.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // Add classes to generated inputs
+
+        const fileInput = document.querySelector('input[type="file"]');
+
+        const textarea = document.querySelector('textarea');
+
+        
+
+        if (textarea) {
+
+            textarea.classList.add('form-control');
+
+        }
+
+
+
+        // File upload interaction
+
+        if (fileInput) {
+
+            const wrapper = document.querySelector('.file-upload-wrapper');
+
+            const fileNameDisplay = document.querySelector('.selected-file-name');
+
+            const fileNameText = document.querySelector('.file-name-text');
+
+            const uploadIconArea = document.querySelector('.upload-icon-area i');
+
+
+
+            fileInput.addEventListener('change', function(e) {
+
+                if (this.files && this.files[0]) {
+
+                    const fileName = this.files[0].name;
+
+                    fileNameText.textContent = fileName;
+
+                    fileNameDisplay.style.display = 'block';
+
+                    wrapper.style.borderColor = 'var(--emerald)';
+
+                    wrapper.style.background = 'var(--bg-card)';
+
+                    uploadIconArea.classList.remove('fa-file-upload', 'text-primary');
+
+                    uploadIconArea.classList.add('fa-check-circle', 'text-success');
+
+                } else {
+
+                    fileNameDisplay.style.display = 'none';
+
+                    wrapper.style.borderColor = 'var(--glass-border)';
+
+                    wrapper.style.background = 'var(--bg-body)';
+
+                    uploadIconArea.classList.add('fa-file-upload', 'text-success');
+
+                    uploadIconArea.classList.remove('fa-check-circle', 'text-success');
+
+                }
+
+            });
+
+
+
+            // Drag and drop effects
+
+            wrapper.addEventListener('dragover', (e) => {
+
+                e.preventDefault();
+
+                wrapper.classList.add('dragover');
+
+            });
+
+            
+
+            ['dragleave', 'dragend', 'drop'].forEach(event => {
+
+                wrapper.addEventListener(event, () => {
+
+                    wrapper.classList.remove('dragover');
+
+                });
+
+            });
+
+        }
+
+
+
+        // SweetAlert2 confirmation
+
+        const deliveryForm = document.getElementById('deliveryForm');
+
+        if (deliveryForm) {
+
+            deliveryForm.addEventListener('submit', function(e) {
+
+                e.preventDefault();
+
+                if (typeof Swal === 'undefined') {
+                    this.submit();
+                    return;
+                }
+
+                Swal.fire({
+
+                    title: "Envoyer cette livraison ?",
+
+                    text: "Une fois envoyée, le client pourra la consulter et valider la mission.",
+
+                    icon: "question",
+
+                    showCancelButton: true,
+
+                    confirmButtonColor: "#2cb581",
+
+                    cancelButtonColor: "var(--text-muted, #64748b)",
+
+                    confirmButtonText: "Oui, envoyer",
+
+                    cancelButtonText: "Annuler",
+
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+
+                    color: document.body.classList.contains('dark-mode') ? '#f8fafc' : '#1e293b',
+
+                    customClass: {
+
+                        popup: 'rounded-4 shadow-lg border-0',
+
+                        confirmButton: 'btn btn-primary rounded-pill px-4 fw-800 shadow-sm mx-2',
+
+                        cancelButton: 'btn btn-light rounded-pill px-4 fw-700 mx-2'
+
+                    },
+
+                    buttonsStyling: false
+
+                }).then((result) => {
+
+                    if (result.isConfirmed) {
+
+                        this.submit();
+
+                    }
+
+                });
+
+            });
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+

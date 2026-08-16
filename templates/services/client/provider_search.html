@@ -1,0 +1,314 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Trouver un Prestataire | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_pv_search.css' %}?v=2">
+{% endblock %}
+
+{% block user_content %}
+<div class="container-fluid py-4 px-3 px-xl-4 mb-5 pb-4">
+
+    <!-- ═══ HERO BANNER ═══ -->
+    <div class="search-hero text-center mb-4">
+        <h1 class="h3 fw-800 mb-2">Trouver le Prestataire Idéal</h1>
+        <p class="mb-4">Explorez notre réseau de talents qualifiés et vérifiés à travers tout le Mali</p>
+        <form method="get" class="hero-search-bar" id="hero-search-form">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Rechercher par compétence, nom, métier..." id="hero-quick-search">
+            <button type="submit"><i class="fa-solid fa-magnifying-glass me-1 d-md-none"></i> Rechercher</button>
+        </form>
+    </div>
+
+    <!-- ═══ FILTRES RAPIDES ═══ -->
+    <div class="quick-filters-bar">
+        <form method="get" class="d-none d-md-flex gap-2 align-items-center flex-wrap" id="filter-form-quick">
+            <div class="filter-chip-wrap flex-grow-1">
+                <span class="filter-chip-label"><i class="fa-solid fa-star"></i> Note</span>
+                {{ filter.form.rating }}
+            </div>
+            <div class="filter-chip-wrap flex-grow-1">
+                <span class="filter-chip-label"><i class="fa-solid fa-calendar-check"></i> Dispo</span>
+                {{ filter.form.disponibilite }}
+            </div>
+            <div class="filter-chip-wrap flex-grow-1">
+                <span class="filter-chip-label"><i class="fa-solid fa-coins"></i> Budget max</span>
+                {{ filter.form.tarif_max }}
+            </div>
+            <button type="submit" class="btn-apply-quick"><i class="fa-solid fa-check"></i> Appliquer</button>
+            <a href="{% url 'client_provider_search' %}" class="btn-reset-quick" title="Réinitialiser"><i class="fa-solid fa-rotate-left"></i></a>
+            <button type="button" class="btn-advanced-filters" onclick="openFilterDrawer()"><i class="fa-solid fa-sliders"></i> Avancé</button>
+        </form>
+        <button class="btn-mobile-filters d-md-none" onclick="openFilterDrawer()">
+            <i class="fa-solid fa-sliders me-2"></i>Filtres & Recherche
+        </button>
+    </div>
+
+    <!-- ═══ DRAWER FILTRES AVANCÉS ═══ -->
+    <div id="filter-drawer-overlay" class="filter-drawer-overlay" onclick="closeFilterDrawer()"></div>
+    <div id="filter-drawer" class="filter-drawer" role="dialog" aria-label="Filtres avancés">
+        <div class="filter-drawer-header">
+            <span><i class="fa-solid fa-sliders me-2"></i>Filtres Avancés</span>
+            <button class="btn-drawer-close" onclick="closeFilterDrawer()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="filter-drawer-body">
+            <form method="get" id="filter-form-advanced">
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-solid fa-location-dot"></i> Localisation</label>
+                    {{ filter.form.region }}
+                    {{ filter.form.quartier }}
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-solid fa-briefcase"></i> Profil & Compétences</label>
+                    {{ filter.form.competences }}
+                    {{ filter.form.niveau_competence }}
+                    {{ filter.form.categorie_experience }}
+                    {{ filter.form.experience_min }}
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-solid fa-chart-line"></i> Performances</label>
+                    {{ filter.form.taux_succes_min }}
+                    {{ filter.form.missions_min }}
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fa-brands fa-whatsapp"></i> Contact</label>
+                    <div class="form-check form-switch ps-0" style="min-height: auto;">
+                        {{ filter.form.whatsapp_available }}
+                        <label class="filter-label mb-0" for="{{ filter.form.whatsapp_available.id_for_label }}">Disponible sur WhatsApp</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-apply-filter"><i class="fa-solid fa-check"></i> Appliquer les filtres</button>
+                <a href="{% url 'client_provider_search' %}" class="btn-reset-filter">Réinitialiser les filtres</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ EN-TÊTE RÉSULTATS ═══ -->
+    <div class="results-header">
+        <span class="results-count-pill"><i class="fa-solid fa-users"></i> {{ page_obj.paginator.count }} prestataire{{ page_obj.paginator.count|pluralize }}</span>
+        <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-arrow-down-wide-short text-muted"></i>
+            <select id="sort-select" class="sort-select" onchange="applySort(this.value)" aria-label="Trier les résultats">
+                <option value="">Tri par défaut</option>
+                <option value="rating" {% if request.GET.sort == 'rating' %}selected{% endif %}>Meilleure note</option>
+                <option value="experience" {% if request.GET.sort == 'experience' %}selected{% endif %}>Plus expérimentés</option>
+                <option value="missions" {% if request.GET.sort == 'missions' %}selected{% endif %}>Plus de missions</option>
+                <option value="tarif" {% if request.GET.sort == 'tarif' %}selected{% endif %}>Tarif croissant</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- ═══ GRILLE DE RÉSULTATS ═══ -->
+    {% if providers %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3" id="providers-grid">
+        {% for provider in providers %}
+        <div class="col">
+            <div class="provider-card">
+
+                <!-- Ligne haute : comparaison + disponibilité -->
+                <div class="card-top-row">
+                    <div class="compare-wrap">
+                        <input type="checkbox" id="cmp-{{ provider.id }}" onchange="toggleCompare({{ provider.id }})">
+                        <label for="cmp-{{ provider.id }}">Comparer</label>
+                    </div>
+                    {% if provider.provider_profile.disponibilite == 'immediate' %}
+                        <span class="avail-badge avail-immediate"><i class="fa-solid fa-bolt"></i> Dispo immédiate</span>
+                    {% elif provider.provider_profile.disponibilite == '3jours' %}
+                        <span class="avail-badge avail-3days"><i class="fa-solid fa-calendar-day"></i> Dans 3 jours</span>
+                    {% elif provider.provider_profile.disponibilite == '1semaine' %}
+                        <span class="avail-badge avail-3days"><i class="fa-solid fa-calendar-week"></i> Dans 1 semaine</span>
+                    {% else %}
+                        <span class="avail-badge avail-quote"><i class="fa-solid fa-clock"></i> Sur devis</span>
+                    {% endif %}
+                </div>
+
+                <!-- Avatar + identité -->
+                <div class="card-avatar-section">
+                    <div class="provider-avatar-outer">
+                        <div class="avatar-container avatar-lg">
+                            {% if provider.avatar %}
+                                <img src="{{ provider.avatar.url }}" class="avatar-img" alt="{{ provider.get_full_name }}">
+                            {% else %}
+                                <div class="avatar-fallback fb-{{ provider.id|stringformat:'s'|slice:'-1' }}">{{ provider.first_name|first }}{{ provider.last_name|first }}</div>
+                            {% endif %}
+                        </div>
+                        {% if provider.is_online %}<span class="online-dot" title="En ligne"></span>{% endif %}
+                    </div>
+                    <div class="provider-name">
+                        {{ provider.get_full_name|default:provider.display_name }}
+                        {% if provider.is_verified_profile %}
+                            <i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Profil vérifié"></i>
+                        {% endif %}
+                    </div>
+                    <div class="provider-title">{{ provider.provider_profile.title|default:"Prestataire Linker"|truncatechars:40 }}</div>
+                    <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                        <div class="stars">
+                            {% for i in "12345" %}
+                                <i class="fa-solid fa-star {% if forloop.counter <= provider.avg_rating|default:0|floatformat:0 %}{% else %}empty{% endif %}"></i>
+                            {% endfor %}
+                        </div>
+                        <span class="review-count">({{ provider.review_count|default:0 }})</span>
+                    </div>
+                    {% if provider.is_premium %}
+                    <span class="badge-premium"><i class="fa-solid fa-crown"></i> PREMIUM</span>
+                    {% endif %}
+                </div>
+
+                <!-- Corps de carte -->
+                <div class="card-body-flex">
+                    {% with skills=provider.provider_profile.competences.all|slice:":3" %}
+                    {% if skills %}
+                    <div class="d-flex flex-wrap gap-1 mb-3 justify-content-center">
+                        {% for skill in skills %}<span class="skill-badge">{{ skill.nom }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+
+                    <div class="stats-row">
+                        <div class="stat-cell">
+                            <div class="stat-val">{{ provider.provider_profile.taux_succes|default:0|floatformat:0 }}%</div>
+                            <div class="stat-lbl">Succès</div>
+                        </div>
+                        <div class="stat-cell">
+                            <div class="stat-val">{{ provider.provider_profile.nombre_missions_realisees|default:0 }}</div>
+                            <div class="stat-lbl">Missions</div>
+                        </div>
+                        <div class="stat-cell">
+                            <div class="stat-val">{{ provider.provider_profile.experience_years|default:0 }}<span style="font-size:.55rem;"> ans</span></div>
+                            <div class="stat-lbl">Expérience</div>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-2">
+                        <span class="rate-badge"><i class="fa-solid fa-coins me-1"></i>{{ provider.provider_profile.flat_rate_fcfa|default:0|intcomma }} FCFA / mission</span>
+                    </div>
+
+                    <div class="card-actions">
+                        <div>
+                            <a href="{% url 'client_provider_profile' provider.id %}" class="btn-view-profile"><i class="fa-solid fa-user"></i> Voir Profil</a>
+                            <button type="button" class="btn-fav {% if provider.provider_profile.id in user_favorite_provider_ids %}active{% endif %}"
+                                    onclick="toggleFavorite({{ provider.provider_profile.id }}, this)"
+                                    title="Ajouter aux favoris">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                        </div>
+                        <a href="{% url 'client_start_conversation_direct' provider.id %}" class="btn-contact"><i class="fa-solid fa-comment-dots"></i> Contacter</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ═══ PAGINATION ═══ -->
+    {% if is_paginated %}
+    <nav class="pagination-custom" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a class="page-btn" href="?{% if filter_params %}{{ filter_params }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Page précédente"><i class="fa-solid fa-chevron-left"></i></a>
+        {% endif %}
+        {% for page in page_obj.paginator.page_range %}
+            {% if page == page_obj.number %}
+            <span class="page-btn active" aria-current="page">{{ page }}</span>
+            {% elif page >= page_obj.number|add:"-2" and page <= page_obj.number|add:"2" %}
+            <a class="page-btn" href="?{% if filter_params %}{{ filter_params }}&{% endif %}page={{ page }}">{{ page }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a class="page-btn" href="?{% if filter_params %}{{ filter_params }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="Page suivante"><i class="fa-solid fa-chevron-right"></i></a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <!-- ═══ ÉTAT VIDE ═══ -->
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <h5 class="fw-800 mb-2">Aucun prestataire trouvé</h5>
+        <p class="text-muted mb-4">Essayez d'élargir vos critères de recherche ou réinitialisez les filtres pour voir plus de profils.</p>
+        <a href="{% url 'client_provider_search' %}" class="btn-apply-filter d-inline-flex" style="width:auto; padding:.6rem 1.5rem;">Réinitialiser la recherche</a>
+    </div>
+    {% endif %}
+
+    <!-- ═══ PANNEAU COMPARATEUR ═══ -->
+    <div id="compare-section" class="compare-section">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-700"><i class="fa-solid fa-scale-balanced me-1 text-primary"></i> Comparaison (<span id="compare-count">0</span>/3)</span>
+            <button class="btn btn-sm btn-icon" onclick="clearCompare()" aria-label="Fermer la comparaison"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="compare-list" class="mb-3"></div>
+        <button class="btn-compare-go" id="compare-btn" onclick="compareProviders()" disabled><i class="fa-solid fa-arrow-right"></i> Comparer</button>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openFilterDrawer() {
+    document.getElementById('filter-drawer').classList.add('open');
+    document.getElementById('filter-drawer-overlay').classList.add('active');
+}
+function closeFilterDrawer() {
+    document.getElementById('filter-drawer').classList.remove('open');
+    document.getElementById('filter-drawer-overlay').classList.remove('active');
+}
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeFilterDrawer();
+});
+
+// ── Comparateur (max 3) ──
+let selectedProviders = new Set();
+function toggleCompare(id) {
+    if (selectedProviders.has(id)) selectedProviders.delete(id);
+    else if (selectedProviders.size < 3) selectedProviders.add(id);
+    updateCompareUI();
+}
+function updateCompareUI() {
+    const section = document.getElementById('compare-section');
+    const count = document.getElementById('compare-count');
+    count.textContent = selectedProviders.size;
+    section.style.display = selectedProviders.size > 0 ? 'block' : 'none';
+    document.getElementById('compare-btn').disabled = selectedProviders.size < 2;
+}
+function clearCompare() { selectedProviders.clear(); updateCompareUI(); }
+function compareProviders() {
+    window.location.href = `{% url 'client_provider_compare' %}?ids=${Array.from(selectedProviders).join(',')}`;
+}
+
+// ── Tri ──
+function applySort(value) {
+    const params = new URLSearchParams(window.location.search);
+    if (value) params.set('sort', value);
+    else params.delete('sort');
+    window.location.href = window.location.pathname + '?' + params.toString();
+}
+
+// ── Favoris (AJAX) ──
+function getCookie(name) {
+    const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return match ? match.pop() : '';
+}
+function toggleFavorite(providerProfileId, btn) {
+    const formData = new FormData();
+    formData.append('provider_id', providerProfileId);
+    fetch('{% url "toggle_favorite" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(r => r.json())
+    .then(d => { if (d.status === 'success') btn.classList.toggle('active', d.action === 'added'); })
+    .catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateCompareUI();
+});
+</script>
+{% endblock %}

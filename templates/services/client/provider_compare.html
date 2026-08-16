@@ -1,0 +1,293 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load static %}
+
+{% block title %}Comparaison de Prestataires{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cl_pv_compare.css' %}?v=3">
+{% endblock %}
+
+{% block user_content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Retour -->
+    <a href="{% url 'client_provider_search' %}" class="compare-back">
+        <i class="fa-solid fa-arrow-left me-2"></i>Retour à la recherche de prestataires
+    </a>
+
+    {% if providers %}
+
+        <!-- Hero -->
+        <div class="compare-hero">
+            <div class="compare-hero-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+            <h1 class="fw-800 mb-2">Comparaison de Prestataires</h1>
+            <p class="compare-hero-sub mb-3">Comparez les profils sélectionnés et choisissez le meilleur partenaire pour votre projet</p>
+            <span class="compare-chip"><i class="fa-solid fa-users me-2"></i>{{ providers|length }} prestataire{{ providers|length|pluralize }} comparé{{ providers|length|pluralize }}</span>
+        </div>
+
+        {% if best_provider %}
+        <!-- Bannière MEILLEUR CHOIX -->
+        <div class="winner-banner">
+            <div class="winner-left">
+                <span class="winner-tag"><i class="fa-solid fa-trophy me-2"></i>MEILLEUR CHOIX</span>
+                <h4 class="fw-800 winner-title mt-3 mb-2"><i class="fa-solid fa-lightbulb me-2 text-warning"></i>Recommandation Linker</h4>
+                <p class="winner-text mb-3">
+                    Basé sur notre analyse multi-critères, <strong>{{ best_provider.user.get_full_name|default:best_provider.user.display_name }}</strong> est le prestataire le plus adapté à vos besoins.
+                </p>
+                <div class="winner-stats">
+                    <div class="winner-tile">
+                        <div class="wt-val">{{ best_provider.avg_rating|floatformat:1 }}/5</div>
+                        <div class="wt-lbl"><i class="fa-solid fa-star me-1"></i>Note moyenne</div>
+                    </div>
+                    <div class="winner-tile">
+                        <div class="wt-val">{{ best_provider.success_rate|floatformat:0 }}%</div>
+                        <div class="wt-lbl"><i class="fa-solid fa-bullseye me-1"></i>Taux de succès</div>
+                    </div>
+                    <div class="winner-tile">
+                        <div class="wt-val">{{ best_provider.experience_years }}<span class="wt-unit"> ans</span></div>
+                        <div class="wt-lbl"><i class="fa-solid fa-briefcase me-1"></i>Expérience</div>
+                    </div>
+                    <div class="winner-tile">
+                        <div class="wt-val">{{ best_provider.completed_missions }}</div>
+                        <div class="wt-lbl"><i class="fa-solid fa-circle-check me-1"></i>Missions</div>
+                    </div>
+                </div>
+            </div>
+            <div class="winner-right">
+                <div class="avatar-container avatar-lg winner-avatar">
+                    {% if best_provider.user.avatar %}
+                        <img src="{{ best_provider.user.avatar.url }}" class="avatar-img" alt="Avatar {{ best_provider.user.get_full_name|default:best_provider.user.display_name }}">
+                    {% else %}
+                        <div class="avatar-fallback fb-{{ best_provider.user.id|stringformat:'s'|slice:'-1' }}">
+                            {% if best_provider.user.first_name and best_provider.user.last_name %}
+                                {{ best_provider.user.first_name|slice:":1"|upper }}{{ best_provider.user.last_name|slice:":1"|upper }}
+                            {% else %}
+                                {{ best_provider.user.display_name|slice:":2"|upper }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="winner-name fw-800">
+                    {{ best_provider.user.get_full_name|default:best_provider.user.display_name }}
+                    {% if best_provider.user.is_verified_profile %}
+                        <i class="fa-solid fa-circle-check verified" title="Profil vérifié"></i>
+                    {% endif %}
+                </div>
+                <div class="winner-score">{{ best_provider.total_score }}<span class="ws-unit">/100</span></div>
+                <div class="score-bar mb-3"><div class="score-fill" style="width: {{ best_provider.total_score }}%"></div></div>
+                <a href="{% url 'client_provider_profile' best_provider.user.id %}" class="btn-choose">
+                    <i class="fa-solid fa-handshake me-2"></i>Choisir ce prestataire
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Grille de comparaison -->
+        <div class="compare-grid">
+            {% for provider_data in providers %}
+            <div class="pcard {% if provider_data.user.id == best_provider.user.id %}winner{% endif %}">
+
+                {% if provider_data.user.id == best_provider.user.id %}
+                    <span class="ribbon"><i class="fa-solid fa-crown me-1"></i>MEILLEUR CHOIX</span>
+                {% else %}
+                    <span class="rank-chip">#{{ forloop.counter }} en score</span>
+                {% endif %}
+
+                <!-- Identité -->
+                <div class="pcard-avatar">
+                    <div class="provider-avatar-outer">
+                        <div class="avatar-container avatar-lg">
+                            {% if provider_data.user.avatar %}
+                                <img src="{{ provider_data.user.avatar.url }}" class="avatar-img" alt="Avatar {{ provider_data.user.get_full_name|default:provider_data.user.display_name }}">
+                            {% else %}
+                                <div class="avatar-fallback fb-{{ provider_data.user.id|stringformat:'s'|slice:'-1' }}">
+                                    {% if provider_data.user.first_name and provider_data.user.last_name %}
+                                        {{ provider_data.user.first_name|slice:":1"|upper }}{{ provider_data.user.last_name|slice:":1"|upper }}
+                                    {% else %}
+                                        {{ provider_data.user.display_name|slice:":2"|upper }}
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if provider_data.user.is_online %}<span class="online-dot" title="En ligne"></span>{% endif %}
+                    </div>
+                    <div class="pcard-name">
+                        {{ provider_data.user.get_full_name|default:provider_data.user.display_name }}
+                        {% if provider_data.user.is_verified_profile %}
+                            <i class="fa-solid fa-circle-check verified" title="Profil vérifié"></i>
+                        {% endif %}
+                    </div>
+                    <div class="pcard-title">{{ provider_data.profile.title|default:'Prestataire Linker'|truncatechars:40 }}</div>
+                    {% if provider_data.user.is_premium %}
+                    <span class="badge-premium"><i class="fa-solid fa-crown"></i> PREMIUM</span>
+                    {% endif %}
+                </div>
+
+                <!-- Note -->
+                {% if provider_data.avg_rating %}
+                <div class="stars-wrap">
+                    <div class="stars">
+                        {% for i in "12345" %}
+                            <i class="fa-solid fa-star {% if forloop.counter <= provider_data.avg_rating|floatformat:0 %}{% else %}empty{% endif %}"></i>
+                        {% endfor %}
+                    </div>
+                    <span class="review-count">({{ provider_data.review_count }} avis)</span>
+                </div>
+                {% else %}
+                <div class="stars-wrap">
+                    <span class="review-count"><i class="fa-regular fa-star me-1"></i>Nouveau prestataire</span>
+                </div>
+                {% endif %}
+
+                <!-- Score -->
+                <div class="score-wrap">
+                    <div class="score-head">
+                        <span class="score-lbl">Score Linker</span>
+                        <span class="score-num">{{ provider_data.total_score }}/100</span>
+                    </div>
+                    <div class="score-bar"><div class="score-fill" style="width: {{ provider_data.total_score }}%"></div></div>
+                </div>
+
+                <!-- Compétences -->
+                {% if provider_data.profile.competences.all %}
+                <div class="chips">
+                    {% for skill in provider_data.profile.competences.all|slice:":5" %}
+                    <span class="skill-chip">{{ skill.nom }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Métriques -->
+                <div class="metrics">
+                    <div class="metric-tile">
+                        <i class="fa-solid fa-briefcase mt-ico"></i>
+                        <div class="mt-val">{{ provider_data.experience_years }}<span class="mt-unit"> ans</span></div>
+                        <div class="mt-lbl">Expérience</div>
+                    </div>
+                    <div class="metric-tile">
+                        <i class="fa-solid fa-circle-check mt-ico"></i>
+                        <div class="mt-val">{{ provider_data.completed_missions }}</div>
+                        <div class="mt-lbl">Missions complétées</div>
+                    </div>
+                    <div class="metric-tile">
+                        <i class="fa-solid fa-bullseye mt-ico"></i>
+                        <div class="mt-val">{{ provider_data.success_rate|floatformat:0 }}%</div>
+                        <div class="mt-lbl">Taux de succès</div>
+                    </div>
+                    <div class="metric-tile">
+                        <i class="fa-solid fa-money-bill-wave mt-ico"></i>
+                        {% if provider_data.flat_rate %}
+                        <div class="mt-val">{{ provider_data.flat_rate|floatformat:0 }} <span class="mt-unit">FCFA</span></div>
+                        {% else %}
+                        <div class="mt-val">Sur devis</div>
+                        {% endif %}
+                        <div class="mt-lbl">Tarif forfaitaire</div>
+                    </div>
+                </div>
+
+                <!-- Disponibilité -->
+                <div class="avail-line">
+                    {% if provider_data.profile.disponibilite == 'immediate' %}
+                        <span class="avail-badge avail-immediate"><i class="fa-solid fa-bolt"></i> Disponible immédiatement</span>
+                    {% elif provider_data.profile.disponibilite == '3jours' %}
+                        <span class="avail-badge avail-3days"><i class="fa-solid fa-clock"></i> Dans 3 jours</span>
+                    {% elif provider_data.profile.disponibilite == '1semaine' %}
+                        <span class="avail-badge avail-3days"><i class="fa-solid fa-calendar-week"></i> Dans 1 semaine</span>
+                    {% else %}
+                        <span class="avail-badge avail-quote"><i class="fa-solid fa-file-invoice"></i> Sur devis</span>
+                    {% endif %}
+                </div>
+
+                <!-- Description -->
+                {% if provider_data.profile.description %}
+                <p class="pcard-desc">{{ provider_data.profile.description|truncatechars:150 }}</p>
+                {% endif %}
+
+                <!-- Actions -->
+                <div class="pcard-actions">
+                    <div class="pa-row">
+                        <a href="{% url 'client_provider_profile' provider_data.user.id %}" class="btn-pro">
+                            <i class="fa-solid fa-user me-1"></i>Voir Profil
+                        </a>
+                        <button class="btn-fav2 btn-favorite-provider" data-provider-id="{{ provider_data.user.id|stringformat:'d' }}" title="Ajouter aux favoris">
+                            <i class="fa-solid fa-heart"></i>
+                        </button>
+                    </div>
+                    <a href="{% url 'client_start_conversation_direct' provider_data.user.id %}" class="btn-out2">
+                        <i class="fa-solid fa-comment-dots me-2"></i>Contacter
+                    </a>
+                </div>
+
+            </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+
+        <!-- État vide -->
+        <div class="empty-state">
+            <div class="empty-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+            <h4 class="fw-800 mb-2">Aucun prestataire à comparer</h4>
+            <p>Sélectionnez jusqu'à 3 prestataires depuis la recherche, puis lancez la comparaison.</p>
+            <a href="{% url 'client_provider_search' %}" class="btn-choose mt-3"><i class="fa-solid fa-magnifying-glass me-2"></i>Trouver des prestataires</a>
+        </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Gestionnaire favoris
+    document.querySelectorAll('.btn-favorite-provider').forEach(button => {
+        button.addEventListener('click', function () {
+            const providerId = this.getAttribute('data-provider-id');
+            fetch(`/services/api/providers/${providerId}/favorite/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    this.classList.add('active');
+                    showNotification('Ajouté aux favoris', 'success');
+                } else {
+                    showNotification("Erreur lors de l'ajout aux favoris", 'error');
+                }
+            })
+            .catch(() => showNotification('Erreur serveur', 'error'));
+        });
+    });
+
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} position-fixed top-0 start-50 translate-middle-x mt-3`;
+    notification.style.zIndex = '9999';
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 3000);
+}
+</script>
+{% endblock %}

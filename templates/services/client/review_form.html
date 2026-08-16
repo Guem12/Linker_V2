@@ -1,0 +1,131 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% load widget_tweaks %}
+
+
+
+{% block title %}Évaluer le Prestataire | Linker{% endblock %}
+
+
+
+{% block extra_css %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/cl_review_form.css' %}">
+
+{% endblock %}
+
+
+
+{% block user_content %}
+
+<div class="row justify-content-center animate-up py-5">
+
+    <div class="col-lg-6 col-md-8">
+
+        <div class="text-center mb-5">
+
+            <h1 class="fw-800 mb-2" style="color: var(--primary);">Votre avis compte</h1>
+
+            <p class="text-muted">Partagez votre expérience pour aider la communauté Linker.</p>
+
+        </div>
+
+
+
+        <div class="review-card p-4 p-md-5">
+
+            <div class="provider-avatar-circle">
+
+                <i class="fas fa-user-tie"></i>
+
+            </div>
+
+            
+
+            <h4 class="text-center fw-800 mb-1" style="color: var(--primary);">
+
+                {% with proposals=service_request.proposals.all %}{{ proposals.0.provider.get_full_name|default:proposals.0.provider.display_name }}{% endwith %}
+
+            </h4>
+
+            <p class="text-center text-muted small mb-5">Projet : <span class="fw-700" style="color: var(--text-main);">"{{ service_request.title }}"</span></p>
+
+
+
+            <form method="post">
+
+                {% csrf_token %}
+
+                
+
+                <div class="mb-5 text-center">
+
+                    <label class="fw-800 text-uppercase small ls-1 d-block mb-2" style="color: var(--text-dim);">Quelle note donnez-vous ?</label>
+
+                    <div class="rating-wrapper">
+
+                        {% for i in "54321"|make_list %}
+
+                        <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}" required>
+
+                        <label for="star{{ i }}"><i class="fas fa-star"></i></label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="mb-5">
+
+                    <label class="fw-800 text-uppercase small ls-1 d-block mb-3" style="color: var(--text-dim);">Votre commentaire détaillé</label>
+
+                    {% render_field form.comment class="form-control custom-textarea" rows="5" placeholder="Qualité du travail, communication, respect des délais..." %}
+
+                </div>
+
+
+
+                <div class="d-grid gap-3">
+
+                    <button type="submit" class="btn-submit-review">
+
+                        Publier mon évaluation <i class="fas fa-paper-plane ms-2"></i>
+
+                    </button>
+
+                    <a href="{% url 'client_request_list' %}" class="btn btn-link text-decoration-none fw-700" style="color: var(--text-dim);">Annuler</a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+
+        <div class="mt-5 p-4 rounded-4 shadow-sm text-center" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3 bg-primary bg-opacity-25" style="width: 60px; height: 60px;">
+                <i class="fas fa-shield text-primary fs-3"></i>
+            </div>
+            <h6 class="fw-800 mb-2" style="color: var(--text-main);">Transparence & Confiance</h6>
+            <p class="small text-muted mb-0">
+                Votre avis aide les autres clients à choisir les meilleurs talents et encourage les prestataires à maintenir une haute qualité de service.
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+

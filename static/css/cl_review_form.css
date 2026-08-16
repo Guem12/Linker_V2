@@ -1,0 +1,173 @@
+/* CSS extrait de templates\services\client\review_form.html */
+
+.review-card {
+
+        background: var(--bg-card);
+
+        border: 1px solid rgba(16, 185, 129, 0.06);
+
+        border-radius: 28px;
+
+        box-shadow: var(--shadow-lg);
+
+        overflow: hidden;
+
+        position: relative;
+
+    }
+
+    .review-card::before {
+
+        content: '';
+
+        position: absolute;
+
+        top: 0; left: 0; right: 0;
+
+        height: 6px;
+
+        background: var(--gradient-warm);
+
+    }
+
+
+
+    .rating-wrapper {
+
+        display: flex;
+
+        flex-direction: row-reverse;
+
+        justify-content: center;
+
+        gap: 15px;
+
+        margin: 30px 0;
+
+    }
+
+    .rating-wrapper input { display: none; }
+
+    .rating-wrapper label {
+
+        cursor: pointer;
+
+        width: 60px; height: 60px;
+
+        background: var(--bg-body);
+
+        display: flex; align-items: center; justify-content: center;
+
+        border-radius: 16px;
+
+        font-size: 2.2rem;
+
+        color: var(--text-dim);
+
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+        border: 1px solid var(--glass-border);
+
+    }
+
+    .rating-wrapper label:hover,
+
+    .rating-wrapper label:hover ~ label,
+
+    .rating-wrapper input:checked ~ label {
+
+        color: var(--accent-warm);
+
+        background: rgba(245, 158, 11, 0.12);
+
+        transform: scale(1.1) translateY(-5px);
+
+        border-color: rgba(245, 158, 11, 0.3);
+
+    }
+
+
+
+    .custom-textarea {
+
+        background: var(--bg-body) !important;
+
+        border: 1.5px solid var(--glass-border) !important;
+
+        border-radius: 18px !important;
+
+        padding: 20px !important;
+
+        transition: all 0.3s ease !important;
+
+        color: var(--text-main) !important;
+
+    }
+
+    .custom-textarea:focus {
+
+        border-color: var(--primary) !important;
+
+        background: var(--bg-card) !important;
+
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+
+    }
+
+
+
+    .btn-submit-review {
+
+        background: var(--gradient-warm);
+
+        border: none;
+
+        padding: 1.2rem;
+
+        border-radius: 18px;
+
+        color: white;
+
+        font-weight: 800;
+
+        transition: all 0.3s ease;
+
+        box-shadow: 0 10px 25px rgba(249, 115, 22, 0.35);
+
+    }
+
+    .btn-submit-review:hover {
+
+        transform: translateY(-3px);
+
+        box-shadow: 0 15px 30px rgba(249, 115, 22, 0.45);
+
+        color: white;
+
+        filter: brightness(1.05);
+
+    }
+
+
+
+    .provider-avatar-circle {
+
+        width: 100px; height: 100px;
+
+        border-radius: 50%;
+
+        background: var(--gradient-primary);
+
+        display: flex; align-items: center; justify-content: center;
+
+        font-size: 2.5rem;
+
+        color: white;
+
+        margin: 0 auto 1.5rem;
+
+        border: 5px solid var(--bg-card);
+
+        box-shadow: var(--shadow);
+
+    }

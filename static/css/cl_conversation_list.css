@@ -1,0 +1,275 @@
+/* ══════════════════════════════════════════════════════════════
+   LINKER — MESSAGERIE (Conversation List + Detail)
+   Design System Phase 6 | Mobile-First | Emerald Identity
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── PAGE HEADER ──────────────────────────────────────────── */
+.msg-page-header {
+    background: linear-gradient(135deg, rgba(16,185,129,0.06) 0%, rgba(52,211,153,0.03) 100%);
+    border: 1px solid rgba(16,185,129,0.12);
+    border-radius: 20px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+.msg-page-title {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--linker-text-heading, #0f172a);
+    letter-spacing: -0.03em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.msg-page-title i { color: var(--linker-primary, #10b981); }
+.msg-page-sub {
+    font-size: 0.82rem;
+    color: var(--linker-text-muted, #64748b);
+    margin: 3px 0 0;
+    font-weight: 500;
+}
+.msg-unread-badge {
+    background: var(--linker-primary, #10b981);
+    color: #fff;
+    border-radius: 50px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* ── CONVERSATION LIST CARD ───────────────────────────────── */
+.conv-list-card {
+    background: var(--linker-bg-card, #fff);
+    border: 1px solid var(--linker-border, #e2e8f0);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--linker-shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
+}
+
+/* Search bar */
+.conv-search-bar {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--linker-border, #e2e8f0);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--linker-bg-main, #f8fafc);
+}
+.conv-search-bar input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.88rem;
+    color: var(--linker-text-main, #334155);
+}
+.conv-search-bar input::placeholder { color: var(--linker-text-muted, #64748b); }
+.conv-search-bar i { color: var(--linker-text-muted, #64748b); font-size: 0.9rem; }
+
+/* Individual conversation item */
+.conv-item {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.95rem 1.1rem;
+    border-bottom: 1px solid var(--linker-border, #e2e8f0);
+    text-decoration: none;
+    transition: background 0.15s;
+    position: relative;
+    cursor: pointer;
+}
+.conv-item:last-child { border-bottom: none; }
+.conv-item:hover { background: rgba(16,185,129,0.03); }
+.conv-item.unread { background: rgba(16,185,129,0.04); }
+.conv-item.unread::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--linker-primary, #10b981);
+    border-radius: 0 3px 3px 0;
+}
+
+/* Avatar in list */
+.conv-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+.conv-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--linker-border, #e2e8f0);
+    background: var(--linker-primary-light, rgba(16,185,129,0.08));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--linker-primary, #10b981);
+    flex-shrink: 0;
+}
+.conv-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.conv-online-dot {
+    position: absolute;
+    bottom: 1px; right: 1px;
+    width: 12px; height: 12px;
+    background: #22c55e;
+    border: 2px solid #fff;
+    border-radius: 50%;
+}
+
+/* Conversation text content */
+.conv-body { flex: 1; min-width: 0; }
+.conv-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--linker-text-heading, #0f172a);
+    margin: 0 0 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.conv-item.unread .conv-name { color: var(--linker-primary, #10b981); }
+.conv-mission-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--linker-primary-light, rgba(16,185,129,0.08));
+    color: var(--linker-primary, #10b981);
+    border-radius: 50px;
+    padding: 1px 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.conv-preview {
+    font-size: 0.8rem;
+    color: var(--linker-text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+.conv-item.unread .conv-preview { font-weight: 600; color: var(--linker-text-main, #334155); }
+
+/* Right meta */
+.conv-meta {
+    flex-shrink: 0;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+}
+.conv-time {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--linker-text-muted, #64748b);
+}
+.conv-unread-count {
+    background: var(--linker-primary, #10b981);
+    color: #fff;
+    border-radius: 50px;
+    width: 20px; height: 20px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+}
+
+/* ── EMPTY STATE ──────────────────────────────────────────── */
+.conv-empty {
+    padding: 4rem 2rem;
+    text-align: center;
+}
+.conv-empty-icon {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--linker-primary-light, rgba(16,185,129,0.08));
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 1.75rem;
+    color: var(--linker-primary, #10b981);
+}
+.conv-empty h5 {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--linker-text-heading, #0f172a);
+    margin-bottom: 0.4rem;
+}
+.conv-empty p { font-size: 0.85rem; color: var(--linker-text-muted, #64748b); margin: 0; }
+
+/* ── FILTERS TABS ─────────────────────────────────────────── */
+.conv-filter-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--linker-border, #e2e8f0);
+    background: var(--linker-bg-card, #fff);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.conv-filter-tabs::-webkit-scrollbar { display: none; }
+.conv-filter-tab {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--linker-text-muted, #64748b);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.conv-filter-tab.active {
+    background: var(--linker-primary, #10b981);
+    color: #fff;
+}
+.conv-filter-tab:not(.active):hover {
+    background: var(--linker-primary-light, rgba(16,185,129,0.08));
+    color: var(--linker-primary, #10b981);
+}
+
+/* ── SIDEBAR (tips/stats on large screen) ─────────────────── */
+.conv-sidebar-card {
+    background: var(--linker-bg-card, #fff);
+    border: 1px solid var(--linker-border, #e2e8f0);
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--linker-shadow-sm, 0 1px 2px rgba(0,0,0,0.05));
+}
+.conv-sidebar-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--linker-text-muted, #64748b);
+    margin-bottom: 0.85rem;
+}
+
+/* ── DARK MODE ────────────────────────────────────────────── */
+body.dark-mode .conv-list-card,
+body.dark-mode .msg-page-header,
+body.dark-mode .conv-sidebar-card {
+    background: var(--bg-card);
+    border-color: var(--glass-border);
+}
+body.dark-mode .conv-search-bar { background: rgba(255,255,255,0.03); border-color: var(--glass-border); }
+body.dark-mode .conv-search-bar input { color: var(--text-main); }
+body.dark-mode .conv-item { border-color: var(--glass-border); }
+body.dark-mode .conv-item:hover { background: rgba(255,255,255,0.02); }
+body.dark-mode .conv-item.unread { background: rgba(16,185,129,0.06); }
+body.dark-mode .conv-name { color: #f1f5f9; }
+body.dark-mode .conv-avatar { border-color: var(--glass-border); }
+body.dark-mode .conv-online-dot { border-color: var(--bg-card); }
+body.dark-mode .conv-filter-tabs { background: var(--bg-card); border-color: var(--glass-border); }
+body.dark-mode .msg-page-title { color: #f1f5f9; }

@@ -1,0 +1,344 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Équipe Admin | Linker{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:16px;padding:1.25rem 1.5rem;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(79,70,229,.3);margin-bottom:1.25rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:radial-gradient(circle,rgba(139,92,246,.3) 0%,transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.adm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.adm-card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:1rem 1rem 0.875rem;transition:transform .3s,box-shadow .3s;}
+.adm-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.adm-avatar{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900;color:#fff;background: var(--gradient-primary);box-shadow:0 6px 16px rgba(99,102,241,.3);margin:0 auto .75rem;}
+.role-badge{font-size:.55rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:.25rem .6rem;border-radius:20px;}
+.role-super{background: var(--gradient-primary);color:#fff;}
+.role-admin{background:var(--p-glow);color:var(--p);}
+.b-actif{background:rgba(5,150,105,.15);color:#059669;padding:.2rem .55rem;border-radius:20px;font-size:.55rem;font-weight:800;}
+.b-sus{background:rgba(220,38,38,.12);color:#dc2626;padding:.2rem .55rem;border-radius:20px;font-size:.55rem;font-weight:800;}
+.stat-pill{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;text-align:center;flex:1;}
+.stat-pill .sp-val{font-size:.95rem;font-weight:900;color:var(--txt);}
+.stat-pill .sp-lbl{font-size:.52rem;font-weight:700;text-transform:uppercase;color:var(--txt-m);letter-spacing:.06em;}
+
+/* ── Custom Modal Overlay ── */
+#adminCreateOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn .2s ease;
+}
+#adminCreateOverlay.show { display: flex; }
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.ac-modal {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, rgba(0,0,0,.1));
+  border-radius: 24px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 60px -10px rgba(99,102,241,.3);
+  animation: slideUp .25s cubic-bezier(.4,0,.2,1);
+  margin: 1rem;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.ac-header {
+  background: var(--gradient-primary);
+  border-radius: 23px 23px 0 0;
+  padding: 1.75rem 2rem;
+  text-align: center;
+  position: relative;
+}
+.ac-header-icon {
+  width:60px;height:60px;border-radius:16px;
+  background:rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.75rem;color:#fff;margin:0 auto 1rem;
+  box-shadow:0 8px 20px rgba(0,0,0,.2);
+}
+.ac-close {
+  position:absolute;top:1rem;right:1rem;
+  width:32px;height:32px;border-radius:8px;
+  background:rgba(255,255,255,.15);border:0;
+  color:#fff;font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s;
+}
+.ac-close:hover { background:rgba(255,255,255,.3); }
+.ac-body { padding: 1.75rem 2rem; }
+.ac-label {
+  display:block;font-size:.68rem;font-weight:800;
+  text-transform:uppercase;letter-spacing:.08em;
+  color:var(--txt-m,#64748b);margin-bottom:.45rem;
+}
+.ac-input-group {
+  display:flex;border-radius:12px;overflow:hidden;
+  border:1.5px solid var(--border,rgba(0,0,0,.1));
+  transition:border-color .2s,box-shadow .2s;
+  margin-bottom:1rem;
+}
+.ac-input-group:focus-within {
+  border-color:#6366f1;
+  box-shadow:0 0 0 3px rgba(99,102,241,.12);
+}
+.ac-input-icon {
+  padding:.65rem .85rem;
+  background:var(--bg,#f8fafc);
+  border-right:1.5px solid var(--border,rgba(0,0,0,.1));
+  color:#6366f1;font-size:.9rem;
+  display:flex;align-items:center;
+}
+.ac-input-group input, .ac-input-group select {
+  flex:1;border:0;outline:0;padding:.65rem .85rem;
+  background:var(--bg,#f8fafc);color:var(--txt,#1e293b);
+  font-size:.9rem;font-weight:500;
+}
+.ac-footer {
+  padding:1.25rem 2rem;
+  border-top:1px solid var(--border,rgba(0,0,0,.08));
+  display:flex;justify-content:flex-end;gap:.75rem;
+}
+.ac-btn-cancel {
+  padding:.55rem 1.25rem;border-radius:10px;
+  background:var(--bg,#f8fafc);border:1.5px solid var(--border,rgba(0,0,0,.1));
+  color:var(--txt,#1e293b);font-weight:700;font-size:.85rem;cursor:pointer;
+  transition:all .2s;
+}
+.ac-btn-cancel:hover { border-color:#6366f1;color:#6366f1; }
+.ac-btn-submit {
+  padding:.55rem 1.75rem;border-radius:10px;border:0;
+  background: var(--gradient-primary);
+  color:#fff;font-weight:800;font-size:.85rem;cursor:pointer;
+  box-shadow:0 6px 18px rgba(99,102,241,.35);
+  transition:all .2s;
+}
+.ac-btn-submit:hover { transform:translateY(-2px);box-shadow:0 10px 24px rgba(99,102,241,.45); }
+.ac-pwd-wrap { position:relative; }
+.ac-pwd-toggle {
+  position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+  border:0;background:0;color:var(--txt-m,#64748b);cursor:pointer;font-size:.9rem;
+}
+@media (max-width: 768px) {
+  .adm-grid { 
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 1rem;
+    gap: 1rem;
+  }
+  .adm-card {
+    min-width: 85vw;
+    scroll-snap-align: center;
+  }
+  .ac-body > div { grid-template-columns: 1fr !important; gap: 1rem !important; }
+  .ac-modal {
+    margin: 1rem;
+    width: calc(100% - 2rem);
+    height: auto;
+    max-height: 90vh;
+    border-radius: 16px;
+    background: var(--bg) !important;
+  }
+  .ac-header { border-radius: 16px 16px 0 0; }
+}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Hero -->
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(167,139,250,.2);color:#c4b5fd;font-size:.6rem;"><i class="fas fa-crown me-1"></i>ADMINISTRATION</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Équipe Admin</h1>
+        <p class="mb-0" style="color:rgba(199,210,254,.65);font-size:.9rem;font-weight:500;">Gérez les membres de l'équipe d'administration.</p>
+      </div>
+      <button id="openCreateAdmin" class="btn fw-800 px-4 py-2 rounded-3" style="background:var(--gradient-primary);color:#fff;box-shadow:0 8px 24px rgba(99,102,241,.4);border:0;">
+        <i class="fas fa-plus me-2"></i>Ajouter un Admin
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Cards Grid -->
+<div class="adm-grid animate-up" style="animation-delay:.05s;">
+  {% for admin in admins %}
+  <div class="adm-card">
+    <div class="text-center mb-3">
+      {% if admin.avatar %}<img src="{{ admin.avatar.url }}" class="adm-avatar" style="object-fit:cover;">
+      {% else %}<div class="adm-avatar">{{ admin.display_name|first|upper }}</div>{% endif %}
+      <div class="fw-900 mb-1" style="color:var(--txt);font-size:.95rem;">{{ admin.get_full_name|default:admin.display_name }}</div>
+      <div class="small mb-2" style="color:var(--txt-m);">{{ admin.email }}</div>
+      <div class="d-flex justify-content-center gap-2 mb-3">
+        {% if admin.is_superuser %}<span class="role-badge role-super">Super Admin</span>
+        {% else %}<span class="role-badge role-admin">Admin</span>{% endif %}
+        {% if admin.is_active_account %}<span class="b-actif">Actif</span>{% else %}<span class="b-sus">Suspendu</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2 mb-3">
+      <div class="stat-pill"><div class="sp-val">{{ admin.admin_actions_count|default:0 }}</div><div class="sp-lbl">Actions</div></div>
+      <div class="stat-pill"><div class="sp-val">{{ admin.last_login|date:"d M"|default:"—" }}</div><div class="sp-lbl">Dernière conn.</div></div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_user_detail' admin.id %}" class="btn fw-700 flex-grow-1 rounded-3" style="background:var(--p-glow);color:var(--p);border:0;font-size:.8rem;"><i class="fas fa-eye me-2"></i>Voir</a>
+      <a href="{% url 'admin_user_edit' admin.id %}" class="btn fw-700 rounded-3 px-3" style="background:rgba(217,119,6,.1);color:#d97706;border:0;"><i class="fas fa-edit"></i></a>
+      {% if admin != request.user %}<a href="{% url 'admin_user_delete' admin.id %}" class="btn fw-700 rounded-3 px-3" style="background:rgba(220,38,38,.1);color:#dc2626;border:0;"><i class="fas fa-trash"></i></a>{% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5"><i class="fas fa-crown fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600" style="color:var(--txt-m);">Aucun administrateur trouvé.</p></div>
+  {% endfor %}
+</div>
+
+<!-- ── Custom Modal Overlay ── -->
+<div id="adminCreateOverlay">
+  <div class="ac-modal">
+    <div class="ac-header">
+      <button class="ac-close" id="closeCreateAdmin" title="Fermer"><i class="fas fa-times"></i></button>
+      <div class="ac-header-icon"><i class="fas fa-user-shield"></i></div>
+      <h5 style="color:#fff;font-size:1.35rem;font-weight:900;margin:0 0 .25rem;">Nouvel Administrateur</h5>
+      <div style="color:rgba(199,210,254,.75);font-size:.85rem;">Ajouter un membre à l'équipe de gestion</div>
+    </div>
+
+    <form action="{% url 'admin_user_create' %}" method="post" id="createAdminForm" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="role" value="ADMIN">
+      <div class="ac-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 1.25rem;">
+          <!-- Prénom -->
+          <div>
+            <label class="ac-label">Prénom *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-user"></i></span>
+              <input type="text" name="first_name" placeholder="Ex: Jean" required>
+            </div>
+          </div>
+          <!-- Nom -->
+          <div>
+            <label class="ac-label">Nom *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="far fa-user"></i></span>
+              <input type="text" name="last_name" placeholder="Ex: Dupont" required>
+            </div>
+          </div>
+          <!-- Email -->
+          <div>
+            <label class="ac-label">Email *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-envelope"></i></span>
+              <input type="email" name="email" placeholder="admin@email.com" required>
+            </div>
+          </div>
+          <!-- Avatar -->
+          <div style="grid-column:1/-1">
+            <label class="ac-label">Photo de profil (Optionnel)</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-camera"></i></span>
+              <input type="file" name="avatar" accept="image/*" style="padding: .4rem .8rem;">
+            </div>
+          </div>
+          <!-- Téléphone -->
+          <div>
+            <label class="ac-label">Téléphone *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-phone"></i></span>
+              <input type="text" name="phone_number" placeholder="+223 70 00 00 00" required>
+            </div>
+          </div>
+          <!-- Ville -->
+          <div>
+            <label class="ac-label">Ville *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-map-marker-alt"></i></span>
+              <select name="city" required>
+                <option value="bamako">Bamako (District)</option>
+                <option value="kayes">Kayes</option>
+                <option value="koulikoro">Koulikoro</option>
+                <option value="sikasso">Sikasso</option>
+                <option value="segou">Ségou</option>
+                <option value="mopti">Mopti</option>
+                <option value="tombouctou">Tombouctou</option>
+                <option value="gao">Gao</option>
+                <option value="kidal">Kidal</option>
+                <option value="autre">Autre</option>
+              </select>
+            </div>
+          </div>
+          <!-- Pays -->
+          <div>
+            <label class="ac-label">Pays *</label>
+            <div class="ac-input-group">
+              <span class="ac-input-icon"><i class="fas fa-globe-africa"></i></span>
+              <input type="text" name="country" value="Mali" required>
+            </div>
+          </div>
+        </div>
+        <!-- Mot de passe (pleine largeur) -->
+        <div>
+          <label class="ac-label">Mot de passe * (8 caractères min.)</label>
+          <div class="ac-input-group ac-pwd-wrap" style="margin-bottom:0;">
+            <span class="ac-input-icon"><i class="fas fa-lock"></i></span>
+            <input type="password" name="password" id="ac-pwd" placeholder="••••••••" required minlength="8" style="padding-right:2.5rem;">
+            <button type="button" class="ac-pwd-toggle" id="ac-pwd-toggle"><i class="fas fa-eye" id="ac-pwd-icon"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="ac-footer">
+        <button type="button" class="ac-btn-cancel" id="closeCreateAdmin2">Annuler</button>
+        <button type="submit" class="ac-btn-submit"><i class="fas fa-plus me-2"></i>Créer l'administrateur</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  const overlay  = document.getElementById('adminCreateOverlay');
+  const openBtn  = document.getElementById('openCreateAdmin');
+  const closeBtn = document.getElementById('closeCreateAdmin');
+  const closeBtn2 = document.getElementById('closeCreateAdmin2');
+
+  function openModal() {
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  openBtn.addEventListener('click', openModal);
+  closeBtn.addEventListener('click', closeModal);
+  closeBtn2.addEventListener('click', closeModal);
+
+  // Close on overlay click (outside modal)
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeModal();
+  });
+
+  // Close on Escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // Password toggle
+  const pwdInput  = document.getElementById('ac-pwd');
+  const pwdToggle = document.getElementById('ac-pwd-toggle');
+  const pwdIcon   = document.getElementById('ac-pwd-icon');
+  if (pwdToggle) {
+    pwdToggle.addEventListener('click', function() {
+      const isHidden = pwdInput.type === 'password';
+      pwdInput.type = isHidden ? 'text' : 'password';
+      pwdIcon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+  }
+})();
+</script>
+{% endblock %}
