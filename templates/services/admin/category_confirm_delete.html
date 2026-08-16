@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
   <div class="info-card text-center" style="max-width: 520px; width: 100%;">
     <div class="mb-4" style="width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; background: rgba(239,68,68,.12); display: flex; align-items: center; justify-content: center;">
-      <i class="fas fa-triangle-exclamation" style="font-size: 1.8rem; color: #ef4444;"></i>
+      <i class="fas fa-triangle-exclamation" style="font-size: 1.8rem; color: var(--danger);"></i>
     </div>
     <h1 class="admin-title mb-2" style="font-size: 1.4rem;">Supprimer cette catégorie ?</h1>
     <p class="mb-4" style="color: var(--txt-m);">
@@ -29,7 +29,7 @@
       <form method="POST" action="{% url 'admin_category_delete' object.id %}" class="d-inline">
         {% csrf_token %}
         <button type="submit" class="btn rounded-pill px-4 py-2 fw-800 text-white"
-                style="background: #ef4444;">
+                style="background: var(--danger);">
           <i class="fas fa-trash me-2"></i>Supprimer définitivement
         </button>
       </form>

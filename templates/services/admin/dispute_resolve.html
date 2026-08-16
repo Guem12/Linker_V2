@@ -9,8 +9,8 @@
 .rd-hero::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gradient-primary); }
 .rd-badge { font-size: 0.65rem; font-weight: 800; padding: 0.35rem 0.85rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.4rem; letter-spacing: 0.05em; }
 .rd-badge.ouvert { background: rgba(79, 70, 229, 0.15); color: #4f46e5; }
-.rd-badge.attente { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.rd-badge.resolu { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.rd-badge.attente { background: rgba(217, 119, 6, 0.15); color: var(--warning); }
+.rd-badge.resolu { background: rgba(4, 120, 87, 0.18); color: var(--success); }
 .rd-title { font-size: 1.5rem; font-weight: 800; color: var(--txt); margin: 0.75rem 0; }
 .rd-meta { color: var(--txt-m); font-size: 0.85rem; font-weight: 500; display: flex; flex-wrap: wrap; gap: 1.5rem; }
 .rd-meta-item { display: flex; align-items: center; gap: 0.5rem; }
@@ -68,7 +68,7 @@
                     <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Motif</div><div style="color:var(--txt); font-weight:700;">{{ dispute.get_reason_display }}</div></div>
                 </div>
                 <div class="rd-meta-item">
-                    <div class="rd-meta-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);"><i class="fas fa-wallet"></i></div>
+                    <div class="rd-meta-icon" style="color: var(--success); background: rgba(4, 120, 87, 0.12);"><i class="fas fa-wallet"></i></div>
                     <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Budget Séquestre</div><div style="color:var(--txt); font-weight:700;">{{ dispute.mission.budget_fcfa|intcomma }} FCFA</div></div>
                 </div>
             </div>
@@ -110,7 +110,7 @@
 
         <div class="rd-card">
             <div class="rd-card-title">
-                <div class="rd-card-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="fas fa-shield-alt"></i></div>
+                <div class="rd-card-icon" style="background: rgba(217, 119, 6, 0.12); color: var(--warning);"><i class="fas fa-shield-alt"></i></div>
                 Défense (Partie adverse)
             </div>
             
@@ -187,8 +187,8 @@
             }
         </script>
         {% else %}
-        <div class="action-bar border-start border-4" style="border-color: #10b981 !important;">
-            <h5 class="fw-800 mb-3" style="color: #10b981;"><i class="fas fa-check-circle me-2"></i>Décision rendue</h5>
+        <div class="action-bar border-start border-4" style="border-color: var(--success) !important;">
+            <h5 class="fw-800 mb-3" style="color: var(--success);"><i class="fas fa-check-circle me-2"></i>Décision rendue</h5>
             
             <div class="mb-3">
                 <div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Statut final</div>

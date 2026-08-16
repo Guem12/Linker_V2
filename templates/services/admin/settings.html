@@ -106,7 +106,7 @@
             {% else %}{{ admin_user.display_name }}{% endif %}
           </h5>
           <span class="badge rounded-pill px-3 py-2 fw-800"
-                style="background:rgba(99, 102, 241,.12);color:#818cf8;font-size:.7rem;border:1px solid rgba(99, 102, 241,.25);">
+                style="background:rgba(99, 102, 241,.12);color:var(--p-light);font-size:.7rem;border:1px solid rgba(99, 102, 241,.25);">
             <i class="fas fa-user-shield me-1"></i>
             {% if admin_user.is_superuser %}Super Admin{% elif admin_user.role == 'ADMIN' %}Administrateur{% else %}{{ admin_user.get_role_display }}{% endif %}
           </span>
@@ -117,7 +117,7 @@
               {{ admin_user.last_login|date:"d M Y, H:i"|default:"—" }}
             </div>
             <div class="small mt-1" style="color:var(--txt-m);">
-              <i class="fas fa-map-marker-alt me-1" style="color:#818cf8;"></i>IP : {{ real_ip }}
+              <i class="fas fa-map-marker-alt me-1" style="color:var(--p-light);"></i>IP : {{ real_ip }}
             </div>
           </div>
         </div>
@@ -280,7 +280,7 @@
               </div>
               {% if session.is_current %}
                 <span class="badge rounded-pill px-2 py-1 fw-800"
-                      style="background:rgba(5,150,105,.15);color:#059669;font-size:.6rem;">Actuelle</span>
+                      style="background:rgba(5,150,105,.15);color:var(--success);font-size:.6rem;">Actuelle</span>
               {% else %}
                 <form method="POST" action="{% url 'admin_settings' %}">
                   {% csrf_token %}

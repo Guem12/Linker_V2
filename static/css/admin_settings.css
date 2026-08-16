@@ -10,7 +10,7 @@
     .dark-mode .settings-card .small { color: var(--text-dim) !important; }
     .dark-mode .settings-card .form-label,
     .dark-mode .settings-card label:not(.btn):not(.avatar-upload-overlay) {
-        color: #818cf8 !important;
+        color: var(--p-light) !important;
     }
     .dark-mode .settings-card .section-label { color: #7c8db0 !important; }
     .dark-mode .settings-card .form-control,
@@ -95,7 +95,7 @@
     /* Labels — uppercase pill style */
     .settings-card label,
     .settings-card .form-label {
-        color: #818cf8 !important;
+        color: var(--p-light) !important;
         font-weight: 800 !important;
         font-size: .72rem !important;
         letter-spacing: .08em !important;
@@ -300,7 +300,7 @@
         font-weight: 700; font-size: .82rem;
         padding: .6rem 0; transition: all .25s ease;
     }
-    .btn-freq:hover { color: #818cf8 !important; border-color: rgba(79,70,229,.4) !important; }
+    .btn-freq:hover { color: var(--p-light) !important; border-color: rgba(79,70,229,.4) !important; }
     body:not(.dark-mode) .btn-freq {
         background: var(--bg-body) !important;
         border-color: rgba(99,102,241,.2) !important;

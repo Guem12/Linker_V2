@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         alertDiv.style.cssText = 'background:var(--card); border:1px solid var(--border)!important;';
                         alertDiv.innerHTML = `
                             <div class="alert-icon-wrap me-3 d-flex align-items-center justify-content-center" style="width:36px; height:36px; border-radius:10px; background:rgba(99,102,241,0.1); color:var(--p);">
-                                <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                                <i class="fa-solid fa-circle-check" style="color:var(--success);"></i>
                             </div>
                             <div class="fw-700" style="color:var(--txt); font-size:0.9rem;">${data.message}</div>
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="font-size:0.7rem;"></button>

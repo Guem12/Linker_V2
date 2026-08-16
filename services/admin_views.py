@@ -56,18 +56,10 @@ class AdminLoginView(View):
     """Page de connexion dédiée à l'administration"""
     template_name = 'services/admin/admin_login.html'
 
-    def _get_context(self):
-        """Statistiques live affichées sur la page de connexion (dash SaaS)"""
-        return {
-            'stat_users': User.objects.exclude(role='ADMIN').count(),
-            'stat_missions': ServiceRequest.objects.count(),
-            'stat_reviews': Review.objects.count(),
-        }
-
     def get(self, request):
         if request.user.is_authenticated and (request.user.is_superuser or request.user.role == 'ADMIN'):
             return redirect('admin_dashboard')
-        return render(request, self.template_name, self._get_context())
+        return render(request, self.template_name)
 
     def post(self, request):
         username = request.POST.get('username')
@@ -90,7 +82,7 @@ class AdminLoginView(View):
         else:
             messages.error(request, "Identifiants incorrects.")
         
-        return render(request, self.template_name, self._get_context())
+        return render(request, self.template_name)
 
 
 class AdminDashboardView(AdminRequiredMixin, TemplateView):

@@ -7,14 +7,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    {% load humanize %}
     <style>
+        /* ── Une seule couleur de marque : indigo #6366f1 ── */
         :root {
             --primary: #6366f1;
-            --primary-light: #818cf8;
-            --primary-dark: #4f46e5;
             --dark-bg: #05060f;
-            --glass-border: rgba(255, 255, 255, 0.09);
+            --panel: #0c1021;
+            --border: rgba(255, 255, 255, 0.09);
+            --text-soft: #94a3b8;
+            --text-dim: #64748b;
         }
 
         * { box-sizing: border-box; font-family: 'Outfit', sans-serif; }
@@ -29,211 +30,44 @@
             overflow-x: hidden;
         }
 
-        /* ══════════════ LAYOUT SPLIT-SCREEN ══════════════ */
+        /* ══════════════ PANNEAU UNIQUE — FORMULAIRE CENTRÉ ══════════════ */
         .login-shell {
-            display: grid;
-            grid-template-columns: 1.1fr 1fr;
+            position: relative;
             min-height: 100vh;
             width: 100%;
-        }
-
-        /* ══════════════ PANNEAU GAUCHE — BRANDING ══════════════ */
-        .login-left {
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: clamp(2rem, 5vw, 4rem);
-            background:
-                radial-gradient(1100px 750px at -10% -10%, rgba(99, 102, 241, 0.38), transparent 60%),
-                radial-gradient(1000px 700px at 110% 25%, rgba(129, 140, 248, 0.30), transparent 55%),
-                radial-gradient(900px 700px at 45% 120%, rgba(79, 70, 229, 0.25), transparent 60%),
-                var(--dark-bg);
-        }
-        /* Grille subtile */
-        .login-left::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-            background-size: 54px 54px;
-            -webkit-mask-image: radial-gradient(ellipse at 30% 40%, black 25%, transparent 75%);
-            mask-image: radial-gradient(ellipse at 30% 40%, black 25%, transparent 75%);
-            pointer-events: none;
-        }
-        /* Orbes flottants */
-        .orb {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(85px);
-            opacity: 0.55;
-            animation: drift 24s ease-in-out infinite alternate;
-            pointer-events: none;
-        }
-        .orb-1 { width: 420px; height: 420px; background: #6366f1; top: -8%; left: -6%; }
-        .orb-2 { width: 340px; height: 340px; background: #4f46e5; bottom: 4%; left: 38%; animation-delay: -8s; }
-        .orb-3 { width: 260px; height: 260px; background: #818cf8; top: 32%; right: -8%; animation-delay: -16s; }
-
-        @keyframes drift {
-            0%   { transform: translate(0, 0) scale(1); }
-            50%  { transform: translate(6%, 8%) scale(1.12); }
-            100% { transform: translate(-4%, -6%) scale(0.92); }
-        }
-
-        .login-left > * { position: relative; z-index: 2; }
-
-        /* Marque */
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.9rem;
-        }
-        .brand-logo {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            color: #fff;
-            box-shadow: 0 8px 24px -6px rgba(99, 102, 241, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-        }
-        .brand-text { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
-        .brand-text small { display: block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.28em; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
-
-        /* Pitch */
-        .pitch { max-width: 460px; }
-        .pitch h1 {
-            font-size: clamp(1.8rem, 3.4vw, 2.6rem);
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -0.03em;
-            margin: 0 0 1.1rem;
-        }
-        .pitch h1 .grad {
-            background: linear-gradient(90deg, #a5b4fc, #818cf8 55%, #6366f1);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .pitch p { color: #94a3b8; font-size: 1rem; line-height: 1.7; margin: 0; }
-
-        /* Points forts */
-        .features { margin-top: 2.2rem; display: grid; gap: 1rem; }
-        .feature {
-            display: flex;
-            align-items: center;
-            gap: 0.95rem;
-            padding: 0.85rem 1.05rem;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.035);
-            border: 1px solid var(--glass-border);
-            backdrop-filter: blur(10px);
-            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
-        }
-        .feature:hover {
-            transform: translateX(6px);
-            border-color: rgba(129, 140, 248, 0.4);
-            background: rgba(255, 255, 255, 0.06);
-        }
-        .feature-icon {
-            width: 40px; height: 40px;
-            border-radius: 12px;
-            flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 0.95rem;
-            background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(79,70,229,0.18));
-            border: 1px solid rgba(129, 140, 248, 0.3);
-            color: #a5b4fc;
-        }
-        .feature strong { display: block; font-size: 0.92rem; font-weight: 700; color: #f1f5f9; }
-        .feature span { font-size: 0.8rem; color: #94a3b8; }
-
-        /* Stats live */
-        .live-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1rem;
-            margin-top: 2.2rem;
-            padding-top: 1.8rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .stat-num {
-            font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            background: linear-gradient(90deg, #fff, #a5b4fc);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .stat-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-top: 2px; }
-
-        /* Pied de panneau */
-        .left-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            padding: 0.45rem 1rem;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: #c7d2fe;
-            background: rgba(99, 102, 241, 0.12);
-            border: 1px solid rgba(99, 102, 241, 0.35);
-        }
-        .status-dot {
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            background: #818cf8;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.5); }
-            50%      { box-shadow: 0 0 0 6px rgba(129, 140, 248, 0); }
-        }
-        .left-copy { font-size: 0.75rem; color: #475569; }
-
-        /* ══════════════ PANNEAU DROIT — FORMULAIRE ══════════════ */
-        .login-right {
-            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 2rem;
             background:
-                radial-gradient(700px 500px at 0% 50%, rgba(99, 102, 241, 0.12), transparent 60%),
-                radial-gradient(500px 400px at 100% 100%, rgba(99, 102, 241, 0.10), transparent 60%),
+                radial-gradient(900px 650px at 15% -10%, rgba(99, 102, 241, 0.28), transparent 60%),
+                radial-gradient(800px 600px at 90% 110%, rgba(99, 102, 241, 0.18), transparent 60%),
                 var(--dark-bg);
         }
-        .login-right::before {
+        /* Grille subtile */
+        .login-shell::before {
             content: '';
             position: absolute;
             inset: 0;
             background-image:
-                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
             background-size: 54px 54px;
+            -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 25%, transparent 75%);
+            mask-image: radial-gradient(ellipse at 50% 40%, black 25%, transparent 75%);
             pointer-events: none;
         }
+        .login-shell > * { position: relative; z-index: 2; }
 
-        .login-card-wrap { position: relative; z-index: 2; width: 100%; max-width: 440px; }
+        .login-card-wrap { width: 100%; max-width: 430px; }
 
-        /* Carte glass */
+        /* Carte */
         .login-card {
-            background: rgba(255, 255, 255, 0.035);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border: 1px solid var(--glass-border);
-            border-radius: 26px;
-            padding: clamp(2.2rem, 5vw, 3rem);
-            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: clamp(2.2rem, 4.5vw, 2.8rem);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6);
             position: relative;
             overflow: hidden;
         }
@@ -242,50 +76,47 @@
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 3px;
-            background: linear-gradient(90deg, #6366f1, #4f46e5);
+            background: var(--primary);
         }
 
         .card-logo {
-            width: 58px; height: 58px;
-            margin: 0 auto 1.1rem;
-            border-radius: 18px;
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            width: 56px; height: 56px;
+            margin: 0 auto 1rem;
+            border-radius: 16px;
+            background: var(--primary);
             display: flex; align-items: center; justify-content: center;
-            font-size: 1.4rem; color: #fff;
-            box-shadow: 0 10px 30px -8px rgba(99, 102, 241, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            font-size: 1.35rem; color: #fff;
+            box-shadow: 0 10px 28px -8px rgba(99, 102, 241, 0.6);
         }
 
         .role-badge {
-            display: inline-flex;
+            display: flex;
             align-items: center;
+            justify-content: center;
             gap: 0.5rem;
             padding: 0.4rem 0.95rem;
             border-radius: 999px;
             background: rgba(99, 102, 241, 0.12);
             border: 1px solid rgba(99, 102, 241, 0.35);
-            color: #a5b4fc;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
+            color: #c7d2fe;
+            font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
             text-transform: uppercase;
-            margin: 0 auto 1.1rem;
+            margin: 0 auto 1.4rem;
             width: fit-content;
         }
         .role-badge i { font-size: 0.6rem; }
 
         .login-card h2 {
             text-align: center;
-            font-size: 1.65rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            margin: 0 0 0.4rem;
+            font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em;
+            margin: 0 0 0.35rem;
             color: #fff;
         }
         .login-card .subtitle {
             text-align: center;
-            color: #94a3b8;
-            font-size: 0.9rem;
-            margin: 0 0 2rem;
+            color: var(--text-soft);
+            font-size: 0.88rem;
+            margin: 0 0 1.8rem;
         }
 
         /* Alertes */
@@ -293,13 +124,11 @@
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.25);
             color: #fca5a5;
-            border-radius: 14px;
-            padding: 0.9rem 1rem;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
             font-size: 0.85rem;
-            margin-bottom: 1.4rem;
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            margin-bottom: 1.3rem;
+            display: flex; align-items: center; gap: 10px;
         }
         .alert-success {
             background: rgba(16, 185, 129, 0.1);
@@ -308,13 +137,12 @@
         }
 
         /* Champs */
-        .form-group { margin-bottom: 1.35rem; }
+        .form-group { margin-bottom: 1.2rem; }
         .form-label {
             display: block;
-            font-weight: 600;
-            font-size: 0.78rem;
+            font-weight: 600; font-size: 0.78rem;
             color: #cbd5e1;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.45rem;
             letter-spacing: 0.02em;
         }
         .field { position: relative; }
@@ -322,127 +150,94 @@
             position: absolute;
             left: 1.05rem; top: 50%;
             transform: translateY(-50%);
-            color: #64748b;
+            color: var(--text-dim);
             font-size: 0.9rem;
             pointer-events: none;
-            transition: color 0.25s;
+            transition: color 0.2s;
         }
         .field input {
             width: 100%;
-            padding: 0.95rem 3rem 0.95rem 2.8rem;
-            background: rgba(255, 255, 255, 0.04);
+            padding: 0.9rem 2.9rem 0.9rem 2.8rem;
+            background: rgba(255, 255, 255, 0.045);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 14px;
+            border-radius: 13px;
             color: #fff;
             font-size: 0.95rem;
-            transition: all 0.25s ease;
+            transition: all 0.2s ease;
         }
         .field input::placeholder { color: rgba(255, 255, 255, 0.28); }
         .field input:focus {
             outline: none;
-            background: rgba(99, 102, 241, 0.07);
+            background: rgba(99, 102, 241, 0.08);
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
         }
-        .field input:focus ~ .field-icon { color: var(--primary-light); }
+        .field input:focus ~ .field-icon { color: var(--primary); }
         .field-toggle {
             position: absolute;
             right: 1rem; top: 50%;
             transform: translateY(-50%);
-            color: #64748b;
+            color: var(--text-dim);
             font-size: 0.9rem;
             cursor: pointer;
             padding: 4px;
-            transition: color 0.25s;
+            transition: color 0.2s;
         }
         .field-toggle:hover { color: #fff; }
 
-        /* Bouton */
+        /* Bouton — une seule couleur, unie */
         .btn-login {
             width: 100%;
             padding: 1rem;
             border: none;
-            border-radius: 14px;
+            border-radius: 13px;
             cursor: pointer;
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            background: var(--primary);
             color: #fff;
             font-weight: 700;
             font-size: 1rem;
             letter-spacing: 0.02em;
-            margin-top: 0.75rem;
-            position: relative;
-            overflow: hidden;
+            margin-top: 0.6rem;
             box-shadow: 0 14px 32px -10px rgba(99, 102, 241, 0.6);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
         }
-        .btn-login::after {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 60%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
-            transform: skewX(-20deg);
-            transition: left 0.6s ease;
-        }
-        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 20px 44px -12px rgba(99, 102, 241, 0.75); }
-        .btn-login:hover::after { left: 130%; }
+        .btn-login:hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: 0 20px 40px -12px rgba(99, 102, 241, 0.7); }
         .btn-login:active { transform: translateY(0); }
-        .btn-login:disabled { opacity: 0.75; cursor: wait; transform: none; }
+        .btn-login:disabled { opacity: 0.75; cursor: wait; transform: none; filter: none; }
 
         .back-link {
             display: block;
             text-align: center;
-            margin-top: 1.6rem;
-            color: #64748b;
-            font-size: 0.85rem;
-            font-weight: 500;
+            margin-top: 1.5rem;
+            color: var(--text-dim);
+            font-size: 0.85rem; font-weight: 500;
             text-decoration: none;
             transition: color 0.2s;
         }
-        .back-link:hover { color: #a5b4fc; }
+        .back-link:hover { color: #c7d2fe; }
         .back-link i { font-size: 0.75rem; margin-right: 0.4rem; }
 
         .security-note {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.45rem;
-            margin-top: 1.4rem;
+            display: flex; align-items: center; justify-content: center; gap: 0.45rem;
+            margin-top: 1.3rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid var(--border);
             font-size: 0.72rem;
-            color: #475569;
+            color: var(--text-dim);
         }
-        .security-note i { font-size: 0.7rem; }
+        .security-note i { font-size: 0.7rem; color: rgba(99, 102, 241, 0.7); }
 
-        .right-footer {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            margin-top: 1.6rem;
-            font-size: 0.75rem;
-            color: #475569;
-        }
-
-        /* ── Animations d'entrée ── */
+        /* ── Animation d'entrée ── */
         @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(18px); }
             to   { opacity: 1; transform: none; }
         }
-        .animate { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .d-1 { animation-delay: 0.05s; }
-        .d-2 { animation-delay: 0.15s; }
-        .d-3 { animation-delay: 0.25s; }
-        .d-4 { animation-delay: 0.35s; }
-        .d-5 { animation-delay: 0.45s; }
+        .animate { animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
         /* ── Responsive ── */
-        @media (max-width: 991.98px) {
-            .login-shell { grid-template-columns: 1fr; }
-            .login-left { display: none; }
-            .login-right { min-height: 100vh; }
-        }
         @media (max-width: 480px) {
-            .login-right { padding: 1.25rem; }
-            .login-card { padding: 2rem 1.4rem; border-radius: 22px; }
+            .login-shell { padding: 1.25rem; }
+            .login-card { padding: 1.9rem 1.35rem; border-radius: 20px; }
         }
     </style>
 </head>
@@ -450,138 +245,62 @@
 
     <div class="login-shell">
 
-        <!-- ════════ PANNEAU BRANDING ════════ -->
-        <div class="login-left">
-            <div class="orb orb-1"></div>
-            <div class="orb orb-2"></div>
-            <div class="orb orb-3"></div>
+        <div class="login-card-wrap animate">
 
-            <div class="brand animate d-1">
-                <div class="brand-logo"><i class="fa-solid fa-link"></i></div>
-                <div class="brand-text">
-                    LINKER
-                    <small>Admin Console</small>
+            <div class="login-card">
+                <div class="card-logo"><i class="fa-solid fa-link"></i></div>
+
+                <div class="role-badge"><i class="fa-solid fa-lock"></i> Espace Administrateur</div>
+
+                <h2>Connexion</h2>
+                <p class="subtitle">Accédez à votre tableau de bord de gestion</p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert {% if message.tags == 'success' %}alert-success{% endif %}">
+                            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %}"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" id="loginForm" autocomplete="off">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label class="form-label" for="usernameInput">Identifiant</label>
+                        <div class="field">
+                            <i class="fa-solid fa-user field-icon"></i>
+                            <input type="text" name="username" id="usernameInput" class="form-control"
+                                   placeholder="Email ou nom d'utilisateur" required autofocus autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="passwordInput">Mot de passe</label>
+                        <div class="field">
+                            <i class="fa-solid fa-lock field-icon"></i>
+                            <input type="password" name="password" id="passwordInput" class="form-control"
+                                   placeholder="••••••••" required autocomplete="current-password">
+                            <i class="fa-solid fa-eye-slash field-toggle" id="togglePassword" role="button" tabindex="0" aria-label="Afficher le mot de passe"></i>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-login" id="submitBtn">
+                        <span class="btn-text">Accéder à l'interface</span>
+                        <i class="fa-solid fa-arrow-right ms-2 btn-arrow"></i>
+                    </button>
+                </form>
+
+                <a href="{% url 'home' %}" class="back-link">
+                    <i class="fa-solid fa-arrow-left"></i>Retour au site Linker
+                </a>
+
+                <div class="security-note">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Accès réservé aux administrateurs autorisés</span>
                 </div>
             </div>
 
-            <div>
-                <div class="pitch animate d-2">
-                    <h1>Pilotez votre plateforme<br>en toute <span class="grad">confiance</span></h1>
-                    <p>
-                        Un tableau de bord complet pour superviser les missions, les utilisateurs et les litiges.
-                        La console d'administration Linker, conçue pour les équipes exigeantes.
-                    </p>
-                </div>
-
-                <div class="features animate d-3">
-                    <div class="feature">
-                        <div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div>
-                        <div>
-                            <strong>Analytics en temps réel</strong>
-                            <span>Suivez la croissance de la plateforme au quotidien</span>
-                        </div>
-                    </div>
-                    <div class="feature">
-                        <div class="feature-icon"><i class="fa-solid fa-scale-balanced"></i></div>
-                        <div>
-                            <strong>Gestion des litiges &amp; paiements</strong>
-                            <span>Résolvez les conflits et supervisez les transactions</span>
-                        </div>
-                    </div>
-                    <div class="feature">
-                        <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                        <div>
-                            <strong>Sécurité renforcée</strong>
-                            <span>Accès restreint, détection de fraude intégrée</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="live-stats animate d-4">
-                    <div>
-                        <div class="stat-num">{{ stat_users|default:0|intcomma }}</div>
-                        <div class="stat-label">Membres</div>
-                    </div>
-                    <div>
-                        <div class="stat-num">{{ stat_missions|default:0|intcomma }}</div>
-                        <div class="stat-label">Missions</div>
-                    </div>
-                    <div>
-                        <div class="stat-num">{{ stat_reviews|default:0|intcomma }}</div>
-                        <div class="stat-label">Avis clients</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="left-footer animate d-5">
-                <div class="status-pill">
-                    <span class="status-dot"></span>
-                    Tous les systèmes opérationnels
-                </div>
-                <div class="left-copy">© 2026 Linker</div>
-            </div>
-        </div>
-
-        <!-- ════════ PANNEAU FORMULAIRE ════════ -->
-        <div class="login-right">
-            <div class="login-card-wrap">
-
-                <div class="login-card animate d-2">
-                    <div class="card-logo"><i class="fa-solid fa-link"></i></div>
-
-                    <div class="role-badge"><i class="fa-solid fa-lock"></i> Espace Administrateur</div>
-
-                    <h2>Connexion</h2>
-                    <p class="subtitle">Accédez à votre tableau de bord de gestion</p>
-
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert {% if message.tags == 'success' %}alert-success{% endif %}">
-                                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %}"></i>
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-
-                    <form method="post" id="loginForm" autocomplete="off">
-                        {% csrf_token %}
-                        <div class="form-group">
-                            <label class="form-label" for="usernameInput">Identifiant</label>
-                            <div class="field">
-                                <i class="fa-solid fa-user field-icon"></i>
-                                <input type="text" name="username" id="usernameInput" class="form-control"
-                                       placeholder="Email ou nom d'utilisateur" required autofocus autocomplete="username">
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label" for="passwordInput">Mot de passe</label>
-                            <div class="field">
-                                <i class="fa-solid fa-lock field-icon"></i>
-                                <input type="password" name="password" id="passwordInput" class="form-control"
-                                       placeholder="••••••••" required autocomplete="current-password">
-                                <i class="fa-solid fa-eye-slash field-toggle" id="togglePassword" role="button" tabindex="0" aria-label="Afficher le mot de passe"></i>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn-login" id="submitBtn">
-                            <span class="btn-text">Accéder à l'interface</span>
-                            <i class="fa-solid fa-arrow-right ms-2 btn-arrow"></i>
-                        </button>
-                    </form>
-
-                    <a href="{% url 'home' %}" class="back-link">
-                        <i class="fa-solid fa-arrow-left"></i>Retour au site Linker
-                    </a>
-
-                    <div class="security-note">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span>Accès réservé aux administrateurs autorisés</span>
-                    </div>
-                </div>
-
-                <div class="right-footer">© 2026 Linker · Console d'administration</div>
-            </div>
         </div>
 
     </div>
@@ -596,7 +315,7 @@
                 pwd.type = show ? 'text' : 'password';
                 this.classList.toggle('fa-eye', show);
                 this.classList.toggle('fa-eye-slash', !show);
-                this.style.color = show ? 'var(--primary-light)' : '#64748b';
+                this.style.color = show ? 'var(--primary)' : 'var(--text-dim)';
             });
             toggle.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' || e.key === ' ') {

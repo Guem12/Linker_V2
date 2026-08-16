@@ -12,15 +12,15 @@
 .inv-table tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
 .inv-table tbody tr:hover{background:rgba(5,150,105,.05);}
 
-.b-pending{background: #f59e0b;color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-approved{background: #3b82f6;color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-processed{background: #10b981;color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-rejected{background: #ef4444;color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-pending{background: var(--warning);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-approved{background: var(--info);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-processed{background: var(--success);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-rejected{background: var(--danger);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
 
 .act-btn{width:32px;height:32px;border-radius:9px;border:0;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;transition:all .2s;cursor:pointer;text-decoration:none; margin-left: 5px;}
-.act-btn.approve{background:rgba(59, 130, 246, 0.15);color:#3b82f6;}
-.act-btn.reject{background:rgba(239, 68, 68, 0.15);color:#ef4444;}
-.act-btn.process{background:rgba(16, 185, 129, 0.15);color:#10b981;}
+.act-btn.approve{background:rgba(37, 99, 235, 0.16);color:var(--info);}
+.act-btn.reject{background:rgba(220, 38, 38, 0.16);color:var(--danger);}
+.act-btn.process{background:rgba(4, 120, 87, 0.18);color:var(--success);}
 .act-btn:hover{transform:translateY(-2px);filter:brightness(1.15);}
 
 .filter-btn {
@@ -88,7 +88,7 @@
             <div class="fw-700 small" style="color:var(--txt);">{{ w.provider.display_name }}</div>
             <div style="font-size:.68rem;color:var(--txt-m);">{{ w.provider.email }}</div>
           </td>
-          <td class="text-center"><div class="fw-900" style="color:#059669;">{{ w.amount|intcomma }}<small style="font-size:.58rem;color:var(--txt-m);font-weight:700;"> CFA</small></div></td>
+          <td class="text-center"><div class="fw-900" style="color:var(--success);">{{ w.amount|intcomma }}<small style="font-size:.58rem;color:var(--txt-m);font-weight:700;"> CFA</small></div></td>
           <td class="text-center">
             <div class="fw-700 small" style="color:var(--txt);">{{ w.get_payment_method_display }}</div>
             <div style="font-size:.7rem;color:var(--txt-m); font-family: monospace;">{{ w.payment_details }}</div>

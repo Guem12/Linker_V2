@@ -23,8 +23,8 @@
     min-width: 160px;
 }
 .premium-select:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    border-color: var(--info, #3b82f6);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 /* Premium Table */
@@ -115,7 +115,7 @@
 .btn-action {
     background-color: var(--bg-card);
     border: 1px solid var(--glass-border);
-    color: #3b82f6;
+    color: var(--info, #3b82f6);
     border-radius: 10px;
     font-weight: 600;
     padding: 0.5rem 1.25rem;
@@ -124,7 +124,7 @@
 .btn-action:hover {
     background-color: #eff6ff;
     border-color: #bfdbfe;
-    color: #2563eb;
+    color: var(--info, #2563eb);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
 }
@@ -204,12 +204,12 @@ body.dark-mode .dispute-id {
 body.dark-mode .btn-action {
     background-color: rgba(255,255,255,0.05);
     border-color: var(--border, #334155);
-    color: #60a5fa;
+    color: var(--info);
 }
 body.dark-mode .btn-action:hover {
-    background-color: #2563eb;
+    background-color: var(--info);
     color: #fff;
-    border-color: #2563eb;
+    border-color: var(--info);
 }
 body.dark-mode .premium-select {
     background-color: rgba(0,0,0,0.2);
@@ -217,7 +217,7 @@ body.dark-mode .premium-select {
     color: #f8fafc;
 }
 body.dark-mode .bg-light-primary {
-    background-color: rgba(59, 130, 246, 0.2);
+    background-color: rgba(37, 99, 235, 0.22);
     color: #93c5fd !important;
 }
 body.dark-mode .empty-state-icon {

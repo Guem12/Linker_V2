@@ -40,9 +40,9 @@
     {% for msg in chat_messages %}
     <div class="msg-row {% if msg.sender == conversation.client %}{% else %}sent{% endif %}">
       {% if msg.sender == conversation.client %}
-      <div class="msg-avatar" style="background: linear-gradient(135deg,#818cf8,#4f46e5);">{{ msg.sender.display_name|first|upper }}</div>
+      <div class="msg-avatar" style="background: linear-gradient(135deg,var(--p-light),var(--p-dark));">{{ msg.sender.display_name|first|upper }}</div>
       {% else %}
-      <div class="msg-avatar" style="background: linear-gradient(135deg,#6366f1,#4f46e5);">{{ msg.sender.display_name|first|upper }}</div>
+      <div class="msg-avatar" style="background: linear-gradient(135deg,var(--p),var(--p-dark));">{{ msg.sender.display_name|first|upper }}</div>
       {% endif %}
       <div>
         <div class="msg-time {% if msg.sender != conversation.client %}text-end{% endif %}">{{ msg.sender.display_name }} · {{ msg.created_at|date:"d M, H:i" }}</div>

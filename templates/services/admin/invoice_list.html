@@ -54,7 +54,7 @@
           </td>
           <td><div class="fw-700 small" style="color:var(--txt);">{{ inv.service_request.client.display_name|default:"—" }}</div></td>
           <td><div class="fw-700 small" style="color:var(--txt);">{{ inv.provider.display_name|default:"—" }}</div></td>
-          <td class="text-center"><div class="fw-900" style="color:#059669;">{{ inv.amount_fcfa|default:0|intcomma }}<small style="font-size:.58rem;color:var(--txt-m);font-weight:700;"> CFA</small></div></td>
+          <td class="text-center"><div class="fw-900" style="color:var(--success);">{{ inv.amount_fcfa|default:0|intcomma }}<small style="font-size:.58rem;color:var(--txt-m);font-weight:700;"> CFA</small></div></td>
           <td class="text-center"><div class="small fw-700" style="color:var(--txt-m);">{{ inv.created_at|date:"d M Y" }}</div></td>
           <td class="text-center">
             {% if inv.status == 'paid' %}<span class="b-paid">PAYÉE</span>
