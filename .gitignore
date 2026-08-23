@@ -21,3 +21,9 @@ avatars/
 # Scripts de dépannage ponctuels
 fix_missing2.py
 services/scratch/
+.coverage
+cookies.txt
+livrable_test.txt
+server.log
+test_autre.png
+test_cni.png
