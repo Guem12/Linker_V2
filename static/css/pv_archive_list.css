@@ -16,7 +16,7 @@
 
         color: white !important;
 
-        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+        box-shadow: 0 6px 18px rgba(59,130,246, 0.25);
 
     }
 
@@ -28,7 +28,7 @@
 
     .sidebar-filter .nav-link:not(.active):hover {
 
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(59,130,246, 0.05);
 
         color: var(--primary);
 
@@ -38,7 +38,7 @@
 
     .proposals-table thead {
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.04), rgba(49, 46, 129, 0.03));
+        background: linear-gradient(135deg, rgba(59,130,246, 0.04), rgba(49, 46, 129, 0.03));
 
     }
 
@@ -56,11 +56,11 @@
 
 
 
-    .bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.08); color: #059669; }
+    .bg-primary bg-opacity-10 { background-color: rgba(59,130,246, 0.08); color: #1d4ed8; }
 
     .bg-soft-danger { background-color: rgba(239, 68, 68, 0.08); color: #EF4444; }
 
-    .bg-soft-indigo { background-color: rgba(16, 185, 129, 0.08); color: var(--primary); }
+    .bg-soft-indigo { background-color: rgba(59,130,246, 0.08); color: var(--primary); }
 
     .ls-1 { letter-spacing: 0.1em; }
 
@@ -88,7 +88,7 @@
 
         border-radius: 50px;
 
-        background: var(--emerald);
+        background: var(--primary);
 
         color: white;
 
@@ -108,6 +108,6 @@
 
         transform: translateY(-2px);
 
-        box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);
+        box-shadow: 0 6px 15px rgba(59,130,246, 0.3);
 
     }

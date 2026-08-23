@@ -77,9 +77,9 @@
                                         PROFIL VÉRIFIÉ
                                     </span>
                                 {% else %}
-                                    <span class="badge {% if user.email_verified %}bg-primary bg-opacity-10 text-primary{% else %}bg-soft-amber text-amber{% endif %} rounded-pill px-3 py-2 fw-800 small">
-                                        <i class="fa-solid {% if user.email_verified %}fa-shield-check{% else %}fa-clock{% endif %} me-1"></i>
-                                        {% if user.email_verified %}COMPTE VÉRIFIÉ{% else %}VÉRIFICATION EN ATTENTE{% endif %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-800 small">
+                                        <i class="fa-solid fa-shield-check me-1"></i>
+                                        COMPTE VÉRIFIÉ
                                     </span>
                                 {% endif %}
                             </div>
@@ -149,7 +149,7 @@
                         <h3 class="section-title"><i class="fa-solid fa-briefcase"></i> Identité Professionnelle</h3>
                         <div class="row g-3">
                             {% for field in p_form %}
-                            {% if field.name != 'adresse_complete' and field.name != 'quartier' and field.name != 'region_obj' and field.name != 'localisation_type' %}
+                            {% if field.name != 'adresse_complete' and field.name != 'quartier' and field.name != 'region_obj' and field.name != 'localisation_type' and field.name != 'cv_file' and field.name != 'identity_document' %}
                             <div class="col-12 mb-3">
                                 <label class="input-label">{{ field.label }}</label>
                                 {% if field.name == 'competences' %}
@@ -171,6 +171,54 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+
+                            {# ── Documents professionnels (pièce d'identité + CV) ── #}
+                            <div class="col-12 mb-3">
+                                <label class="input-label">
+                                    <i class="fas fa-id-card me-1 text-primary"></i>
+                                    Pièce d'identité <span class="badge bg-soft-amber text-amber small fw-700 ms-1">Optionnel</span>
+                                </label>
+                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important;">
+                                    {% render_field p_form.identity_document class="form-control custom-form-control" accept="image/*" %}
+                                    {% if request.user.provider_profile.identity_document %}
+                                    <div class="mt-2 d-flex align-items-center gap-2">
+                                        <i class="fas fa-check-circle text-success"></i>
+                                        <span class="small text-success fw-700">Pièce déjà uploadée</span>
+                                        <a href="{{ request.user.provider_profile.identity_document.url }}" target="_blank" class="small text-primary ms-2">
+                                            <i class="fas fa-eye me-1"></i>Voir
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                    <div class="form-text small mt-2 fw-600 text-muted">
+                                        <i class="fas fa-info-circle me-1 text-primary"></i>
+                                        Carte nationale d'identité ou passeport (JPG, PNG). Facultative : la vérification instantanée ne requiert aucun document.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 mb-3">
+                                <label class="input-label">
+                                    <i class="fas fa-file-pdf me-1 text-primary"></i>
+                                    CV <span class="badge bg-soft-amber text-amber small fw-700 ms-1">Recommandé — augmente la complétude</span>
+                                </label>
+                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important;">
+                                    {% render_field p_form.cv_file class="form-control custom-form-control" accept=".pdf,.doc,.docx" %}
+                                    {% if request.user.provider_profile.cv_file %}
+                                    <div class="mt-2 d-flex align-items-center gap-2">
+                                        <i class="fas fa-check-circle text-success"></i>
+                                        <span class="small text-success fw-700">CV déjà uploadé</span>
+                                        <a href="{{ request.user.provider_profile.cv_file.url }}" target="_blank" class="small text-primary ms-2">
+                                            <i class="fas fa-eye me-1"></i>Voir
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                    <div class="form-text small mt-2 fw-600 text-muted">
+                                        <i class="fas fa-info-circle me-1 text-primary"></i>
+                                        PDF ou Word. Votre CV est visible par les clients sur votre vitrine publique.
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                     {% endif %}
@@ -183,7 +231,7 @@
                         </h3>
                         <div class="row g-3">
                             {% for field in c_form %}
-                            {% if field.name != 'quartier' and field.name != 'region_obj' %}
+                            {% if field.name != 'quartier' and field.name != 'region_obj' and field.name != 'identity_document' and field.name != 'identity_document_passeport' and field.name != 'identity_document_permis' and field.name != 'identity_document_autre' %}
                             <div class="col-12 mb-3">
                                 <label class="input-label">{{ field.label }}</label>
                                 {% if field.name == 'budget_avg' %}
@@ -205,6 +253,73 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+
+                            {# ── Documents d'identité ── #}
+                            <div class="col-12 mb-3">
+                                <label class="input-label d-block mb-3">
+                                    <i class="fas fa-id-card me-1 text-primary"></i>
+                                    Documents d'identité
+                                </label>
+
+                                {% with profile=request.user.client_profile %}
+                                <div class="row g-3">
+
+                                    {# ── Pièce d'identité (requis) ── #}
+                                    <div class="col-12">
+                                        <div class="p-3 rounded-4 border doc-upload-card" style="border-style: dashed !important; border-color: var(--border) !important; transition: all 0.3s;">
+                                            <div class="d-flex align-items-center gap-2 mb-3">
+                                                <div class="doc-icon-circle" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; flex-shrink: 0;"><i class="fas fa-passport"></i></div>
+                                                <div>
+                                                    <div class="fw-800 small" style="color: var(--text-main);">Carte d'identité</div>
+                                                    <div class="text-muted" style="font-size: 0.7rem;">JPG ou PNG — Max 5 Mo — <span class="text-danger fw-700">Requis</span></div>
+                                                </div>
+                                            </div>
+                                            {% if profile.identity_document_passeport %}
+                                            <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background: rgba(59,130,246,0.06);">
+                                                <i class="fas fa-check-circle text-success"></i>
+                                                <span class="small text-success fw-700">Document déjà uploadé</span>
+                                                <a href="{{ profile.identity_document_passeport.url }}" target="_blank" class="small text-primary ms-auto"><i class="fas fa-eye me-1"></i>Voir</a>
+                                            </div>
+                                            {% endif %}
+                                            <div class="doc-drop-zone text-center p-3 rounded-3 mt-2" onclick="document.getElementById('id_doc_passeport').click()" style="background: rgba(59,130,246,0.04); border: 2px dashed rgba(59,130,246,0.3); cursor: pointer; transition: all 0.3s;">
+                                                <i class="fas fa-cloud-arrow-up mb-1" style="color: #3b82f6; font-size: 1.5rem;"></i>
+                                                <p class="mb-0 fw-700 small">Cliquez ou glissez votre Carte d'identité ici</p>
+                                            </div>
+                                            {% render_field c_form.identity_document_passeport class="d-none" accept="image/*" %}
+                                            {% if c_form.identity_document_passeport.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.identity_document_passeport.errors|striptags }}</div>{% endif %}
+                                        </div>
+                                    </div>
+
+                                    {# ── Autre document (optionnel) ── #}
+                                    <div class="col-12">
+                                        <div class="p-3 rounded-4 border doc-upload-card" style="border-style: dashed !important; border-color: var(--border) !important; transition: all 0.3s;">
+                                            <div class="d-flex align-items-center gap-2 mb-3">
+                                                <div class="doc-icon-circle" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #6b7280, #4b5563); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; flex-shrink: 0;"><i class="fas fa-file-lines"></i></div>
+                                                <div>
+                                                    <div class="fw-800 small" style="color: var(--text-main);">Autre document officiel</div>
+                                                    <div class="text-muted" style="font-size: 0.7rem;">JPG, PNG ou PDF — Max 5 Mo — <span class="text-muted fw-700">Optionnel</span></div>
+                                                </div>
+                                            </div>
+                                            {% if profile.identity_document_autre %}
+                                            <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background: rgba(59,130,246,0.06);">
+                                                <i class="fas fa-check-circle text-success"></i>
+                                                <span class="small text-success fw-700">Document déjà uploadé</span>
+                                                <a href="{{ profile.identity_document_autre.url }}" target="_blank" class="small text-primary ms-auto"><i class="fas fa-eye me-1"></i>Voir</a>
+                                            </div>
+                                            {% endif %}
+                                            <div class="doc-drop-zone text-center p-3 rounded-3 mt-2" onclick="document.getElementById('id_doc_autre').click()" style="background: rgba(107,114,128,0.04); border: 2px dashed rgba(107,114,128,0.3); cursor: pointer; transition: all 0.3s;">
+                                                <i class="fas fa-cloud-arrow-up mb-1" style="color: #6b7280; font-size: 1.5rem;"></i>
+                                                <p class="mb-0 fw-700 small">Cliquez ou glissez un document ici</p>
+                                            </div>
+                                            {% render_field c_form.identity_document_autre class="d-none" accept="image/*,.pdf" %}
+                                            {% if c_form.identity_document_autre.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.identity_document_autre.errors|striptags }}</div>{% endif %}
+                                        </div>
+                                    </div>
+
+                                </div>
+                                {% endwith %}
+                            </div>
+
                         </div>
                     </div>
                     {% endif %}
@@ -239,7 +354,8 @@
                 spinner.classList.remove('d-none');
             }, 50);
         });
-        const quartierSelect = document.querySelector('select[name="quartier"]');
+
+const quartierSelect = document.querySelector('select[name="quartier"]');
         const regionSelect = document.querySelector('select[name="region_obj"]');
         const cityInput = document.querySelector('input[name="city"]');
         const cityContainer = document.getElementById('city-field-container');
@@ -251,22 +367,19 @@
             const isRegionSelected = regionSelect.value !== '';
 
             if (isQuartierSelected) {
-                regionSelect.disabled = true;
-                regionSelect.value = '';
+                // Quartier sélectionné : afficher ville Bamako
                 cityInput.value = 'Bamako';
                 if (cityContainer) {
                     cityContainer.classList.remove('d-none');
                 }
             } else if (isRegionSelected) {
-                quartierSelect.disabled = true;
-                quartierSelect.value = '';
+                // Région sélectionnée : cacher le champ ville
                 cityInput.value = '';
                 if (cityContainer) {
                     cityContainer.classList.add('d-none');
                 }
             } else {
-                regionSelect.disabled = false;
-                quartierSelect.disabled = false;
+                // Aucun sélectionné
                 cityInput.value = '';
                 if (cityContainer) {
                     cityContainer.classList.remove('d-none');
@@ -274,11 +387,28 @@
             }
         }
 
-        if (quartierSelect && regionSelect) {
-            quartierSelect.addEventListener('change', enforceLocationRules);
-            regionSelect.addEventListener('change', enforceLocationRules);
-            enforceLocationRules(); // Initial check
+        // Quand on sélectionne une région, on vide le quartier
+        if (regionSelect) {
+            regionSelect.addEventListener('change', function() {
+                if (this.value !== '' && quartierSelect) {
+                    quartierSelect.value = '';
+                }
+                enforceLocationRules();
+            });
         }
+
+        // Quand on sélectionne un quartier, on vide la région
+        if (quartierSelect) {
+            quartierSelect.addEventListener('change', function() {
+                if (this.value !== '' && regionSelect) {
+                    regionSelect.value = '';
+                }
+                enforceLocationRules();
+            });
+        }
+
+        // Initial check au chargement
+        enforceLocationRules();
     });
     </script>
 </div>

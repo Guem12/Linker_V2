@@ -8,15 +8,15 @@
 
 /* ══ TOKENS ══ */
 :root {
-  /* 🎨 Vibrant Palette */
-  --p: #6366f1;
-  --p-light: #818cf8;
-  --p-dark: #4f46e5;
-  --p-glow: rgba(99, 102, 241, 0.1);
-  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  --accent: #818cf8;
-  --accent-glow: rgba(99, 102, 241, 0.15);
-  --success: #10b981;
+  /* 🎨 Palette Bleu Professionnel */
+  --p: #2563eb;
+  --p-light: #3b82f6;
+  --p-dark: #1d4ed8;
+  --p-glow: rgba(37, 99, 235, 0.1);
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --accent: #3b82f6;
+  --accent-glow: rgba(37, 99, 235, 0.15);
+  --success: #3b82f6;
   --warning: #f59e0b;
   --danger: #ef4444;
   --info: #3b82f6;
@@ -65,7 +65,7 @@ body.dark-mode {
   --p-dark: #4338ca;     /* indigo-700 au lieu de 600 */
   --accent: #6366f1;
   --accent-glow: rgba(79, 70, 229, 0.18);
-  --success: #047857;    /* emerald-700 au lieu de 500 */
+  --success: #2563eb;    /* emerald-700 au lieu de 500 */
   --warning: #d97706;    /* amber-600 au lieu de 500 */
   --danger: #dc2626;     /* red-600 au lieu de 500 */
   --info: #2563eb;       /* blue-700 au lieu de 500 */
@@ -156,11 +156,11 @@ body.dark-mode .admin-card { background: var(--card); border-color: var(--border
 .dark-mode .alert .btn-close { filter: invert(1) brightness(1.5); }
 /* Variantes */
 .dark-mode .alert-success {
-  background: rgba(16,185,129,.15) !important;
-  border-color: rgba(16,185,129,.3) !important;
-  color: #6ee7b7 !important;
+  background: rgba(59,130,246,.15) !important;
+  border-color: rgba(59,130,246,.3) !important;
+  color: #93c5fd !important;
 }
-.dark-mode .alert-success * { color: #6ee7b7 !important; }
+.dark-mode .alert-success * { color: #93c5fd !important; }
 .dark-mode .alert-danger, .dark-mode .alert-error {
   background: rgba(239,68,68,.15) !important;
   border-color: rgba(239,68,68,.3) !important;
@@ -192,7 +192,7 @@ body.dark-mode .admin-card { background: var(--card); border-color: var(--border
 }
 .dark-mode .badge.bg-success,
 .dark-mode td .badge.bg-success {
-  background-color: #047857 !important;
+  background-color: #2563eb !important;
   color: #ffffff !important;
 }
 .dark-mode .badge.bg-warning,
@@ -615,7 +615,7 @@ body.dark-mode .alert-success {
 .alert-success i,
 .text-success,
 .text-success i {
-    color: #10b981 !important;
+    color: #3b82f6 !important;
 }
 body.dark-mode .btn-success i, 
 body.dark-mode .bg-success i, 
@@ -623,5 +623,5 @@ body.dark-mode .badge.bg-success i,
 body.dark-mode .alert-success i,
 body.dark-mode .text-success,
 body.dark-mode .text-success i {
-    color: #059669 !important;
+    color: #1d4ed8 !important;
 }

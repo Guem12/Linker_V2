@@ -17,9 +17,9 @@
 <div class="row g-4 mb-5">
     <!-- Solde disponible -->
     <div class="col-md-6">
-        <div class="card border-0 rounded-4 shadow-sm h-100" style="background: var(--bg-card); border: 1px solid rgba(16, 185, 129, 0.2) !important;">
+        <div class="card border-0 rounded-4 shadow-sm h-100" style="background: var(--bg-card); border: 1px solid rgba(59,130,246, 0.2) !important;">
             <div class="card-body p-4 d-flex align-items-center">
-                <div class="rounded-circle d-flex justify-content-center align-items-center me-4 shadow-sm flex-shrink-0" style="width: 64px; height: 64px; background: rgba(16, 185, 129, 0.1);">
+                <div class="rounded-circle d-flex justify-content-center align-items-center me-4 shadow-sm flex-shrink-0" style="width: 64px; height: 64px; background: rgba(59,130,246, 0.1);">
                     <i class="fa-solid fa-wallet fs-3" style="color: var(--primary);"></i>
                 </div>
                 <div>
@@ -75,17 +75,23 @@
                                         <small class="text-muted">{{ txn.created_at|date:"d M Y H:i" }}</small>
                                     </div>
                                 </td>
-                                <td class="py-3 fw-800" style="color: var(--primary);">+{{ txn.amount|floatformat:0 }} FCFA</td>
-                                <td class="py-3">
-                                    {% if txn.status == 'pending' %}
-                                        <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(100, 116, 139, 0.1); color: var(--text-muted);">En attente client</span>
-                                    {% elif txn.status == 'escrow' %}
-                                        <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-warm);">En Séquestre</span>
-                                    {% elif txn.status == 'released' %}
-                                        <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(16, 185, 129, 0.12); color: var(--primary);">Libéré</span>
-                                    {% else %}
-                                        <span class="badge rounded-pill fw-600 px-3 py-2 bg-secondary">{{ txn.get_status_display }}</span>
-                                    {% endif %}
+                                <td class="py-3 fw-800" style="color: var(--primary);">+{{ txn.amount|floatformat:0 }} FCFA</td>                                <td class="py-3">
+                                {% if txn.status == 'pending' %}
+                                    <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(100, 116, 139, 0.1); color: var(--text-muted);">En attente client</span>
+                                {% elif txn.status == 'escrow' %}
+                                    <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-warm);">En Séquestre</span>
+                                {% elif txn.status == 'released' %}
+                                    <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(59,130,246, 0.12); color: var(--primary);">Libéré</span>
+                                {% else %}
+                                    <span class="badge rounded-pill fw-600 px-3 py-2 bg-secondary">{{ txn.get_status_display }}</span>
+                                {% endif %}
+                                {% if txn.status == 'success' or txn.status == 'escrow' or txn.status == 'released' %}
+                                    <div class="mt-2">
+                                        <a href="{% url 'download_receipt' txn.id %}" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3" style="font-size: 0.72rem;">
+                                            <i class="fa-solid fa-download me-1"></i>Reçu PDF
+                                        </a>
+                                    </div>
+                                {% endif %}
                                 </td>
                             </tr>
                             {% empty %}

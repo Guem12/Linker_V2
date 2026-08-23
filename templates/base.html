@@ -8,6 +8,16 @@
     <meta name="description" content="Linker connecte les entreprises aux meilleurs talents indépendants. Simple, rapide et sécurisé.">
     <meta name="csrf-token" content="{{ csrf_token }}">
     
+    <!-- Preconnect pour accélérer le chargement des fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    
+    <!-- DNS Prefetch -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    
     <script>
         // Appliquer le thème immédiatement avant le rendu du body pour éviter le flash blanc
         (function() {
@@ -36,7 +46,7 @@
     <style>
         :root {
             /* 🎨 Surcharge des Variables Bootstrap 5 */
-            --bs-primary: #10B981;
+            --bs-primary: #3b82f6;
             --bs-primary-rgb: 16, 185, 129;
             --bs-secondary: #312E81;
             --bs-secondary-rgb: 49, 46, 129;
@@ -49,16 +59,16 @@
             --bs-border-color: #E2E8F0;
 
             /* 🎨 Palette Personnalisée Linker (Harmonisée) */
-            --primary: #10B981;          /* Émeraude */
-            --primary-light: #34D399;    /* Émeraude Clair */
-            --primary-dark: #059669;     /* Émeraude Profond */
+            --primary: #3b82f6;          /* Émeraude */
+            --primary-light: #93c5fd;    /* Émeraude Clair */
+            --primary-dark: #1d4ed8;     /* Émeraude Profond */
             --secondary: #312E81;        /* Indigo foncé */
             --accent: #F59E0B;           /* Ambre */
             --accent-warm: #F59E0B;      /* Ambre */
-            --accent-color: #10B981;     /* Alias legacy -> primary */
-            --accent-glow: rgba(16, 185, 129, 0.25);
+            --accent-color: #3b82f6;     /* Alias legacy -> primary */
+            --accent-glow: rgba(59,130,246, 0.25);
             --coral: #F59E0B;            /* Utilisé pour l'ambre maintenant */
-            --emerald: #10B981;          /* Émeraude (conservé) */
+            --emerald: #3b82f6;          /* Émeraude (conservé) */
             
             --bg-body: #F8FAFC;          /* Fond de page très clair */
             --bg-card: #FFFFFF;
@@ -82,17 +92,17 @@
             --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
             
             /* Dégradés Signature */
-            --gradient-primary: linear-gradient(135deg, #10B981 0%, #34D399 100%);
-            --gradient-accent: linear-gradient(135deg, #312E81 0%, #10B981 100%);
+            --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #93c5fd 100%);
+            --gradient-accent: linear-gradient(135deg, #312E81 0%, #3b82f6 100%);
             --gradient-warm: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);
-            --gradient-success: linear-gradient(135deg, #10B981 0%, #34D399 100%);
-            --gradient-hero: linear-gradient(135deg, #059669 0%, #10B981 40%, #34D399 100%);
+            --gradient-success: linear-gradient(135deg, #3b82f6 0%, #93c5fd 100%);
+            --gradient-hero: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 40%, #93c5fd 100%);
             
             /* Ombres Raffinées */
             --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
             --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0,0,0,0.03);
             --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-            --shadow-glow: 0 0 40px rgba(16, 185, 129, 0.12); /* Utilisé explicitement pour highlight */
+            --shadow-glow: 0 0 40px rgba(59,130,246, 0.12); /* Utilisé explicitement pour highlight */
             --radius: 20px;
         }
 
@@ -108,18 +118,21 @@
             --glass-shadow: var(--glass-shadow-dark);
             
             /* Assombrir les verts en mode sombre */
-            --primary: #047857;          /* Emerald-700 au lieu de 600 */
-            --primary-light: #059669;    /* Emerald-600 au lieu de 500 */
-            --primary-dark: #065f46;     /* Emerald-800 au lieu de 700 */
-            --gradient-primary: linear-gradient(135deg, #047857 0%, #059669 100%);
-            --gradient-success: linear-gradient(135deg, #047857 0%, #059669 100%);
-            --gradient-hero: linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%);
+            --primary: #1d4ed8;          /* Emerald-700 au lieu de 600 */
+            --primary-light: #1d4ed8;    /* Emerald-600 au lieu de 500 */
+            --primary-dark: #1d4ed8;     /* Emerald-800 au lieu de 700 */
+            --gradient-primary: linear-gradient(135deg, #1d4ed8 0%, #1d4ed8 100%);
+            --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1d4ed8 100%);
+            --gradient-hero: linear-gradient(135deg, #1e3a5f 0%, #1d4ed8 50%, #1d4ed8 100%);
             
             /* Override Bootstrap Variables */
             --bs-body-bg: var(--bg-body-dark);
             --bs-body-color: var(--text-main-dark);
             --bs-light: #1e293b;
             --bs-dark: #f8fafc;
+            /* Vert assombri aussi pour les variables Bootstrap (btn-outline, .text-primary, focus) */
+            --bs-primary: #1d4ed8;
+            --bs-primary-rgb: 4, 120, 87;
         }
 
         * {
@@ -164,10 +177,10 @@
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-body);
             background-image:
-                radial-gradient(ellipse at 0% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 0% 0%, rgba(59,130,246, 0.07) 0%, transparent 50%),
                 radial-gradient(ellipse at 100% 0%, rgba(49, 46, 129, 0.06) 0%, transparent 50%),
                 radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.05) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 50%, rgba(16, 185, 129, 0.03) 0%, transparent 40%);
+                radial-gradient(ellipse at 80% 50%, rgba(59,130,246, 0.03) 0%, transparent 40%);
             background-attachment: fixed;
             color: var(--text-main);
             letter-spacing: -0.011em;
@@ -263,7 +276,7 @@
         }
 
         .navbar-brand i {
-            filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.4));
+            filter: drop-shadow(0 0 12px rgba(59,130,246, 0.4));
             color: white !important;
             -webkit-text-fill-color: white !important;
         }
@@ -283,14 +296,14 @@
         .btn-primary {
             background: var(--gradient-primary);
             border: none;
-            box-shadow: 0 8px 25px -6px rgba(16, 185, 129, 0.45);
+            box-shadow: 0 8px 25px -6px rgba(59,130,246, 0.45);
             color: white !important;
         }
 
         .btn-primary:hover {
             background: var(--gradient-primary);
             transform: translateY(-3px);
-            box-shadow: 0 14px 30px -6px rgba(16, 185, 129, 0.55);
+            box-shadow: 0 14px 30px -6px rgba(59,130,246, 0.55);
             color: white !important;
             filter: brightness(1.08);
         }
@@ -298,14 +311,14 @@
         .btn-success {
             background: var(--gradient-success);
             border: none;
-            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.4);
+            box-shadow: 0 8px 20px -6px rgba(59,130,246, 0.4);
             color: white !important;
         }
 
         .btn-success:hover {
             background: var(--gradient-success);
             transform: translateY(-3px);
-            box-shadow: 0 12px 30px -6px rgba(16, 185, 129, 0.5);
+            box-shadow: 0 12px 30px -6px rgba(59,130,246, 0.5);
             color: white !important;
             filter: brightness(1.08);
         }
@@ -320,7 +333,7 @@
             border-color: transparent;
             color: white;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+            box-shadow: 0 8px 20px rgba(59,130,246, 0.3);
         }
 
         .btn-outline-danger {
@@ -346,12 +359,12 @@
             width: auto;
             object-fit: contain;
             transition: all 0.4s ease;
-            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0));
+            filter: drop-shadow(0 0 10px rgba(59,130,246, 0));
         }
 
         .logo-premium-container:hover .brand-logo {
             transform: scale(1.08);
-            filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.25));
+            filter: drop-shadow(0 0 12px rgba(59,130,246, 0.25));
         }
 
         .logo-shine {
@@ -388,7 +401,7 @@
         /* ═══════ Cartes avec Bord Dégradé ═══════ */
         .card {
             background: var(--bg-card);
-            border: 1px solid rgba(16, 185, 129, 0.06);
+            border: 1px solid rgba(59,130,246, 0.06);
             border-radius: var(--radius);
             box-shadow: var(--shadow);
             transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -398,7 +411,7 @@
         .card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-lg);
-            border-color: rgba(16, 185, 129, 0.12);
+            border-color: rgba(59,130,246, 0.12);
         }
 
         .card, .glass, .navbar, .footer, .btn-dashboard-premium, .btn-logout-premium, .admin-card {
@@ -452,11 +465,11 @@
         }
 
         .notification-item:hover {
-            background-color: rgba(16, 185, 129, 0.04);
+            background-color: rgba(59,130,246, 0.04);
         }
 
         .notification-item.unread {
-            background-color: rgba(16, 185, 129, 0.02);
+            background-color: rgba(59,130,246, 0.02);
             border-left: 3px solid var(--primary);
         }
 
@@ -495,8 +508,8 @@
         }
 
         @keyframes pulse-glow {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25); }
-            50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246, 0.25); }
+            50% { box-shadow: 0 0 0 8px rgba(59,130,246, 0); }
         }
 
         .animate-up {
@@ -515,12 +528,24 @@
         .text-primary { color: var(--primary) !important; }
         
         .bg-emerald { background-color: var(--emerald) !important; }
-        .bg-primary bg-opacity-10 { background: rgba(16, 185, 129, 0.1); color: #059669; }
-        .bg-soft-indigo { background: rgba(16, 185, 129, 0.08); color: var(--primary); }
+        .bg-primary bg-opacity-10 { background: rgba(59,130,246, 0.1); color: #1d4ed8; }
+        .bg-soft-indigo { background: rgba(59,130,246, 0.08); color: var(--primary); }
         .bg-soft-amber { background: rgba(245, 158, 11, 0.12); color: #D97706; }
         .bg-soft-danger { background: rgba(239, 68, 68, 0.08); color: #EF4444; }
-        .bg-soft-cyan { background: rgba(6, 182, 212, 0.1); color: #0891B2; }
-        .bg-soft-pink { background: rgba(49, 46, 129, 0.08); color: #DB2777; }
+        .bg-soft-cyan  { background: rgba(6, 182, 212, 0.1);   color: #0891B2; }
+        .bg-soft-pink  { background: rgba(49, 46, 129, 0.08);  color: #DB2777; }
+        .bg-soft-rose  { background: rgba(244, 63, 94, 0.08);  color: #E11D48; }
+        .bg-soft-success { background: rgba(59,130,246, 0.08); color: #1d4ed8; }
+        .bg-soft-sky   { background: rgba(56, 189, 248, 0.08); color: #0284C7; }
+
+        /* ── Couleurs texte utilitaires ── */
+        .text-amber   { color: #D97706 !important; }
+        .text-rose    { color: #E11D48 !important; }
+        .text-emerald { color: #1d4ed8 !important; }
+        .text-sky     { color: #0284C7 !important; }
+        .text-indigo  { color: #4338CA !important; }
+        .text-cyan    { color: #0891B2 !important; }
+        .text-coral   { color: var(--coral) !important; }
 
         /* Gradient Text */
         .text-gradient {
@@ -694,7 +719,7 @@
             justify-content: center;
             color: white;
             font-size: 1.4rem;
-            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+            box-shadow: 0 10px 25px rgba(59,130,246, 0.3);
             border: 2px solid rgba(255, 255, 255, 0.2);
             transition: all 0.3s ease;
         }
@@ -715,12 +740,12 @@
             transition: all 0.3s ease;
             white-space: nowrap;
             pointer-events: none;
-            border: 1px solid rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(59,130,246, 0.1);
         }
 
         .help-floating-btn:hover .help-icon {
             transform: scale(1.1) rotate(10deg);
-            box-shadow: 0 15px 35px rgba(16, 185, 129, 0.4);
+            box-shadow: 0 15px 35px rgba(59,130,246, 0.4);
         }
 
         .help-floating-btn:hover .help-text {
@@ -755,12 +780,12 @@
         .user-mode-badge {
             background: var(--glass-bg);
             backdrop-filter: blur(10px);
-            border: 1px solid rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(59,130,246, 0.15);
             border-radius: 50px;
             padding: 0.35rem 0.85rem;
             font-size: 0.75rem;
             font-weight: 700;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+            box-shadow: 0 2px 8px rgba(59,130,246, 0.08);
         }
 
         /* Glass Effect Class */
@@ -773,7 +798,7 @@
 
         /* Progress bar animations */
         .progress {
-            background-color: rgba(16, 185, 129, 0.08);
+            background-color: rgba(59,130,246, 0.08);
             border-radius: 50px;
             overflow: hidden;
         }
@@ -785,14 +810,14 @@
         /* Form Controls Premium */
         .form-control, .form-select {
             border-radius: 12px;
-            border: 1px solid rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(59,130,246, 0.12);
             padding: 0.65rem 1rem;
             transition: all 0.25s ease;
             font-size: 0.95rem;
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+            box-shadow: 0 0 0 4px rgba(59,130,246, 0.1);
         }
 
         /* Scrollbar custom */
@@ -809,7 +834,7 @@
 
         /* Selection */
         ::selection {
-            background: rgba(16, 185, 129, 0.15);
+            background: rgba(59,130,246, 0.15);
             color: var(--primary-dark);
         }
 
@@ -819,7 +844,7 @@
             top: 20px;
             right: 20px;
             background: white;
-            border: 1px solid rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(59,130,246, 0.12);
             border-radius: 12px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
             padding: 1rem;
@@ -899,16 +924,16 @@
         /* Items de notification dans le dropdown */
         .notification-item {
             padding: 0.75rem 1rem;
-            border-bottom: 1px solid rgba(16, 185, 129, 0.06);
+            border-bottom: 1px solid rgba(59,130,246, 0.06);
             transition: background-color 0.2s ease;
         }
 
         .notification-item:hover {
-            background-color: rgba(16, 185, 129, 0.05);
+            background-color: rgba(59,130,246, 0.05);
         }
 
         .notification-item.unread {
-            background-color: rgba(16, 185, 129, 0.03);
+            background-color: rgba(59,130,246, 0.03);
             border-left: 3px solid var(--primary);
         }
 
@@ -952,19 +977,19 @@
 
         body.dark-mode .navbar {
             background: rgba(30, 41, 59, 0.88) !important;
-            border-bottom: 1px solid rgba(16, 185, 129, 0.15) !important;
+            border-bottom: 1px solid rgba(4, 120, 87, 0.25) !important;
         }
 
         body.dark-mode .card {
             background: var(--bg-card-dark) !important;
-            border-color: rgba(16, 185, 129, 0.15) !important;
+            border-color: rgba(4, 120, 87, 0.25) !important;
         }
 
         body.dark-mode .form-control,
         body.dark-mode .form-select,
         body.dark-mode .input-group-text {
             background: var(--bg-card-dark) !important;
-            border-color: rgba(16, 185, 129, 0.2) !important;
+            border-color: rgba(4, 120, 87, 0.3) !important;
             color: var(--text-main-dark) !important;
         }
 
@@ -972,7 +997,7 @@
         body.dark-mode .form-select:focus {
             background: var(--bg-card-dark) !important;
             border-color: var(--primary) !important;
-            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2) !important;
+            box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.3) !important;
         }
 
         body.dark-mode .glass {
@@ -997,8 +1022,8 @@
     width: 38px;
     height: 38px;
     border-radius: 12px;
-    background: rgba(16, 185, 129, 0.06);
-    border: 1px solid rgba(16, 185, 129, 0.1);
+    background: rgba(59,130,246, 0.06);
+    border: 1px solid rgba(59,130,246, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1049,7 +1074,7 @@
 
         body.dark-mode {
             background-image:
-                radial-gradient(ellipse at 0% 0%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 0% 0%, rgba(59,130,246, 0.04) 0%, transparent 50%),
                 radial-gradient(ellipse at 100% 0%, rgba(49, 46, 129, 0.03) 0%, transparent 50%),
                 radial-gradient(ellipse at 50% 100%, rgba(6, 182, 212, 0.02) 0%, transparent 50%);
         }
@@ -1064,7 +1089,8 @@
         body.dark-mode .compare-hero,
         body.dark-mode .search-hero,
         body.dark-mode .form-hero,
-        body.dark-mode .hero-section {
+        body.dark-mode .hero-section,
+        body.dark-mode .dashboard-hero {
             background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
             border: 1px solid rgba(255, 255, 255, 0.05) !important;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4) !important;
@@ -1079,7 +1105,8 @@
         body.dark-mode .compare-hero::before,
         body.dark-mode .search-hero::before,
         body.dark-mode .form-hero::before,
-        body.dark-mode .hero-section::before {
+        body.dark-mode .hero-section::before,
+        body.dark-mode .dashboard-hero::before {
             display: none !important;
         }
 
@@ -1411,8 +1438,8 @@
         
         body.dark-mode .brand-logo-icon,
         body.dark-mode .brand-text-v2 {
-            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5)) !important;
-            text-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
+            filter: drop-shadow(0 0 10px rgba(4, 120, 87, 0.5)) !important;
+            text-shadow: 0 0 15px rgba(4, 120, 87, 0.3) !important;
         }
         
         body.dark-mode .glass, 
@@ -1451,7 +1478,7 @@
             background-color: rgba(255, 255, 255, 0.05) !important;
         }
         body.dark-mode .notification-item.unread {
-            background-color: rgba(16, 185, 129, 0.15) !important;
+            background-color: rgba(4, 120, 87, 0.2) !important;
         }
         body.dark-mode .notification-title {
             color: var(--text-main-dark) !important;
@@ -1542,7 +1569,7 @@
             background: var(--gradient-primary) !important;
             color: white !important;
             border-color: transparent !important;
-            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3) !important;
+            box-shadow: 0 8px 20px rgba(59,130,246, 0.3) !important;
         }
 
         /* ✂️ Text Truncation Utilities */
@@ -1782,7 +1809,7 @@
                 <div class="navbar-actions-user d-flex align-items-center gap-3">
                     <div class="user-mode-badge-v3 px-3 py-1 d-flex align-items-center gap-2" 
                          style="background: rgba(255, 255, 255, 0.1); border-radius: 100px; border: 1px solid rgba(255, 255, 255, 0.2);">
-                        <div style="width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></div>
+                        <div style="width: 8px; height: 8px; border-radius: 50%; background: #3b82f6;"></div>
                         <span class="fw-700" style="color: white; font-size: 0.8rem;">
                             {{ user.get_role_display }}
                         </span>
@@ -1867,7 +1894,7 @@
     </a>
     {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
     
     <script>
         /**
@@ -1988,7 +2015,7 @@
             
             notificationSocket.onopen = () => {
                 console.log('WebSocket notifications connecté');
-                // Heartbeat : maintient la présence "en ligne" (type WhatsApp)
+                // Heartbeat : maintient la présence "en ligne" en temps réel
                 notificationPingInterval = setInterval(() => {
                     if (notificationSocket && notificationSocket.readyState === WebSocket.OPEN) {
                         notificationSocket.send(JSON.stringify({ type: 'ping' }));
@@ -2014,7 +2041,7 @@
     }
 
     /**
-     * 🟢 Présence temps réel (type WhatsApp)
+     * 🟢 Présence temps réel
      * Met à jour les pastilles et statuts "En ligne" / "Vu il y a ..."
      * pour tous les éléments portant data-presence-user="<id>".
      */
@@ -2283,7 +2310,7 @@
 }
 .loader-spinner {
     width: 40px; height: 40px;
-    border: 4px solid rgba(16, 185, 129, 0.2);
+    border: 4px solid rgba(59,130,246, 0.2);
     border-top-color: var(--primary);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;

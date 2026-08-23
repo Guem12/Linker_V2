@@ -1,0 +1,46 @@
+/* ============================================================
+   Formulaire Formation (prestataire)
+   Réutilise les classes du design system (.form-hero, .form-card,
+   .input-label, .custom-form-control) — ce fichier sert uniquement
+   de point d'entrée cohérent avec les autres formulaires pv_*.
+   ============================================================ */
+
+.form-hero {
+    background: var(--gradient-primary);
+    color: #fff;
+    padding: 3.5rem 0;
+    margin-bottom: -2.5rem;
+    border-radius: 0 0 2rem 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.form-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 90% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 10% 90%, rgba(49, 46, 129, 0.25) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+body.dark-mode .form-hero {
+    background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4) !important;
+}
+
+.form-card {
+    margin-top: 3.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg);
+}
+
+body.dark-mode .form-card {
+    background: var(--bg-card-dark) !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35) !important;
+}

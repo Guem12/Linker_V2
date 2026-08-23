@@ -12,7 +12,7 @@ body.dark-mode .stats-metric { background: var(--card); }
 
 .sm-icon { width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.7rem;margin-bottom:.3rem; }
 .sm-v .sm-icon{background:rgba(99,102,241,.1);color:var(--p);}
-.sm-c .sm-icon{background:rgba(16,185,129,.1);color:var(--success);}
+.sm-c .sm-icon{background:rgba(59,130,246,.1);color:var(--success);}
 .sm-e .sm-icon{background:rgba(245,158,11,.1);color:var(--warning);}
 .sm-a .sm-icon{background:rgba(239,68,68,.1);color:var(--danger);}
 
@@ -43,8 +43,8 @@ body.dark-mode .stats-metric { background: var(--card); }
       <div class="live-badge">Données à jour</div>
     </div>
     <div class="row g-3">
-      <div class="col-6 col-lg-3"><div class="stats-metric sm-v"><div class="sm-icon"><i class="fas fa-file-invoice"></i></div><div class="sm-label">Factures</div><div class="sm-val">{{ stats.total_invoices|default:0 }}</div><div class="sm-sub">Total généré</div></div></div>
-      <div class="col-6 col-lg-3"><div class="stats-metric sm-c"><div class="sm-icon"><i class="fas fa-check-double"></i></div><div class="sm-label">Paiements</div><div class="sm-val">{{ stats.paid_invoices|default:0 }}</div><div class="sm-sub">Factures payées</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-v"><div class="sm-icon"><i class="fas fa-file-invoice"></i></div><div class="sm-label">Transactions</div><div class="sm-val">{{ stats.total_transactions|default:0 }}</div><div class="sm-sub">Total libéré</div></div></div>
+      <div class="col-6 col-lg-3"><div class="stats-metric sm-c"><div class="sm-icon"><i class="fas fa-check-double"></i></div><div class="sm-label">Livraisons</div><div class="sm-val">{{ stats.total_delivered|default:0 }}</div><div class="sm-sub">Total livré</div></div></div>
       <div class="col-6 col-lg-3"><div class="stats-metric sm-e"><div class="sm-icon"><i class="fas fa-box"></i></div><div class="sm-label">Livraisons</div><div class="sm-val">{{ stats.total_delivery|default:0 }}</div><div class="sm-sub">Livrables soumis</div></div></div>
       <div class="col-6 col-lg-3"><div class="stats-metric sm-a"><div class="sm-icon"><i class="fas fa-comments"></i></div><div class="sm-label">Échanges</div><div class="sm-val">{{ stats.active_conversations|default:0 }}</div><div class="sm-sub">Discussions actives</div></div></div>
     </div>
@@ -78,14 +78,14 @@ const skillLabels=[], skillCounts=[];
 skillLabels.push("{{ s.nom|escapejs }}");
 skillCounts.push(Number("{{ s.provider_count|default:0 }}"));
 /* {% endif %}{% endfor %} */
-if(!skillLabels.length){skillLabels.push("Dev Web","Design","Marketing","Consulting","Rédaction");skillCounts.push(15,12,8,6,4);}
+if(!skillLabels.length){skillLabels.push("Dev Web","DevOps","Cybersécurité","Data Science","Support IT");skillCounts.push(15,12,8,6,4);}
 
 const priceLabels=[], priceData=[];
 /* {% for c in price_by_category %}{% if c.avg_price %} */
 priceLabels.push("{{ c.name|escapejs }}");
 priceData.push(Number("{{ c.avg_price|default:0 }}"));
 /* {% endif %}{% endfor %} */
-if(!priceLabels.length){priceLabels.push("Informatique","Design","Marketing","Rédaction","Juridique");priceData.push(250000,150000,95000,65000,300000);}
+if(!priceLabels.length){priceLabels.push("Développement","DevOps","Cybersécurité","Data & IA","Support IT");priceData.push(250000,180000,200000,150000,75000);}
 
 const grid=document.body.classList.contains('dark-mode')?'rgba(255,255,255,.05)':'rgba(0,0,0,.04)';
 const tick='#94a3b8';

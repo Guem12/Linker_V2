@@ -11,14 +11,14 @@ from django.db.models import Q, Avg, Count, Sum, F, Prefetch, OuterRef, Subquery
 from django.utils import timezone
 from django.http import JsonResponse
 from .models import (
-    ServiceRequest, Proposal, Delivery, Invoice, IssueReport, 
+    ServiceRequest, Proposal, Delivery, IssueReport, 
     Conversation, Message, Notification, 
     Category, Review, ServiceOffer, PortfolioItem, ClientReview, Subscription, Wallet
 )
-from accounts.models import Experience, Education
+from accounts.models import Education
 from .forms import (
-    IssueReportForm, ServiceRequestForm, MessageForm, ReviewForm, 
-    EmailVerificationCodeForm
+    IssueReportForm, ServiceRequestForm, MessageForm, ReviewForm,
+    VerificationRequestForm
 )
 from .utils import update_provider_stats
 from .email_service import EmailService
@@ -57,10 +57,10 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         
         unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
         
-        # 4. Quotas d'Abonnement
+        # 4. Quotas d'Abonnement (une seule requête, réutilisée pour le gestionnaire de compte)
         active_sub = Subscription.objects.filter(
             user=user, is_active=True, end_date__gt=timezone.now()
-        ).select_related('plan', 'managed_by__user').order_by('-start_date').first()
+        ).select_related('plan').order_by('-start_date').first()
         max_requests = active_sub.plan.max_requests_per_month if active_sub else 3
         
         first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -105,6 +105,48 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
             client=user, is_public=False
         ).count()
 
+        # Vérification du profil (badge validé par l'admin)
+        from .models import VerificationRequest
+        from .utils import compute_verification_eligibility
+        context['verification_request'] = user.verification_requests.select_related('reviewed_by').first()
+        context['verification_eligibility'] = compute_verification_eligibility(user)
+
+        # ── Actions en attente ──
+        pending_actions = []
+        
+        # Missions ouvertes sans proposition
+        open_no_proposals = ServiceRequest.objects.filter(
+            client=user,
+            status='ouverte'
+        ).annotate(proposal_count=Count('proposals')).filter(
+            proposal_count=0
+        ).order_by('-created_at')[:3]
+        for req in open_no_proposals:
+            pending_actions.append({
+                'icon': 'fa-inbox',
+                'label': f"Aucune proposition pour « {(req.title[:27] + '...') if len(req.title) > 30 else req.title} »",
+                'url': f'/services/client/proposals/{req.id}/',
+                'color': '#f59e0b',
+                'type': 'warning'
+            })
+        
+        # Avis à laisser (missions terminées sans review)
+        reviewed_ids = ClientReview.objects.filter(
+            client=user
+        ).values_list('service_request_id', flat=True)
+        to_review = ServiceRequest.objects.filter(
+            client=user,
+            status='terminee'
+        ).exclude(id__in=reviewed_ids).order_by('-created_at')[:3]
+        for req in to_review:
+            pending_actions.append({
+                'icon': 'fa-star',
+                'label': f"Laisser un avis pour « {(req.title[:27] + '...') if len(req.title) > 30 else req.title} »",
+                'url': f'/services/client/proposals/{req.id}/',
+                'color': '#3b82f6',
+                'type': 'success'
+            })
+        
         context.update({
             'total_requests': total_requests,
             'completed_requests': completed_requests,
@@ -117,15 +159,118 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
             'active_conversations': active_conversations,
             'ia_recommendations': ia_recommendations,
             'completion_percentage': completion_percentage,
+            'pending_actions': pending_actions,
         })
 
-        # Gestionnaire de compte dédié (plan Business / Entreprise)
-        manager_sub = Subscription.objects.filter(
-            user=user, is_active=True, end_date__gt=timezone.now(), managed_by__isnull=False
-        ).select_related('managed_by__user').order_by('-start_date').first()
-        context['account_manager'] = manager_sub.managed_by if manager_sub else None
-        
         return context
+
+
+class ClientDashboardStatsAPIView(ClientRequiredMixin, View):
+    """API endpoint pour rafraîchir les stats du dashboard en AJAX."""
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        stats = ServiceRequest.objects.filter(client=user).aggregate(
+            total=Count('id'),
+            completed=Count('id', filter=Q(status='terminee')),
+            active=Count('id', filter=Q(status='en_cours')),
+        )
+        total = stats['total'] or 0
+        completed = stats['completed'] or 0
+        completion_pct = (completed / total * 100) if total > 0 else 0
+        
+        # Pending actions count
+        open_no_proposals = ServiceRequest.objects.filter(
+            client=user, status='ouverte'
+        ).annotate(proposal_count=Count('proposals')).filter(proposal_count=0).count()
+        reviewed_ids = ClientReview.objects.filter(client=user).values_list('service_request_id', flat=True)
+        to_review = ServiceRequest.objects.filter(
+            client=user, status='terminee'
+        ).exclude(id__in=reviewed_ids).count()
+        pending_actions_count = open_no_proposals + to_review
+        
+        return JsonResponse({
+            'total_requests': total,
+            'completed_requests': completed,
+            'active_requests': stats['active'] or 0,
+            'completion_percentage': round(completion_pct, 1),
+            'pending_actions_count': pending_actions_count,
+        })
+
+
+class ClientVerificationRequestView(ClientRequiredMixin, View):
+    """
+    Demande de vérification du profil client : le client certifie l'exactitude
+    de ses informations et la demande est examinée par un administrateur
+    (file d'attente admin). Le badge n'est accordé qu'après approbation.
+    """
+    template_name = 'services/client/verification_request.html'
+
+    def _render(self, request, form=None, extra=None):
+        from .models import VerificationRequest
+        from .utils import compute_verification_eligibility
+        context = {
+            'form': form or VerificationRequestForm(),
+            'eligibility': compute_verification_eligibility(request.user),
+            'history': request.user.verification_requests.all()[:5],
+        }
+        if extra:
+            context.update(extra)
+        return render(request, self.template_name, context)
+
+    def get(self, request, *args, **kwargs):
+        from .models import VerificationRequest
+        if request.user.is_verified_profile:
+            messages.info(request, 'Votre profil est déjà vérifié : le badge est actif.')
+            return redirect('client_dashboard')
+        pending = request.user.verification_requests.filter(status=VerificationRequest.Status.PENDING).first()
+        if pending:
+            messages.info(request, 'Une demande de vérification est déjà en attente de revue.')
+            return redirect('client_dashboard')
+        return self._render(request)
+
+    def post(self, request, *args, **kwargs):
+        from .models import VerificationRequest, ActivityLog
+        from .utils import compute_verification_eligibility
+
+        if request.user.is_verified_profile:
+            messages.info(request, 'Votre profil est déjà vérifié : le badge est actif.')
+            return redirect('client_dashboard')
+
+        pending = request.user.verification_requests.filter(status=VerificationRequest.Status.PENDING).first()
+        if pending:
+            messages.error(request, 'Vous avez déjà une demande en attente de revue.')
+            return redirect('client_dashboard')
+
+        form = VerificationRequestForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, 'Veuillez cocher la case de certification pour envoyer votre demande.')
+            return redirect('client_verification_request')
+
+        eligibility = compute_verification_eligibility(request.user)
+        if not eligibility['eligible']:
+            messages.error(
+                request,
+                'Votre profil ne remplit pas encore toutes les conditions de vérification '
+                '(email vérifié, téléphone, photo de profil et pièce d\'identité).'
+            )
+            return redirect('client_verification_request')
+
+        VerificationRequest.objects.create(
+            user=request.user,
+            document='',
+            status=VerificationRequest.Status.PENDING,
+            admin_comment='Demande de vérification client — revue admin requise.',
+        )
+        ActivityLog.objects.create(
+            user=request.user,
+            action='client_verification_request',
+            description=f"{request.user.username} a demandé la vérification de son profil client (ID:{request.user.id})",
+        )
+        messages.success(
+            request,
+            'Votre demande de vérification a été envoyée. Un administrateur va l\'examiner sous peu.'
+        )
+        return redirect('client_dashboard')
 
 
 class ClientRequestListView(ClientRequiredMixin, ListView):
@@ -223,6 +368,12 @@ class ClientRequestCreateView(ClientRequiredMixin, CreateView):
                 pass
         return initial
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from .it_choices import IT_CATEGORIES
+        context['it_categories'] = IT_CATEGORIES
+        return context
+
     def get_success_url(self):
         return reverse_lazy('client_request_list')
 
@@ -268,6 +419,12 @@ class ClientRequestUpdateView(ClientRequiredMixin, UpdateView):
     
     def get_queryset(self):
         return ServiceRequest.objects.filter(client=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from .it_choices import IT_CATEGORIES
+        context['it_categories'] = IT_CATEGORIES
+        return context
 
     def dispatch(self, request, *args, **kwargs):
         obj = self.get_object()
@@ -355,12 +512,22 @@ class ConversationDetailView(ClientRequiredMixin, DetailView):
         is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
         if not is_allowed:
             from django.http import JsonResponse
-            from django.contrib import messages
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': msg}, status=403)
             messages.error(request, msg)
             return redirect('client_conversation_detail', pk=self.get_object().pk)
             
+        # Blocage anti-contournement : aucune coordonnée de contact direct dans les messages
+        from .utils import detect_contact_info, contact_blocked_message
+        contact_types = detect_contact_info(request.POST.get('content', ''))
+        if contact_types:
+            from django.http import JsonResponse
+            warning = contact_blocked_message(contact_types)
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'message': warning}, status=403)
+            messages.error(request, warning)
+            return redirect('client_conversation_detail', pk=self.get_object().pk)
+
         # Traitement de l'envoi d'un message via formulaire
         conversation = self.get_object()
         form = MessageForm(request.POST, request.FILES)
@@ -453,7 +620,6 @@ class StartConversationView(ClientRequiredMixin, View):
         from .utils import check_user_subscription_limits
         is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
         if not is_allowed:
-            from django.contrib import messages
             messages.error(request, msg)
             return redirect('client_dashboard')
             
@@ -572,164 +738,28 @@ class NotificationCountView(LoginRequiredMixin, View):
             'notifications': notifs_data
         })
 
-
-
 class VerifyEmailView(ClientRequiredMixin, View):
-    """Flux sÃ©curisÃ© de renvoi du code de vÃ©rification email."""
-
-    resend_cooldown_seconds = 60
-    code_lifetime_minutes = 15
+    """
+    Redirige vers le dashboard. La verification email n'est plus necessaire :
+    tous les comptes sont considers verifies des la creation.
+    """
 
     def get(self, request, *args, **kwargs):
-        user = request.user
-
-        if user.email_verified:
-            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
-            return redirect('dashboard')
-
-        if user.is_verification_locked():
-            unlock_in = max((user.seconds_until_verification_unlock() + 59) // 60, 1)
-            messages.warning(
-                request,
-                f'Trop de tentatives de vÃ©rification. RÃ©essayez dans {unlock_in} minute(s).'
-            )
-            return redirect('verify_email_input')
-
-        resend_in = user.seconds_until_verification_resend(
-            cooldown_seconds=self.resend_cooldown_seconds
-        )
-        if resend_in > 0:
-            messages.info(
-                request,
-                f'Un code a dÃ©jÃ  Ã©tÃ© envoyÃ©. Vous pourrez demander un nouveau code dans {resend_in} seconde(s).'
-            )
-            return redirect('verify_email_input')
-
-        code = user.issue_verification_code(lifetime_minutes=self.code_lifetime_minutes)
-        user.save(update_fields=[
-            'verification_code',
-            'verification_code_expires',
-            'verification_attempts',
-            'verification_last_sent_at',
-            'verification_locked_until',
-        ])
-
-        email_sent = EmailService.send_email_verification(user, code)
-        if email_sent:
-            messages.success(
-                request,
-                'Un code de vÃ©rification a Ã©tÃ© envoyÃ© Ã  votre adresse email.'
-            )
-        else:
-            messages.error(
-                request,
-                "Nous n'avons pas pu envoyer l'email de vÃ©rification pour le moment. Veuillez rÃ©essayer dans un instant."
-            )
-
-        return redirect('verify_email_input')
+        messages.info(request, 'Votre email est deja verifie.')
+        return redirect('dashboard')
 
 
 class VerifyEmailInputView(ClientRequiredMixin, View):
-    """Page sÃ©curisÃ©e pour la saisie du code de vÃ©rification email."""
-
-    template_name = 'services/client/verify_email.html'
-    max_attempts = 5
-
-    def _mask_email(self, email):
-        if not email or '@' not in email:
-            return email
-        local_part, domain = email.split('@', 1)
-        if len(local_part) <= 2:
-            local_masked = local_part[0] + '•' * max(len(local_part) - 1, 1)
-        else:
-            local_masked = local_part[:2] + '•' * max(len(local_part) - 2, 2)
-        return f'{local_masked}@{domain}'
-
-    def _build_context(self, user, form=None):
-        return {
-            'form': form or EmailVerificationCodeForm(),
-            'masked_email': self._mask_email(user.email),
-            'expires_at': user.verification_code_expires,
-            'resend_available_in': user.seconds_until_verification_resend(),
-            'unlock_in': user.seconds_until_verification_unlock(),
-            'remaining_attempts': max(self.max_attempts - user.verification_attempts, 0),
-        }
+    """
+    Redirige vers le dashboard. La verification email n'est plus necessaire.
+    """
 
     def get(self, request, *args, **kwargs):
-        user = request.user
-
-        if user.email_verified:
-            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
-            return redirect('dashboard')
-
-        if user.verification_code_expires and user.verification_code_expires <= timezone.now():
-            user.clear_verification_code()
-            user.save(update_fields=[
-                'verification_code',
-                'verification_code_expires',
-                'verification_attempts',
-                'verification_last_sent_at',
-                'verification_locked_until',
-            ])
-            messages.warning(request, 'Votre code a expirÃ©. Demandez-en un nouveau.')
-
-        return render(request, self.template_name, self._build_context(user))
+        messages.info(request, 'Votre email est deja verifie.')
+        return redirect('dashboard')
 
     def post(self, request, *args, **kwargs):
-        user = request.user
-
-        if user.email_verified:
-            messages.info(request, 'Votre email est dÃ©jÃ  vÃ©rifiÃ©.')
-            return redirect('dashboard')
-
-        form = EmailVerificationCodeForm(request.POST)
-        if not form.is_valid():
-            return render(request, self.template_name, self._build_context(user, form=form))
-
-        status = user.verify_code(form.cleaned_data['code'], max_attempts=self.max_attempts)
-
-        if status == 'missing':
-            messages.info(request, "Aucun code actif n'est disponible. Demandez un nouveau code.")
-            return redirect('verify_email')
-
-        if status == 'expired':
-            user.save(update_fields=[
-                'verification_code',
-                'verification_code_expires',
-                'verification_attempts',
-                'verification_last_sent_at',
-                'verification_locked_until',
-            ])
-            messages.warning(request, 'Votre code a expirÃ©. Demandez-en un nouveau.')
-            return redirect('verify_email')
-
-        if status == 'locked':
-            user.save(update_fields=[
-                'verification_attempts',
-                'verification_locked_until',
-            ])
-            unlock_in = max((user.seconds_until_verification_unlock() + 59) // 60, 1)
-            form.add_error('code', f'Trop de tentatives. RÃ©essayez dans {unlock_in} minute(s).')
-            return render(request, self.template_name, self._build_context(user, form=form))
-
-        if status == 'invalid':
-            user.save(update_fields=['verification_attempts'])
-            remaining_attempts = max(self.max_attempts - user.verification_attempts, 0)
-            form.add_error('code', f'Code incorrect. Il vous reste {remaining_attempts} tentative(s).')
-            return render(request, self.template_name, self._build_context(user, form=form))
-
-        user.email_verified = True
-        user.clear_verification_code()
-        user.save(update_fields=[
-            'email_verified',
-            'verification_code',
-            'verification_code_expires',
-            'verification_attempts',
-            'verification_last_sent_at',
-            'verification_locked_until',
-        ])
-
-        messages.success(request, 'Votre adresse email a Ã©tÃ© vÃ©rifiÃ©e avec succÃ¨s.')
+        messages.info(request, 'Votre email est deja verifie.')
         return redirect('dashboard')
 
 
@@ -739,6 +769,27 @@ class ClientReviewCreateView(ClientRequiredMixin, CreateView):
     form_class = ReviewForm
     template_name = 'services/client/review_form.html'
     
+    def _get_valid_request(self):
+        """Retourne la mission si elle est évaluable par ce client, sinon None."""
+        request_id = self.kwargs.get('request_id')
+        service_request = get_object_or_404(ServiceRequest, id=request_id, client=self.request.user)
+        if service_request.status != 'terminee':
+            messages.error(self.request, 'Vous ne pouvez évaluer que les missions terminées.')
+            return None
+        if Review.objects.filter(service_request=service_request).exists():
+            messages.info(self.request, 'Vous avez déjà évalué ce prestataire.')
+            return None
+        if not service_request.proposals.filter(status='accepted').exists():
+            messages.error(self.request, 'Aucun prestataire n\'a été sélectionné pour cette mission.')
+            return None
+        return service_request
+
+    def get(self, request, *args, **kwargs):
+        service_request = self._get_valid_request()
+        if service_request is None:
+            return redirect('client_request_list')
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         request_id = self.kwargs.get('request_id')
@@ -746,24 +797,12 @@ class ClientReviewCreateView(ClientRequiredMixin, CreateView):
         return context
     
     def form_valid(self, form):
-        request_id = self.kwargs.get('request_id')
-        service_request = get_object_or_404(ServiceRequest, id=request_id, client=self.request.user)
-        
-        # Vérifier que la demande est terminée
-        if service_request.status != 'terminee':
-            messages.error(self.request, 'Vous ne pouvez évaluer que les missions terminées.')
-            return redirect('client_request_list')
-        
-        # Vérifier si déjà évalué
-        if Review.objects.filter(service_request=service_request).exists():
-            messages.info(self.request, 'Vous avez déjà évalué ce prestataire.')
+        service_request = self._get_valid_request()
+        if service_request is None:
             return redirect('client_request_list')
         
         # Trouver le prestataire (via la proposition acceptée)
         accepted_proposal = service_request.proposals.filter(status='accepted').first()
-        if not accepted_proposal:
-            messages.error(self.request, 'Aucun prestataire n\'a été sélectionné pour cette mission.')
-            return redirect('client_request_list')
         
         form.instance.client = self.request.user
         form.instance.provider = accepted_proposal.provider
@@ -800,9 +839,13 @@ class ClientReviewListView(ClientRequiredMixin, ListView):
         context['avg_rating'] = (sum(r.rating for r in reviews) / total) if total else 0
 
         # Répartition des notes (5 → 1) pour les barres de progression
+        # Optimisation : une seule requête agrégée au lieu de 5 comptages
+        rating_counts = dict(
+            reviews.values_list('rating').annotate(c=Count('id'))
+        )
         distribution = []
         for rating in range(5, 0, -1):
-            count = reviews.filter(rating=rating).count()
+            count = rating_counts.get(rating, 0)
             distribution.append({
                 'rating': rating,
                 'count': count,
@@ -1319,11 +1362,8 @@ class ProviderPublicProfileView(ClientRequiredMixin, DetailView):
         
         context['portfolio_items'] = PortfolioItem.objects.filter(provider=provider_user)
 
-        # Parcours : expériences et formations
-        context['experiences'] = (
-            profile.experiences.all()
-            if profile else Experience.objects.none()
-        )
+        # Parcours : formations
+        # Note: Les expériences ont été supprimées - experience_years + catégorie suffisent
         context['educations'] = (
             profile.educations.all()
             if profile else Education.objects.none()
@@ -1431,6 +1471,10 @@ class ClientDeliveryAcceptView(ClientRequiredMixin, View):
                         link=reverse('provider_client_review_new', kwargs={'request_id': service_request.id})
                     )
                     
+                    # Email de fin de mission au client et au prestataire
+                    from .email_service import send_mission_completed_email
+                    send_mission_completed_email.delay(service_request.id)
+                    
         review_url = reverse('client_review_create', kwargs={'request_id': service_request.id})
         
         if is_ajax:
@@ -1442,80 +1486,6 @@ class ClientDeliveryAcceptView(ClientRequiredMixin, View):
             
         messages.success(request, 'Livraison acceptée et fonds libérés !')
         return redirect(review_url)
-
-
-class ClientInvoiceListView(ClientRequiredMixin, ListView):
-    """Voir les factures pour une demande"""
-    model = Invoice
-    template_name = 'services/client/invoice_list.html'
-    context_object_name = 'invoices'
-
-    def get_queryset(self):
-        request_id = self.kwargs.get('request_id')
-        return Invoice.objects.filter(
-            service_request_id=request_id,
-            service_request__client=self.request.user
-        ).order_by('-created_at')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['service_request'] = get_object_or_404(
-            ServiceRequest, id=self.kwargs.get('request_id'), client=self.request.user
-        )
-        return context
-
-
-class ClientInvoicePayView(ClientRequiredMixin, View):
-    """Payer une facture (Simulation)"""
-    
-    def post(self, request, *args, **kwargs):
-        invoice_id = kwargs.get('invoice_id')
-        invoice = get_object_or_404(
-            Invoice, id=invoice_id, service_request__client=request.user
-        )
-        
-        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-        
-        if invoice.status == Invoice.Status.PAID:
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'message': 'Déjà payée'})
-            messages.info(request, 'Cette facture est déjà payée.')
-            return redirect('client_request_invoices', request_id=invoice.service_request.id)
-            
-        invoice.status = Invoice.Status.PAID
-        invoice.paid_at = timezone.now()
-        invoice.save()
-        
-        # Mettre à jour le gain total du prestataire
-        provider_profile = invoice.provider.provider_profile
-        provider_profile.total_earned_fcfa += invoice.amount_fcfa
-        provider_profile.save()
-
-        # Clôturer la mission si nécessaire (logique : paiement facture = fin de mission)
-        service_request = invoice.service_request
-        if service_request.status != ServiceRequest.Status.COMPLETED:
-            service_request.status = ServiceRequest.Status.COMPLETED
-            service_request.completed_at = timezone.now()
-            service_request.save()
-            
-            # Incrémenter le nombre de missions réussies du prestataire
-            provider_profile.nombre_missions_realisees += 1
-            provider_profile.save()
-
-        # Notification au prestataire
-        Notification.objects.create(
-            user=invoice.provider,
-            type=Notification.NotificationType.INVOICE_PAID,
-            title='Paiement reçu & Mission Terminée !',
-            message=f'Le client a payé la facture de {invoice.amount_fcfa} FCFA. La mission "{service_request.title}" est désormais marquée comme terminée.',
-            link=reverse('provider_invoices')
-        )
-        
-        if is_ajax:
-            return JsonResponse({'status': 'success', 'message': f'Paiement de {invoice.amount_fcfa} FCFA effectué !'})
-            
-        messages.success(request, f'Paiement de {invoice.amount_fcfa} FCFA effectué avec succès !')
-        return redirect('client_request_invoices', request_id=invoice.service_request.id)
 
 
 class ReportIssueView(ClientRequiredMixin, CreateView):
@@ -1740,7 +1710,7 @@ class ServiceOfferListView(ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        queryset = ServiceOffer.objects.filter(is_active=True).select_related('provider', 'category')
+        queryset = ServiceOffer.objects.filter(is_active=True).select_related('provider', 'provider__provider_profile', 'category')
         
         # Filtrage par catégorie
         category_id = self.request.GET.get('category')
@@ -1818,6 +1788,13 @@ class ServiceOfferCheckoutView(ClientRequiredMixin, View):
     def post(self, request, pk):
         offer = get_object_or_404(ServiceOffer, pk=pk, is_active=True)
         brief = request.POST.get('brief', '')
+
+        # Blocage anti-contournement : aucune coordonnée de contact direct dans le brief
+        from .utils import detect_contact_info, contact_blocked_message
+        contact_types = detect_contact_info(brief)
+        if contact_types:
+            messages.error(request, contact_blocked_message(contact_types))
+            return redirect('client_service_offer_checkout', pk=offer.pk)
 
         # Quota mensuel de missions publiées (même règle que ClientRequestCreateView)
         from .utils import check_user_subscription_limits

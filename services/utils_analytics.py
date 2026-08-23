@@ -1,7 +1,7 @@
 from django.db.models import Sum, Avg
 from django.utils import timezone
 from datetime import timedelta
-from .models import ServiceRequest, Invoice, Review
+from .models import ServiceRequest, Transaction, Review
 
 def get_client_spending_analytics(client, months=12):
     """
@@ -138,14 +138,14 @@ def get_provider_earnings_analytics(provider, months=12):
     end_date = timezone.now()
     start_date = end_date - timedelta(days=months * 30)
     
-    # Récupérer les factures payées
-    paid_invoices = Invoice.objects.filter(
-        provider=provider,
-        status='paid',
-        paid_at__isnull=False,
-        paid_at__gte=start_date,
-        paid_at__lte=end_date
-    ).order_by('paid_at')
+    # Récupérer les transactions libérées (paiements reçus)
+    released_txns = Transaction.objects.filter(
+        user=provider,
+        status=Transaction.Status.RELEASED,
+        transaction_type=Transaction.Type.PROJECT_PAYMENT,
+        created_at__gte=start_date,
+        created_at__lte=end_date
+    ).order_by('created_at')
     
     # Préparer les données mensuelles
     monthly_data = {}
@@ -157,17 +157,17 @@ def get_provider_earnings_analytics(provider, months=12):
         monthly_data[month_key] = {
             'month': current_date.strftime('%B %Y'),
             'earned': 0,
-            'invoices': 0
+            'transactions': 0
         }
         current_date += timedelta(days=32)
         current_date = current_date.replace(day=1)
     
     # Remplir les données réelles
-    for invoice in paid_invoices:
-        month_key = invoice.paid_at.strftime('%Y-%m')
+    for txn in released_txns:
+        month_key = txn.created_at.strftime('%Y-%m')
         if month_key in monthly_data:
-            monthly_data[month_key]['earned'] += invoice.amount_fcfa
-            monthly_data[month_key]['invoices'] += 1
+            monthly_data[month_key]['earned'] += float(txn.amount - txn.commission_fcfa)
+            monthly_data[month_key]['transactions'] += 1
     
     # Trier par date
     sorted_months = sorted(monthly_data.items())
@@ -175,9 +175,9 @@ def get_provider_earnings_analytics(provider, months=12):
     return {
         'labels': [data['month'] for _, data in sorted_months],
         'earned': [data['earned'] for _, data in sorted_months],
-        'invoices': [data['invoices'] for _, data in sorted_months],
+        'transactions': [data['transactions'] for _, data in sorted_months],
         'total_earned': sum(data['earned'] for _, data in sorted_months),
-        'total_invoices': sum(data['invoices'] for _, data in sorted_months),
+        'total_transactions': sum(data['transactions'] for _, data in sorted_months),
         'avg_monthly_earned': sum(data['earned'] for _, data in sorted_months) // len(sorted_months) if sorted_months else 0
     }
 
@@ -246,10 +246,10 @@ def get_platform_analytics():
         status='terminee'
     ).aggregate(total=Sum('budget_fcfa'))['total'] or 0
     
-    monthly_revenue = Invoice.objects.filter(
-        status='paid',
-        paid_at__gte=month_ago
-    ).aggregate(total=Sum('amount_fcfa'))['total'] or 0
+    monthly_revenue = Transaction.objects.filter(
+        status=Transaction.Status.RELEASED,
+        created_at__gte=month_ago
+    ).aggregate(total=Sum('amount'))['total'] or 0
     
     # Statistiques utilisateurs
     from accounts.models import User
@@ -294,10 +294,11 @@ def get_performance_metrics(provider):
     ).distinct().count()
     
     # Revenus totaux
-    total_earned = Invoice.objects.filter(
-        provider=provider,
-        status='paid'
-    ).aggregate(total=Sum('amount_fcfa'))['total'] or 0
+    total_earned = Transaction.objects.filter(
+        user=provider,
+        status=Transaction.Status.RELEASED,
+        transaction_type=Transaction.Type.PROJECT_PAYMENT
+    ).aggregate(total=Sum('amount'))['total'] or 0
     
     # Note moyenne
     avg_rating = Review.objects.filter(

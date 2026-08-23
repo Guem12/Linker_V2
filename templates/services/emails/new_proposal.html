@@ -18,11 +18,11 @@
             margin: 0 auto;
             background: white;
             border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.1);
+            box-shadow: 0 20px 40px rgba(59,130,246, 0.1);
             overflow: hidden;
         }
         .header {
-            background: linear-gradient(135deg, #10B981 0%, #312E81 100%);
+            background: linear-gradient(135deg, #3b82f6 0%, #312E81 100%);
             color: white;
             padding: 30px;
             text-align: center;
@@ -57,11 +57,11 @@
             height: 60px;
             border-radius: 50%;
             margin-right: 15px;
-            border: 3px solid #10B981;
+            border: 3px solid #3b82f6;
         }
         .provider-info h3 {
             margin: 0 0 5px 0;
-            color: #10B981;
+            color: #3b82f6;
             font-size: 20px;
         }
         .provider-info p {
@@ -94,7 +94,7 @@
         }
         .price {
             font-size: 24px;
-            color: #10b981;
+            color: #3b82f6;
             font-weight: 800;
         }
         .cta-section {
@@ -106,7 +106,7 @@
         }
         .btn {
             display: inline-block;
-            background: linear-gradient(135deg, #10B981 0%, #312E81 100%);
+            background: linear-gradient(135deg, #3b82f6 0%, #312E81 100%);
             color: white;
             text-decoration: none;
             padding: 15px 30px;
@@ -143,7 +143,7 @@
         .stat-number {
             font-size: 24px;
             font-weight: 800;
-            color: #10B981;
+            color: #3b82f6;
         }
         .stat-label {
             font-size: 12px;
@@ -170,7 +170,7 @@
                     {% if provider.avatar %}
                     <img src="{{ provider.avatar.url }}" alt="{{ provider.get_full_name|default:provider.display_name }}" class="provider-avatar">
                     {% else %}
-                    <div class="provider-avatar" style="background: linear-gradient(135deg, #10B981, #312E81); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 20px;">
+                    <div class="provider-avatar" style="background: linear-gradient(135deg, #3b82f6, #312E81); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 20px;">
                         {{ provider.get_full_name|default:provider.display_name|make_list|first|upper }}
                     </div>
                     {% endif %}
@@ -196,7 +196,7 @@
                 </div>
                 
                 {% if proposal.message %}
-                <div style="background: #f8f9fa; border-left: 4px solid #10B981; padding: 15px; margin: 15px 0; border-radius: 0 10px 10px 0;">
+                <div style="background: #f8f9fa; border-left: 4px solid #3b82f6; padding: 15px; margin: 15px 0; border-radius: 0 10px 10px 0;">
                     <p style="margin: 0; font-style: italic;">{{ proposal.message }}</p>
                 </div>
                 {% endif %}
@@ -218,7 +218,7 @@
             </div>
             
             <div class="cta-section">
-                <h3 style="margin-top: 0; color: #10B981;">Que souhaitez-vous faire?</h3>
+                <h3 style="margin-top: 0; color: #3b82f6;">Que souhaitez-vous faire?</h3>
                 <p style="margin: 15px 0;">Vous pouvez examiner cette proposition et décider de l'accepter ou la refuser.</p>
                 
                 <a href="{{ site.domain }}/services/client/request/{{ service_request.id }}/proposals/" class="btn">
@@ -237,8 +237,8 @@
         <div class="footer">
             <p>Cordialement,<br>L'équipe Linker</p>
             <p style="font-size: 12px; margin-top: 20px;">
-                <a href="{{ site.domain }}/services/client/notifications/" style="color: #10B981; text-decoration: none;">Gérer mes notifications</a> | 
-                <a href="{{ site.domain }}/accounts/settings/" style="color: #10B981; text-decoration: none;">Paramètres du compte</a>
+                <a href="{{ site.domain }}/services/client/notifications/" style="color: #3b82f6; text-decoration: none;">Gérer mes notifications</a> | 
+                <a href="{{ site.domain }}/accounts/settings/" style="color: #3b82f6; text-decoration: none;">Paramètres du compte</a>
             </p>
         </div>
     </div>

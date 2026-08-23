@@ -1,0 +1,104 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mes Formations | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pv_education_list.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="row g-4 animate-up">
+
+    <!-- Header -->
+    <div class="col-12 d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="fw-800 text-gradient mb-1">
+                <i class="fa-solid fa-graduation-cap me-3 opacity-75"></i>Mes Formations
+            </h1>
+            <p class="mb-0" style="color: var(--text-muted);">Mettez en avant vos diplômes et certifications pour rassurer vos clients.</p>
+        </div>
+        <a href="{% url 'provider_education_new' %}" class="btn btn-primary rounded-pill px-4 fw-800 shadow-sm">
+            <i class="fa-solid fa-plus me-2"></i> Ajouter une formation
+        </a>
+    </div>
+
+    <!-- Stats row -->
+    <div class="col-12">
+        <div class="edu-stats">
+            <div class="edu-stat-item">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <div>
+                    <div class="edu-stat-value">{{ educations|length }}</div>
+                    <div class="edu-stat-label">Formations</div>
+                </div>
+            </div>
+            <div class="edu-stat-item">
+                <i class="fa-solid fa-calendar-check"></i>
+                <div>
+                    <div class="edu-stat-value">
+                        {% if latest_year %}{{ latest_year }}{% else %}—{% endif %}
+                    </div>
+                    <div class="edu-stat-label">Diplôme le plus récent</div>
+                </div>
+            </div>
+            <div class="edu-stat-item">
+                <i class="fa-solid fa-star"></i>
+                <div>
+                    <div class="edu-stat-value">{{ mention_count }}</div>
+                    <div class="edu-stat-label">Avec mention</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formations list -->
+    <div class="col-12">
+        <div class="row g-4">
+            {% for edu in educations %}
+            <div class="col-md-6 col-xl-4">
+                <div class="edu-card h-100">
+                    <div class="edu-card-icon">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div class="edu-card-body">
+                        <span class="edu-year-badge">
+                            <i class="fa-regular fa-calendar me-1"></i>{{ edu.annee_obtention }}
+                        </span>
+                        <h5 class="fw-800 mb-2" style="color: var(--text-main);">{{ edu.diplome }}</h5>
+                        <p class="edu-school mb-2">
+                            <i class="fa-solid fa-building-columns me-2"></i>{{ edu.etablissement }}
+                        </p>
+                        {% if edu.mention %}
+                        <span class="edu-mention">
+                            <i class="fa-solid fa-award me-1"></i>{{ edu.mention }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="edu-card-actions">
+                        <a href="{% url 'provider_education_edit' edu.id %}" class="btn btn-sm rounded-circle edu-action-btn" title="Modifier">
+                            <i class="fa-solid fa-pen small" style="color: var(--primary);"></i>
+                        </a>
+                        <a href="{% url 'provider_education_delete' edu.id %}" class="btn btn-sm rounded-circle edu-action-btn" title="Supprimer">
+                            <i class="fa-solid fa-trash text-danger small"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="card p-5 text-center border-0 shadow-sm" style="background: linear-gradient(135deg, rgba(59,130,246, 0.02), rgba(49, 46, 129, 0.02)); border: 1px dashed var(--glass-border) !important; border-radius: 24px;">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto" style="width: 100px; height: 100px; background: linear-gradient(135deg, rgba(59,130,246, 0.08), rgba(49, 46, 129, 0.08));">
+                        <i class="fa-solid fa-graduation-cap fa-2x" style="color: var(--primary); opacity: 0.6;"></i>
+                    </div>
+                    <h3 class="fw-800" style="color: var(--text-muted);">Aucune formation pour le moment</h3>
+                    <p class="mb-4" style="color: var(--text-muted);">Ajoutez vos diplômes et certifications : les clients consultent votre parcours avant de choisir un prestataire.</p>
+                    <a href="{% url 'provider_education_new' %}" class="btn btn-primary px-5 py-3 fw-800">Ajouter ma première formation</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

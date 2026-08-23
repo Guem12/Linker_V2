@@ -1,15 +1,10 @@
 from django.contrib import admin
-from accounts.models import ProviderProfile, Experience, Education
+from accounts.models import ProviderProfile, Education
 from .models import (
     Category, SubCategory, Competence, ServiceRequest, Proposal, 
     Review, SubscriptionPlan, Subscription, Wallet, Transaction,
-    Quartier, Region, WithdrawalRequest, AccountManager
+    Quartier, Region, WithdrawalRequest
 )
-
-class ExperienceInline(admin.TabularInline):
-    model = Experience
-    extra = 0
-    fields = ('poste', 'entreprise', 'date_debut', 'date_fin', 'est_actuel')
 
 class EducationInline(admin.TabularInline):
     model = Education
@@ -20,12 +15,7 @@ class EducationInline(admin.TabularInline):
 class ProviderProfileAdmin(admin.ModelAdmin):
     list_display = ('user', 'title', 'experience_years', 'flat_rate_fcfa', 'reputation_score')
     search_fields = ('user__email', 'user__first_name', 'user__last_name', 'title')
-    inlines = [ExperienceInline, EducationInline]
-
-@admin.register(Experience)
-class ExperienceAdmin(admin.ModelAdmin):
-    list_display = ('poste', 'entreprise', 'provider_profile', 'date_debut', 'est_actuel')
-    search_fields = ('poste', 'entreprise', 'provider_profile__user__email')
+    inlines = [EducationInline]
 
 @admin.register(Education)
 class EducationAdmin(admin.ModelAdmin):
@@ -36,15 +26,9 @@ class EducationAdmin(admin.ModelAdmin):
 class SubscriptionPlanAdmin(admin.ModelAdmin):
     list_display = ('name', 'price_fcfa', 'duration_days', 'is_featured')
 
-@admin.register(AccountManager)
-class AccountManagerAdmin(admin.ModelAdmin):
-    list_display = ('display_name', 'title', 'email', 'phone_number', 'whatsapp_available', 'is_active')
-    list_filter = ('is_active', 'whatsapp_available')
-    search_fields = ('user__email', 'user__username', 'user__first_name', 'user__last_name')
-
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ('user', 'plan', 'start_date', 'end_date', 'is_active', 'managed_by')
+    list_display = ('user', 'plan', 'start_date', 'end_date', 'is_active')
     list_filter = ('is_active', 'plan')
     search_fields = ('user__email', 'user__username')
     actions = ['activate_subscriptions']

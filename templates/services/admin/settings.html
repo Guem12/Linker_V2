@@ -532,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const val = this.value;
       const score = evaluateStrength(val);
       const pct   = Math.min(100, score * 20);
-      const colors = ['#ef4444','#F59E0B','#eab308','#22c55e','#10b981'];
+      const colors = ['#ef4444','#F59E0B','#eab308','#22c55e','#3b82f6'];
       const labels = ['Très faible','Faible','Moyen','Fort','Très fort'];
       fillBar.style.width = pct + '%';
       fillBar.style.background = colors[Math.max(score-1,0)];
@@ -546,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!confirmInput || !confirmInput.value) { matchLabel.textContent = ''; return; }
     const match = pwdInput.value === confirmInput.value;
     matchLabel.textContent = match ? '✅ Les mots de passe correspondent.' : '❌ Les mots de passe ne correspondent pas.';
-    matchLabel.style.color = match ? '#10b981' : '#ef4444';
+    matchLabel.style.color = match ? '#3b82f6' : '#ef4444';
     if (submitBtn) submitBtn.disabled = !match;
   }
 

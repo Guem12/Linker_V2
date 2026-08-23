@@ -386,7 +386,7 @@
 
                                 <span class="small fw-700" style="color: var(--primary);">
 
-                                    <i class="fa-regular fa-user me-1"></i>{{ service_request.client.get_full_name|default:service_request.client.display_name }}
+                                    <i class="fa-regular fa-user me-1"></i>{{ service_request.client.get_full_name|default:service_request.client.display_name }}{% if service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}
 
                                 </span>
 
@@ -422,7 +422,7 @@
 
             <div class="col-12">
 
-                <div class="card p-5 text-center border-0 shadow-sm" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.02), rgba(6, 182, 212, 0.02)); border: 2px dashed var(--border-light);">
+                <div class="card p-5 text-center border-0 shadow-sm" style="background: linear-gradient(135deg, rgba(59,130,246, 0.02), rgba(6, 182, 212, 0.02)); border: 2px dashed var(--border-light);">
 
                     <i class="fa-solid fa-inbox fa-3x mb-3" style="color: var(--text-dim);"></i>
 

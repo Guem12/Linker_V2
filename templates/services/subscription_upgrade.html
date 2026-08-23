@@ -72,7 +72,9 @@
                 <div class="plan-icon
                     {% if plan.price_fcfa == 0 %}" style="background:rgba(100,116,139,0.08);color:#64748b;">
                     <i class="fa-solid fa-seedling"></i>
-                    {% elif plan.is_featured %}" style="background:rgba(16,185,129,0.1);color:var(--primary);">
+                    {% elif 'Business' in plan.name %}" style="background:rgba(99,102,241,0.1);color:#6366f1;">
+                    <i class="fa-solid fa-building"></i>
+                    {% elif plan.is_featured %}" style="background:rgba(59,130,246,0.1);color:var(--primary);">
                     <i class="fa-solid fa-rocket"></i>
                     {% else %}" style="background:rgba(245,158,11,0.1);color:#f59e0b;">
                     <i class="fa-solid fa-gem"></i>
@@ -171,32 +173,20 @@
                     </li>
 
                     <!-- Support -->
-                    {% if 'Business' in plan.name or 'Entreprise' in plan.name %}
+                    {% if 'Business' in plan.name %}
                     <li>
                         <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
                         <span><strong class="feature-strong">Support prioritaire 24/7</strong></span>
-                    </li>
-                    <li>
-                        <span class="fi fi-star"><i class="fa-solid fa-star"></i></span>
-                        <span><strong class="feature-strong">Gestionnaire de compte dédié</strong></span>
                     </li>
                     {% elif 'Premium' in plan.name %}
                     <li>
                         <span class="fi fi-check"><i class="fa-solid fa-check"></i></span>
                         <span>Support client prioritaire</span>
                     </li>
-                    <li>
-                        <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
-                        <span class="feature-text-muted">Gestionnaire dédié</span>
-                    </li>
                     {% else %}
                     <li>
                         <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
                         <span class="feature-text-muted">Support prioritaire 24/7</span>
-                    </li>
-                    <li>
-                        <span class="fi fi-x"><i class="fa-solid fa-xmark"></i></span>
-                        <span class="feature-text-muted">Gestionnaire dédié</span>
                     </li>
                     {% endif %}
                 </ul>

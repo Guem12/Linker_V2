@@ -161,6 +161,10 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# WhiteNoise : compression Gzip/Brotli + cache busting (géré via STORAGES ci-dessous)
+
+# Cache des fichiers statiques (1 an, ils sont bustés par hash)
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
@@ -197,7 +201,10 @@ else:
 # Celery Configuration
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
-CELERY_TASK_ALWAYS_EAGER = os.getenv('CELERY_TASK_ALWAYS_EAGER', 'False') == 'True'
+# Mode EAGER par défaut : les tâches (.delay()) s'exécutent en local (thread
+# d'arrière-plan via async_if_eager), sans worker Celery — les emails partent
+# immédiatement. Pour un déploiement avec worker, passer CELERY_TASK_ALWAYS_EAGER=False.
+CELERY_TASK_ALWAYS_EAGER = os.getenv('CELERY_TASK_ALWAYS_EAGER', 'True') == 'True'
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -254,6 +261,11 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+
+# Expiration de session
+SESSION_COOKIE_AGE = 14400  # 4 heures (en secondes)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_SAVE_EVERY_REQUEST = True  # Renouvelle le timer à chaque requête
 
 # En-têtes de Sécurité HTTP
 SECURE_BROWSER_XSS_FILTER = True
@@ -389,6 +401,10 @@ CELERY_BEAT_SCHEDULE = {
     'check-mission-deadlines-daily': {
         'task': 'services.email_service.check_mission_deadlines_and_alert',
         'schedule': crontab(hour=8, minute=0),  # Exécute tous les jours à 8h00
+    },
+    'send-daily-digests': {
+        'task': 'services.email_service.send_daily_digests',
+        'schedule': crontab(hour=18, minute=0),  # Exécute tous les jours à 18h00
     },
     # Sécurité transactionnelle : annule les paiements PENDING bloqués
     # depuis plus de 30 min (ex: perte de connexion côté client).

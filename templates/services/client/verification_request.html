@@ -1,0 +1,131 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Vérification du profil | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pv_verification.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="form-hero">
+    <div class="container text-center position-relative" style="z-index: 2;">
+        <h1 class="display-5 fw-800 mb-2"><i class="fa-solid fa-shield-halved me-2"></i>Vérification du profil</h1>
+        <p class="lead opacity-75">Obtenez le badge « Profil Vérifié » : votre demande sera examinée par un administrateur.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 animate-up">
+            <div class="form-card p-4 p-md-5">
+                <div class="mb-4">
+                    <h4 class="fw-800 text-gradient mb-3"><i class="fa-solid fa-file-shield me-2"></i>Nouvelle demande</h4>
+                    <p class="text-muted mb-0">
+                        Le badge « Profil Vérifié » prouve aux prestataires que vous êtes un client sérieux.
+                        Aucun document n'est exigé : complétez votre profil et votre pièce d'identité
+                        (uploadée dans <a href="{% url 'profile_edit' %}" class="text-decoration-none fw-700">Mon Profil</a>),
+                        puis un administrateur validera votre demande.
+                    </p>
+                </div>
+
+                <div class="mb-4 p-4 rounded-4" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                    <div class="fw-800 small text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.06em; color: var(--text-muted);">
+                        <i class="fa-solid fa-clipboard-check me-1" style="color: var(--primary);"></i> Conditions de vérification
+                    </div>
+                    <ul class="list-unstyled mb-0">
+                        {% for cond in eligibility.conditions %}
+                        <li class="d-flex align-items-start gap-2 mb-2">
+                            {% if cond.ok %}
+                                <i class="fa-solid fa-circle-check mt-1 text-success" style="font-size:0.8rem; flex-shrink:0;"></i>
+                                <span class="small fw-600 text-muted">{{ cond.label }}</span>
+                            {% else %}
+                                <i class="fa-solid fa-circle-xmark mt-1" style="font-size:0.8rem; flex-shrink:0; color: #ef4444;"></i>
+                                <span class="small fw-600" style="color: #ef4444;">{{ cond.label }}</span>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% if not eligibility.eligible %}
+                    <div class="small fw-700 mt-3" style="color: var(--text-muted);">
+                        <i class="fa-solid fa-info-circle me-1"></i> Complétez les éléments manquants
+                        <a href="{% url 'profile_edit' %}" class="text-decoration-none fw-800" style="color: var(--primary);">dans votre profil</a>.
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if eligibility.eligible %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="mb-4 p-3 rounded-4 d-flex gap-3 align-items-start" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                        <div class="form-check mt-1">
+                            {{ form.confirm }}
+                        </div>
+                        <label for="{{ form.confirm.id_for_label }}" class="small fw-600 text-muted" style="cursor: pointer;">
+                            Je certifie que les informations de mon profil sont exactes et à jour.
+                            Je comprends qu'un profil vérifié engage ma réputation sur la plateforme.
+                        </label>
+                    </div>
+                    {% if form.confirm.errors %}
+                    <div class="text-danger small mt-1 mb-3 fw-600">{{ form.confirm.errors|striptags }}</div>
+                    {% endif %}
+
+                    <div class="d-flex gap-3 pt-4 border-top">
+                        <button type="submit" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                            <i class="fa-solid fa-paper-plane me-2"></i>Envoyer ma demande de vérification
+                        </button>
+                        <a href="{% url 'client_dashboard' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+                    </div>
+                </form>
+                {% else %}
+                <div class="d-flex gap-3 pt-4 border-top">
+                    <a href="{% url 'profile_edit' %}" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                        <i class="fa-solid fa-user-pen me-2"></i>Compléter mon profil
+                    </a>
+                    <a href="{% url 'client_dashboard' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if history %}
+            <div class="history-card p-4 mt-4">
+                <h5 class="fw-800 mb-3"><i class="fa-solid fa-clock-rotate-left me-2"></i>Historique des demandes</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="text-muted small fw-700 text-uppercase">
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th>Commentaire admin</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in history %}
+                            <tr>
+                                <td class="small">{{ req.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    {% if req.status == 'approved' %}
+                                    <span class="badge bg-soft-success text-success rounded-pill px-3 py-2 fw-800" style="font-size: 0.68rem;">APPROUVÉE</span>
+                                    {% elif req.status == 'pending' %}
+                                    <span class="badge bg-soft-warning text-warning rounded-pill px-3 py-2 fw-800" style="font-size: 0.68rem;">EN ATTENTE</span>
+                                    {% else %}
+                                    <span class="badge bg-soft-danger text-danger rounded-pill px-3 py-2 fw-800" style="font-size: 0.68rem;">REFUSÉE</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ req.admin_comment|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

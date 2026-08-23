@@ -1,0 +1,67 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Nouveau virement | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.form-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:2rem;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="mb-3 animate-up">
+  <a href="{% url 'admin_platform_payouts' %}" class="text-decoration-none fw-700" style="color:var(--p);"><i class="fas fa-arrow-left me-1"></i> Retour aux retraits</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="form-card animate-up">
+      <h5 class="fw-800 mb-4"><i class="fas fa-university me-2 text-primary"></i>Demander un virement bancaire</h5>
+
+      <div class="alert alert-success fw-700 mb-4" style="border-radius:12px;">
+        <i class="fas fa-wallet me-1"></i> Solde disponible : <strong>{{ wallet.balance|floatformat:0|intcomma }} FCFA</strong>
+      </div>
+
+      <form method="POST">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label fw-700">Montant à virer (FCFA)</label>
+          <input type="number" name="amount" class="form-control" min="1" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
+          <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|intcomma }} FCFA</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-700">Méthode de virement</label>
+          <select name="method" class="form-select" required>
+            <option value="bank_transfer">Virement bancaire</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="wave">Wave</option>
+            <option value="mobicash">Mobicash</option>
+          </select>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-700">Nom du bénéficiaire</label>
+            <input type="text" name="account_name" class="form-control" required placeholder="Ex : Linker SARL">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-700">Numéro de compte / téléphone</label>
+            <input type="text" name="account_number" class="form-control" required placeholder="Ex : 0862027J ou +223 70 00 00 00">
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-700">Banque / opérateur</label>
+          <input type="text" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
+        </div>
+
+        <button type="submit" class="btn btn-primary fw-700 px-4 rounded-3" onclick="return confirm('Confirmer le virement ?')">
+          <i class="fas fa-paper-plane me-1"></i> Envoyer la demande
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -33,7 +33,7 @@
     .status-nouveau { background: rgba(99, 102, 241, 0.1); color: #6366f1; }
     .status-en_cours { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
     .status-attente_utilisateur { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
-    .status-resolu { background: rgba(16, 185, 129, 0.1); color: var(--primary); }
+    .status-resolu { background: rgba(59,130,246, 0.1); color: var(--primary); }
     .status-ferme { background: rgba(107, 114, 128, 0.1); color: var(--text-muted); }
     
     .category-icon {
@@ -43,7 +43,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 12px;
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(59,130,246, 0.05);
         color: var(--primary);
     }
     
@@ -53,5 +53,5 @@
     }
     
     .ticket-row:hover {
-        background: rgba(16, 185, 129, 0.02);
+        background: rgba(59,130,246, 0.02);
     }

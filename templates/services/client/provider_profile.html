@@ -168,7 +168,7 @@
           <span>Toutes les communications et transactions se font exclusivement via la messagerie sécurisée de Linker.</span>
         </div>
         {% if can_view_full_profile and profile and profile.cv_file %}
-        <a href="{{ profile.cv_file.url }}" target="_blank" class="btn-profile-secondary mt-3">
+        <a href="{{ profile.cv_file.url }}" class="btn-profile-secondary mt-3">
           <i class="fa-solid fa-file-pdf"></i> Consulter le CV
         </a>
         {% endif %}
@@ -273,29 +273,7 @@
         </div>
         {% endif %}
 
-        {% if experiences %}
-        <div class="pro-card">
-          <div class="pro-card-title"><i class="fa-solid fa-briefcase"></i> Expériences</div>
-          {% for exp in experiences %}
-          <div class="d-flex gap-3 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" style="border-color: var(--glass-border) !important;">
-            <div class="info-icon" style="width:46px;height:46px;font-size:1rem;flex-shrink:0;">
-              <i class="fa-solid fa-briefcase"></i>
-            </div>
-            <div>
-              <div class="info-value" style="font-size:0.92rem;">{{ exp.poste }}</div>
-              <div class="info-label">{{ exp.entreprise }}{% if exp.lieu %} · {{ exp.lieu }}{% endif %}</div>
-              <div class="info-label">
-                {% if exp.date_debut %}{{ exp.date_debut|date:"F Y" }}{% endif %}
-                — {% if exp.est_actuel %}aujourd'hui{% elif exp.date_fin %}{{ exp.date_fin|date:"F Y" }}{% endif %}
-              </div>
-              {% if exp.description %}
-              <p class="mb-0 mt-1" style="color: var(--text-muted); font-size:0.8rem;">{{ exp.description|truncatewords:25 }}</p>
-              {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
+
 
         {% if educations %}
         <div class="pro-card">
@@ -366,7 +344,7 @@
                 </div>
                 <p class="portfolio-desc">{{ item.description|truncatewords:15 }}</p>
                 {% if item.project_url %}
-                  <a href="{{ item.project_url }}" target="_blank" class="portfolio-link">
+                  <a href="{{ item.project_url }}" class="portfolio-link">
                     Voir le projet <i class="fa-solid fa-arrow-right"></i>
                   </a>
                 {% endif %}

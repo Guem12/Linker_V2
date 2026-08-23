@@ -2,11 +2,11 @@
 
 :root {
 
-        --analytics-primary: #10B981;
+        --analytics-primary: #3b82f6;
 
         --analytics-secondary: #312E81;
 
-        --analytics-success: #10B981;
+        --analytics-success: #3b82f6;
 
         --analytics-warning: #F59E0B;
 
@@ -34,7 +34,7 @@
 
     .analytics-hero {
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(49, 46, 129, 0.03) 100%);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.05) 0%, rgba(49, 46, 129, 0.03) 100%);
 
         border-radius: 32px;
 
@@ -66,7 +66,7 @@
 
         height: 500px;
 
-        background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
+        background: radial-gradient(circle, rgba(59,130,246, 0.1) 0%, transparent 70%);
 
         border-radius: 50%;
 
@@ -112,7 +112,7 @@
 
         background: var(--bg-card);
 
-        border: 1px solid rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(59,130,246, 0.1);
 
         border-radius: 16px;
 
@@ -172,7 +172,7 @@
 
         transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
-        border: 1px solid rgba(16, 185, 129, 0.06);
+        border: 1px solid rgba(59,130,246, 0.06);
 
         box-shadow: var(--shadow-sm);
 
@@ -186,7 +186,7 @@
 
         box-shadow: var(--shadow-lg);
 
-        border-color: rgba(16, 185, 129, 0.15);
+        border-color: rgba(59,130,246, 0.15);
 
     }
 
@@ -230,7 +230,7 @@
 
         height: 54px;
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(49, 46, 129, 0.1) 100%);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.1) 0%, rgba(49, 46, 129, 0.1) 100%);
 
         border-radius: 20px;
 
@@ -268,7 +268,7 @@
 
     .stat-trend.up {
 
-        background: rgba(16, 185, 129, 0.1);
+        background: rgba(59,130,246, 0.1);
 
         color: var(--analytics-success);
 
@@ -444,7 +444,7 @@
 
         gap: 0.5rem;
 
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(59,130,246, 0.05);
 
         padding: 0.25rem;
 
@@ -492,7 +492,7 @@
 
         color: white;
 
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 12px rgba(59,130,246, 0.3);
 
     }
 
@@ -514,9 +514,9 @@
 
     .category-card {
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.03) 0%, transparent 100%);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.03) 0%, transparent 100%);
 
-        border: 1px solid rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(59,130,246, 0.08);
 
         border-radius: 20px;
 
@@ -532,9 +532,9 @@
 
         transform: translateY(-2px);
 
-        border-color: rgba(16, 185, 129, 0.2);
+        border-color: rgba(59,130,246, 0.2);
 
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(59,130,246, 0.05);
 
     }
 
@@ -574,9 +574,9 @@
 
     .insight-card {
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.02) 0%, rgba(49, 46, 129, 0.02) 100%);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.02) 0%, rgba(49, 46, 129, 0.02) 100%);
 
-        border: 1px solid rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(59,130,246, 0.08);
 
         border-radius: 24px;
 
@@ -592,7 +592,7 @@
 
         transform: translateY(-3px);
 
-        border-color: rgba(16, 185, 129, 0.15);
+        border-color: rgba(59,130,246, 0.15);
 
     }
 
@@ -712,7 +712,7 @@
 
         height: 48px;
 
-        border: 3px solid rgba(16, 185, 129, 0.1);
+        border: 3px solid rgba(59,130,246, 0.1);
 
         border-top: 3px solid var(--analytics-primary);
 
@@ -754,7 +754,7 @@
 
     body.dark-mode .analytics-hero {
 
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(49, 46, 129, 0.03) 100%);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.05) 0%, rgba(49, 46, 129, 0.03) 100%);
 
     }
 

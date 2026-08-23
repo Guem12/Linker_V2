@@ -104,7 +104,7 @@
 
                                 {% if '.jpg' in message.attachment.name|lower or '.jpeg' in message.attachment.name|lower or '.png' in message.attachment.name|lower or '.gif' in message.attachment.name|lower or '.webp' in message.attachment.name|lower %}
 
-                                    <a href="{{ message.attachment.url }}" target="_blank" class="d-block mb-2 overflow-hidden rounded-3 border">
+                                    <a href="{{ message.attachment.url }}" class="d-block mb-2 overflow-hidden rounded-3 border">
 
                                         <img src="{{ message.attachment.url }}" class="img-fluid w-100" style="max-height: 250px; object-fit: cover;">
 
@@ -112,7 +112,7 @@
 
                                 {% endif %}
 
-                                <a href="{{ message.attachment.url }}" class="attachment-card" target="_blank">
+                                <a href="{{ message.attachment.url }}" class="attachment-card">
 
                                     <div class="fw-700 small text-truncate">{{ message.attachment.name|split_path_last }}</div>
 
@@ -230,6 +230,8 @@
 
 
 
+        let lastAttemptedContent = null;
+
         chatSocket.onmessage = function(e) {
 
             const data = JSON.parse(e.data);
@@ -242,9 +244,45 @@
 
                 lastMessageId = data.message_id;
 
+                lastAttemptedContent = null;
+
+            } else if (data.type === 'error') {
+
+                // Envoi bloqué (coordonnées de contact interdites) : on restaure le texte
+
+                if (lastAttemptedContent) { chatInput.value = lastAttemptedContent; }
+
+                showChatError(data.message);
+
             }
 
         };
+
+        // Affiche une bannière d'avertissement en haut du fil de discussion
+
+        function showChatError(message) {
+
+            let banner = document.getElementById('chat-error-banner');
+
+            if (!banner) {
+
+                banner = document.createElement('div');
+
+                banner.id = 'chat-error-banner';
+
+                banner.style.cssText = 'background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.3); color: var(--text-main); padding: 0.7rem 1rem; border-radius: 12px; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.75rem;';
+
+                messagesArea.prepend(banner);
+
+            }
+
+            banner.textContent = message;
+
+            clearTimeout(banner._t);
+
+            banner._t = setTimeout(() => { banner.remove(); }, 12000);
+
+        }
 
 
 
@@ -374,11 +412,17 @@
 
                         document.getElementById('attachment-preview-bar').classList.add('d-none');
 
+                    } else if (data.status === 'error') {
+
+                        showChatError(data.message);
+
                     }
 
                 });
 
             } else if (chatSocket.readyState === WebSocket.OPEN) {
+
+                lastAttemptedContent = content;
 
                 chatSocket.send(JSON.stringify({ 'message': content, 'sender_id': currentUserId }));
 
@@ -402,7 +446,21 @@
 
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
 
-                }).then(() => { chatInput.value = ''; });
+                }).then(res => res.json()).then(data => {
+
+                    if (data.status === 'error') {
+
+                        chatInput.value = content;
+
+                        showChatError(data.message);
+
+                    } else {
+
+                        chatInput.value = '';
+
+                    }
+
+                }).catch(() => { chatInput.value = content; });
 
             }
 

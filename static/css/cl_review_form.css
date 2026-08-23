@@ -4,7 +4,7 @@
 
         background: var(--bg-card);
 
-        border: 1px solid rgba(16, 185, 129, 0.06);
+        border: 1px solid rgba(59,130,246, 0.06);
 
         border-radius: 28px;
 
@@ -110,7 +110,7 @@
 
         background: var(--bg-card) !important;
 
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+        box-shadow: 0 0 0 4px rgba(59,130,246, 0.1) !important;
 
     }
 

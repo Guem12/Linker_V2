@@ -14,25 +14,18 @@ class User(AbstractUser):
         PRESTATAIRE = 'PRESTATAIRE', 'Prestataire'
         ADMIN = 'ADMIN', 'Administrateur'
 
-    class AccountType(models.TextChoices):
-        PARTICULIER = 'PARTICULIER', 'Particulier'
-        ENTREPRISE = 'ENTREPRISE', 'Entreprise'
-
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CLIENT, db_index=True)
-    account_type = models.CharField(max_length=20, choices=AccountType.choices, default=AccountType.PARTICULIER)
-    company_name = models.CharField(max_length=255, blank=True, verbose_name="Nom de l'entreprise")
     phone_number = models.CharField(max_length=15, blank=True)
     city = models.CharField(max_length=100, blank=True)
     country = models.CharField(max_length=100, blank=True)
     
     # Contact et paiement 
     phone_verified = models.BooleanField(default=False, verbose_name="Téléphone vérifié")
-    whatsapp_available = models.BooleanField(default=False, verbose_name="Disponible sur WhatsApp")
     phone_verification_code = models.CharField(max_length=6, blank=True, verbose_name="Code de vérification téléphone")
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, max_length=500)
     bio = models.TextField(blank=True, verbose_name="Biographie")
-    email_verified = models.BooleanField(default=False)
+    email_verified = models.BooleanField(default=True)
     verification_code = models.CharField(max_length=128, blank=True)
     verification_code_expires = models.DateTimeField(null=True, blank=True)
     verification_attempts = models.PositiveSmallIntegerField(default=0)
@@ -61,8 +54,6 @@ class User(AbstractUser):
 
     @property
     def display_name(self):
-        if self.account_type == self.AccountType.ENTREPRISE and self.company_name:
-            return self.company_name
         if self.first_name or self.last_name:
             return f"{self.first_name} {self.last_name}".strip()
         return self.username
@@ -125,13 +116,61 @@ class User(AbstractUser):
         return 'valid'
 
 class ClientProfile(models.Model):
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='client_profile')
     budget_avg = models.PositiveIntegerField(null=True, blank=True, verbose_name="Budget moyen (FCFA)")
     quartier = models.ForeignKey('services.Quartier', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Quartier")
     region_obj = models.ForeignKey('services.Region', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Région (Mali)")
+    identity_document = models.FileField(
+        upload_to='client_identities/',
+        blank=True,
+        null=True,
+        verbose_name="Pièce d'identité (CNI / Passeport / Permis / Autre)"
+    )
+    identity_document_cni = models.FileField(
+        upload_to='client_identities/cni/',
+        blank=True,
+        null=True,
+        verbose_name="Carte Nationale d'Identité (CNI)"
+    )
+    identity_document_passeport = models.FileField(
+        upload_to='client_identities/passeport/',
+        blank=True,
+        null=True,
+        verbose_name="Passeport"
+    )
+    identity_document_permis = models.FileField(
+        upload_to='client_identities/permis/',
+        blank=True,
+        null=True,
+        verbose_name="Permis de conduire"
+    )
+    identity_document_autre = models.FileField(
+        upload_to='client_identities/autre/',
+        blank=True,
+        null=True,
+        verbose_name="Autre document officiel"
+    )
 
     def __str__(self):
         return f"Client: {self.user.username}"
+
+    def get_identity_documents_dict(self):
+        """Retourne un dict des 4 documents d'identité."""
+        return {
+            'cni': self.identity_document_cni,
+            'passeport': self.identity_document_passeport,
+            'permis': self.identity_document_permis,
+            'autre': self.identity_document_autre,
+        }
+
+    def has_all_required_documents(self):
+        """Vérifie si les 3 documents requis (CNI, Passeport, Permis) sont uploadés."""
+        return bool(
+            self.identity_document_cni
+            and self.identity_document_passeport
+            and self.identity_document_permis
+        )
 
 class ProviderProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='provider_profile')
@@ -186,7 +225,13 @@ class ProviderProfile(models.Model):
     
     # Fichiers
     cv_file = models.FileField(upload_to='cvs/', blank=True, null=True, verbose_name="CV (fichier)")
-    
+    identity_document = models.ImageField(
+        upload_to='provider_identities/',
+        blank=True,
+        null=True,
+        verbose_name="Pièce d'identité (Carte nationale / Passeport)"
+    )
+
     @property
     def is_available(self):
         """Détermine si le prestataire est disponible selon sa disponibilité"""
@@ -195,30 +240,6 @@ class ProviderProfile(models.Model):
     def __str__(self):
         return f"Prestataire: {self.user.username} - {self.title}"
 
-
-class Experience(models.Model):
-    """Expérience professionnelle d'un prestataire"""
-    provider_profile = models.ForeignKey(
-        ProviderProfile,
-        on_delete=models.CASCADE,
-        related_name='experiences',
-        verbose_name="Profil prestataire"
-    )
-    poste = models.CharField(max_length=200, verbose_name="Poste occupé")
-    entreprise = models.CharField(max_length=200, verbose_name="Entreprise / Organisation")
-    lieu = models.CharField(max_length=100, blank=True, verbose_name="Lieu")
-    date_debut = models.DateField(verbose_name="Date de début")
-    date_fin = models.DateField(null=True, blank=True, verbose_name="Date de fin")
-    est_actuel = models.BooleanField(default=False, verbose_name="Poste actuel")
-    description = models.TextField(blank=True, verbose_name="Description des missions")
-
-    class Meta:
-        ordering = ['-date_debut']
-        verbose_name = "Expérience"
-        verbose_name_plural = "Expériences"
-
-    def __str__(self):
-        return f"{self.poste} — {self.entreprise}"
 
 
 class Education(models.Model):
@@ -241,3 +262,28 @@ class Education(models.Model):
 
     def __str__(self):
         return f"{self.diplome} — {self.etablissement} ({self.annee_obtention})"
+
+
+class PasswordResetCode(models.Model):
+    """Code de réinitialisation de mot de passe pour l'admin"""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_codes')
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Code de réinitialisation"
+        verbose_name_plural = "Codes de réinitialisation"
+
+    def __str__(self):
+        return f"Reset code for {self.user.email} ({'used' if self.is_used else 'active'})"
+
+    def is_valid(self):
+        return (
+            not self.is_used
+            and self.expires_at > timezone.now()
+            and self.attempts < 5
+        )

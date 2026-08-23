@@ -243,10 +243,23 @@ class ReleaseFundsView(LoginRequiredMixin, View):
             if accepted_proposal:
                 wallet = accepted_proposal.provider.wallet
 
-                # Commission plateforme : 10%
-                commission_rate = Decimal('0.10')
-                commission = txn.amount * commission_rate
+                # Commission plateforme (taux configurable)
+                from services.models import PlatformConfig
+                rate = PlatformConfig.get_commission_rate()
+                commission = txn.amount * rate
                 net_amount = txn.amount - commission
+
+                # Enregistrer la commission sur la transaction
+                txn.commission_rate = rate
+                txn.commission_fcfa = commission
+                txn.save(update_fields=['commission_rate', 'commission_fcfa'])
+
+                # Créditer le wallet de la plateforme
+                from services.models import PlatformWallet
+                platform_wallet = PlatformWallet.get_wallet()
+                platform_wallet.balance += commission
+                platform_wallet.total_earned += commission
+                platform_wallet.save(update_fields=['balance', 'total_earned'])
 
                 wallet.pending_balance -= txn.amount
                 wallet.balance += net_amount
@@ -268,7 +281,7 @@ class ReleaseFundsView(LoginRequiredMixin, View):
                     action="Fonds Libérés",
                     description=(
                         f"Fonds libérés pour la mission #{service_request.id}. "
-                        f"Net prestataire : {net_amount} FCFA — Commission : {commission} FCFA."
+                        f"Net prestataire : {net_amount} FCFA — Commission ({rate*100:.1f}%) : {commission} FCFA."
                     )
                 )
 
@@ -349,13 +362,13 @@ class DemoActivateSubscriptionView(LoginRequiredMixin, View):
         return redirect('subscription_upgrade')
 
 
-class DownloadInvoiceView(LoginRequiredMixin, View):
-    """Génère et renvoie la facture PDF d'une transaction"""
+class DownloadReceiptView(LoginRequiredMixin, View):
+    """Génère et renvoie le reçu PDF d'une transaction"""
     def get(self, request, transaction_id):
         transaction = get_object_or_404(Transaction, id=transaction_id, user=request.user)
         
         if transaction.status not in [Transaction.Status.SUCCESS, Transaction.Status.ESCROW, Transaction.Status.RELEASED]:
-            messages.error(request, "Facture non disponible pour ce statut de transaction.")
+            messages.error(request, "Reçu non disponible pour ce statut de transaction.")
             return redirect('transaction_history')
 
         html_string = render_to_string('services/invoice_pdf.html', {
@@ -369,18 +382,17 @@ class DownloadInvoiceView(LoginRequiredMixin, View):
             pdf = html.write_pdf()
             
             response = HttpResponse(pdf, content_type='application/pdf')
-            response['Content-Disposition'] = f'attachment; filename="Facture_Linker_{transaction.payment_id or transaction.id}.pdf"'
+            response['Content-Disposition'] = f'attachment; filename="Recu_Linker_{transaction.payment_id or transaction.id}.pdf"'
             return response
         except (OSError, ImportError):
             try:
                 from io import BytesIO
                 from xhtml2pdf import pisa
                 result = BytesIO()
-                # Encodage en utf-8 pour supporter les accents français
                 pdf = pisa.pisaDocument(BytesIO(html_string.encode("utf-8")), result)
                 if not pdf.err:
                     response = HttpResponse(result.getvalue(), content_type='application/pdf')
-                    response['Content-Disposition'] = f'attachment; filename="Facture_Linker_{transaction.payment_id or transaction.id}.pdf"'
+                    response['Content-Disposition'] = f'attachment; filename="Recu_Linker_{transaction.payment_id or transaction.id}.pdf"'
                     return response
             except Exception as e:
                 pass

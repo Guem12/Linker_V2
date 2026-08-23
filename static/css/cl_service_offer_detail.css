@@ -1,141 +1,245 @@
-/* CSS extrait de templates\services\client\service_offer_detail.html */
+/* CSS extrait de templates/services/client/service_offer_detail.html */
+
+/* ═══ MODE SOMBRE : AUCUN VERT ═══ */
 
 .offer-hero {
+    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%));
+    border-radius: 30px;
+    padding: 4rem 2rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: -4rem;
+}
 
-        background: var(--gradient-primary);
+/* ★ Garder le bleu en mode sombre */
+body.dark-mode .role-prestataire .offer-hero,
+body.dark-mode .offer-hero {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+}
 
-        border-radius: 30px;
+.offer-hero::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+    z-index: 0;
+}
 
-        padding: 4rem 2rem;
+body.dark-mode .offer-hero::after {
+    background: rgba(255, 255, 255, 0.05);
+}
 
-        color: white;
+/* Badges dans le hero */
+.badge-livraison {
+    background: rgba(255, 255, 255, 0.95) !important;
+    color: #1d4ed8 !important;
+}
 
-        position: relative;
+.badge-securise {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
 
-        overflow: hidden;
+/* Dark mode : badges bien visibles */
+body.dark-mode .badge-livraison {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}
 
-        margin-bottom: -4rem;
+body.dark-mode .badge-securise {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
 
-    }
+.offer-hero .breadcrumb-item + .breadcrumb-item::before {
+    color: rgba(255, 255, 255, 0.6);
+}
 
+.offer-card-main {
+    background: var(--bg-card);
+    border-radius: 24px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.05);
+    padding: 2.5rem;
+    position: relative;
+    z-index: 1;
+}
 
+body.dark-mode .offer-card-main {
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+}
 
-    .offer-hero::after {
+.sidebar-sticky {
+    position: sticky;
+    top: 100px;
+}
 
-        content: '';
+.pricing-card {
+    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%));
+    color: white;
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow: 0 15px 35px rgba(4, 120, 87, 0.35);
+}
 
-        position: absolute;
+/* ★ FORCE la pricing card en slate en mode sombre */
+body.dark-mode .role-prestataire .pricing-card,
+body.dark-mode .pricing-card {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    box-shadow: 0 15px 35px rgba(4, 120, 87, 0.35);
+}
 
-        top: -50%;
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
 
-        right: -10%;
+.feature-item i {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 0.4rem;
+    border-radius: 50%;
+    font-size: 0.8rem;
+}
 
-        width: 500px;
+body.dark-mode .feature-item i {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
 
-        height: 500px;
+.provider-box {
+    background: var(--bg-body);
+    border-radius: 20px;
+    padding: 1.5rem;
+    border: 1px solid var(--glass-border);
+}
 
-        background: rgba(255, 255, 255, 0.05);
+body.dark-mode .provider-box {
+    background: var(--bg-card);
+    border-color: rgba(255, 255, 255, 0.08);
+}
 
-        border-radius: 50%;
+/* ═══ BOUTON COMMANDER ═══ */
+.btn-order {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    width: 100%;
+    padding: 1rem;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 1.1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-        z-index: 0;
+.btn-order:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(4, 120, 87, 0.3);
+    background: #1d4ed8;
+    color: #ffffff !important;
+}
 
-    }
+body.dark-mode .btn-order {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}
 
+body.dark-mode .btn-order:hover {
+    background: #1d4ed8 !important;
+    box-shadow: 0 8px 20px rgba(4, 120, 87, 0.3);
+    color: #ffffff !important;
+}
 
+/* ═══ TEXTES & BOUTONS ═══ */
+.offer-card-main .text-primary {
+    color: #1d4ed8 !important;
+}
 
-    .offer-card-main {
+body.dark-mode .offer-card-main .text-primary {
+    color: #93c5fd !important;
+}
 
-        background: var(--bg-card);
+.offer-card-main .bg-primary {
+    background-color: #1d4ed8 !important;
+}
 
-        border-radius: 24px;
+.offer-card-main .btn-outline-primary {
+    border-color: #2563eb !important;
+    color: #2563eb !important;
+}
 
-        border: 1px solid var(--glass-border);
+.offer-card-main .btn-outline-primary:hover {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}
 
-        box-shadow: 0 20px 50px rgba(0,0,0,0.05);
+.offer-card-main .text-success {
+    color: #2563eb !important;
+}
 
-        padding: 2.5rem;
+/* ═══ DARK MODE — Vert visible sur fond sombre ═══ */
 
-        position: relative;
+/* Titres « Description du service », « À propos du prestataire » */
+body.dark-mode .offer-card-main .text-primary,
+body.dark-mode .offer-card-main .text-primary.text-primary {
+    color: #93c5fd !important;
+}
 
-        z-index: 1;
+/* Avatar primaire */
+body.dark-mode .offer-card-main .bg-primary {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
 
-    }
+/* Bouton « Voir le profil complet » */
+body.dark-mode .offer-card-main .btn-outline-primary {
+    border-color: #93c5fd !important;
+    color: #93c5fd !important;
+}
 
+body.dark-mode .offer-card-main .btn-outline-primary:hover {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}
 
+/* Icône vérifié */
+body.dark-mode .offer-card-main .text-success {
+    color: #93c5fd !important;
+}
 
-    .sidebar-sticky {
+/* Texte descriptif (description du service) */
+body.dark-mode .offer-card-main .text-muted,
+body.dark-mode .offer-card-main .text-muted.text-muted {
+    color: #cbd5e1 !important;
+}
 
-        position: sticky;
+/* Nom du prestataire (h5) */
+body.dark-mode .offer-card-main h5 {
+    color: #f1f5f9 !important;
+}
 
-        top: 100px;
+/* Section « Autres services » */
+body.dark-mode .offer-card-main h6 {
+    color: #f1f5f9 !important;
+}
 
-    }
+/* ═══ BOUTON CONTACTER ═══ */
+body.dark-mode .offer-card-main + .sidebar-sticky .card .btn-outline-primary {
+    border-color: #93c5fd !important;
+    color: #93c5fd !important;
+}
 
-
-
-    .pricing-card {
-
-        background: var(--gradient-primary);
-
-        color: white;
-
-        border-radius: 24px;
-
-        padding: 2rem;
-
-        box-shadow: 0 15px 35px rgba(16, 185, 129, 0.25);
-
-    }
-
-
-
-    .feature-item {
-
-        display: flex;
-
-        align-items: center;
-
-        gap: 0.75rem;
-
-        margin-bottom: 1rem;
-
-        font-weight: 600;
-
-    }
-
-
-
-    .feature-item i {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.2);
-        padding: 0.4rem;
-        border-radius: 50%;
-        font-size: 0.8rem;
-    }
-
-    .provider-box {
-        background: var(--bg-body);
-        border-radius: 20px;
-        padding: 1.5rem;
-        border: 1px solid var(--glass-border);
-    }
-
-    .btn-order {
-        background: var(--bg-card);
-        color: var(--primary);
-        border: none;
-        width: 100%;
-        padding: 1rem;
-        border-radius: 12px;
-        font-weight: 800;
-        font-size: 1.1rem;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .btn-order:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-        background: var(--bg-card);
-        color: var(--primary) !important;
-    }
+body.dark-mode .offer-card-main + .sidebar-sticky .card .btn-outline-primary:hover {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}

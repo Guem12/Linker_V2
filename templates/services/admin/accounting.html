@@ -1,0 +1,160 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Comptabilité | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;transition:transform .2s;}
+.kpi-card:hover{transform:translateY(-3px);}
+.kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
+.kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
+.kpi-value.green{color:#3b82f6;}
+.kpi-value.amber{color:#f59e0b;}
+.kpi-value.purple{color:var(--p);}
+.settings-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
+.tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
+.tbl tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
+.tbl tbody tr:hover{background:rgba(5,150,105,.05);}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#93c5fd;font-size:.6rem;"><i class="fas fa-calculator me-1"></i>COMPTABILITÉ</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Comptabilité &amp; Commissions</h1>
+        <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Suivi des revenus, commissions et paramétrage financier.</p>
+      </div>
+      <a href="{% url 'admin_accounting_export' %}" class="btn btn-white btn-sm fw-700 rounded-3 px-3"><i class="fas fa-download me-1"></i> Export CSV</a>
+    </div>
+  </div>
+</div>
+
+{# ── KPIs Globaux ── #}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card animate-up">
+      <div class="kpi-label"><i class="fas fa-coins me-1"></i>Revenu total (libéré)</div>
+      <div class="kpi-value green">{{ total_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.05s;">
+      <div class="kpi-label"><i class="fas fa-percent me-1"></i>Commissions perçues</div>
+      <div class="kpi-value amber">{{ total_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.1s;">
+      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Net versé prestataires</div>
+      <div class="kpi-value purple">{{ total_net_paid|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.15s;">
+      <div class="kpi-label"><i class="fas fa-exchange-alt me-1"></i>Transactions libérées</div>
+      <div class="kpi-value">{{ transaction_count|intcomma }}</div>
+    </div>
+  </div>
+</div>
+
+{# ── KPIs Mensuels & Annuels + Taux ── #}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card animate-up">
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Revenu ce mois</div>
+      <div class="kpi-value green">{{ month_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="small fw-600 text-muted mt-1">{{ month_transactions }} transaction(s)</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.05s;">
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Commission ce mois</div>
+      <div class="kpi-value amber">{{ month_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.1s;">
+      <div class="kpi-label"><i class="fas fa-calendar-alt me-1"></i>Commission cette année</div>
+      <div class="kpi-value amber">{{ year_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.15s;">
+      <div class="kpi-label"><i class="fas fa-file-invoice me-1"></i>Transactions libérées</div>
+      <div class="kpi-value green">{{ total_invoiced|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+</div>
+
+{# ── Wallet plateforme + Taux ── #}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="kpi-card animate-up">
+      <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde wallet plateforme</div>
+      <div class="kpi-value green" style="font-size:2rem;">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="d-flex justify-content-between small fw-600 text-muted mt-2">
+        <span>Total gagné : {{ wallet.total_earned|floatformat:0|intcomma }} F</span>
+        <span>Total viré : {{ wallet.total_withdrawn|floatformat:0|intcomma }} F</span>
+      </div>
+      <a href="{% url 'admin_platform_payouts' %}" class="btn btn-primary btn-sm fw-700 rounded-3 mt-3 px-3">
+        <i class="fas fa-university me-1"></i> Retirer en banque
+      </a>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="settings-card animate-up">
+      <h6 class="fw-800 mb-3"><i class="fas fa-sliders-h me-2 text-primary"></i>Taux de commission</h6>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="kpi-value green" style="font-size:2rem;">{{ commission_rate|floatformat:1 }}%</div>
+      </div>
+      <form method="POST" action="{% url 'admin_update_commission_rate' %}" class="d-flex gap-2 align-items-end">
+        {% csrf_token %}
+        <div class="flex-grow-1">
+          <input type="text" name="commission_rate" class="form-control" placeholder="Ex : 0.12 pour 12 %" required step="0.001" min="0" max="1">
+        </div>
+        <button type="submit" class="btn btn-primary fw-700 rounded-3 px-4"><i class="fas fa-save me-1"></i></button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ── Dernières transactions ── #}
+<div class="tbl animate-up mb-4">
+  <div class="d-flex justify-content-between align-items-center px-4 pt-4 pb-2">
+    <h6 class="fw-800 mb-0"><i class="fas fa-list me-2 text-primary"></i>Dernières transactions libérées</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead><tr>
+        <th class="ps-4">ID</th><th>Date</th><th>Utilisateur</th>
+        <th class="text-center">Montant</th><th class="text-center">Taux</th>
+        <th class="text-center">Commission</th><th class="text-center">Net</th>
+        <th>Mission</th>
+      </tr></thead>
+      <tbody>
+        {% for txn in recent_transactions %}
+        <tr>
+          <td class="ps-4 fw-700" style="color:var(--p);">#{{ txn.id }}</td>
+          <td><div class="small fw-700">{{ txn.created_at|date:"d M Y, H:i" }}</div></td>
+          <td><div class="fw-700 small">{{ txn.user.get_full_name|default:txn.user.username }}</div></td>
+          <td class="text-center fw-800">{{ txn.amount|intcomma }} <small>FCFA</small></td>
+          <td class="text-center"><span class="badge bg-soft-amber text-amber fw-700">{{ txn.commission_rate|floatformat:1 }}%</span></td>
+          <td class="text-center fw-800" style="color:#f59e0b;">{{ txn.commission_fcfa|intcomma }} <small>FCFA</small></td>
+          <td class="text-center fw-800" style="color:#3b82f6;">{{ txn.net_amount|floatformat:0|intcomma }} <small>FCFA</small></td>
+          <td><div class="small fw-600 text-muted">{{ txn.service_request.title|truncatechars:30|default:"—" }}</div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-5"><i class="fas fa-inbox fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucune transaction libérée.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

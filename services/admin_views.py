@@ -3,23 +3,23 @@ from django.contrib.auth import authenticate, login
 from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, DetailView, View, TemplateView, DeleteView, UpdateView, CreateView
 from django.contrib.auth.mixins import UserPassesTestMixin
+
 from django.contrib import messages
 from django.db.models import Count, Avg, Q, Sum, OuterRef, Subquery, Exists
 from django.utils import timezone
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 from .models import (
     ServiceRequest, Review, Proposal, Report, ActivityLog, 
-    Notification, Category, Competence, Quartier, Invoice, 
+    Notification, Category, Competence, Quartier, 
     Delivery, Conversation, IssueReport, ServiceOffer,
     ClientReview, SupportTicket, SupportMessage, Region,
     Subscription, SubscriptionPlan, AdminPreferences, Message,
-    AccountManager
+    Transaction, PlatformConfig, PlatformWallet, PlatformPayout,
 )
 from accounts.models import User, ProviderProfile
-from .forms import AccountManagerForm
-from .signals import notify_account_manager_assigned
 from django.contrib.sessions.models import Session
-from .utils import detect_fraudulent_activity
+from .utils import detect_fraudulent_activity, compute_verification_eligibility
 import csv
 from django.http import HttpResponse, JsonResponse
 
@@ -123,7 +123,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             request_completed_percent = (comp_req / total_req * 100) if total_req > 0 else 0
             
             # 3. Revenus
-            revenue = Invoice.objects.filter(status='paid').aggregate(total=Sum('amount_fcfa'))['total'] or 0
+            revenue = Transaction.objects.filter(status=Transaction.Status.RELEASED).aggregate(total=Sum('amount'))['total'] or 0
             
             # 4. Taux de conversion
             prop_stats = Proposal.objects.aggregate(
@@ -155,9 +155,14 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             
             # 6. Autres métriques
             unresolved_reports = Report.objects.filter(status__in=[Report.Status.PENDING, Report.Status.IN_PROGRESS]).count()
-            pending_invoices_count = Invoice.objects.filter(status='pending').count()
             active_disputes_count = IssueReport.objects.exclude(status='resolu').count()
             
+            # 6bis. Demandes de vérification en attente
+            from .models import VerificationRequest
+            pending_verifications_count = VerificationRequest.objects.filter(
+                status=VerificationRequest.Status.PENDING
+            ).count()
+
             # 7. Satisfaction
             avg_rating = Review.objects.aggregate(avg=Avg('rating'))['avg']
             satisfaction_rate = round((avg_rating * 20), 1) if avg_rating else 0
@@ -187,7 +192,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                 'chart_user_data': chart_user_data,
                 'chart_request_data': chart_request_data,
                 'unresolved_reports': unresolved_reports,
-                'pending_invoices_count': pending_invoices_count,
+
                 'active_disputes_count': active_disputes_count,
                 'satisfaction_rate': satisfaction_rate,
                 'avg_stars': avg_stars,
@@ -195,6 +200,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                 'top_active_clients': top_active_clients,
                 'system_errors_count': system_errors_count,
                 'top_categories': top_categories,
+                'pending_verifications_count': pending_verifications_count,
             }
             cache.set(cache_key, metrics, 120) # Cache pendant 2 minutes (120s)
 
@@ -318,14 +324,79 @@ class AdminHyperactiveClientsView(AdminRequiredMixin, ListView):
         return context
 
 
-class AdminAdminListView(SuperAdminRequiredMixin, ListView):
-    """Liste uniquement les administrateurs"""
+class AdminAdminListView(AdminRequiredMixin, ListView):
+    """Liste des comptes administrateurs"""
     model = User
     template_name = 'services/admin/admin_list.html'
     context_object_name = 'admins'
-    
+    paginate_by = 20
+
     def get_queryset(self):
-        return User.objects.filter(Q(role='ADMIN') | Q(is_superuser=True) | Q(is_staff=True), is_deleted=False).distinct().order_by('-date_joined')
+        return User.objects.filter(
+            Q(role='ADMIN') | Q(is_superuser=True),
+            is_deleted=False
+        ).distinct().order_by('-date_joined')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['total_admins'] = self.get_queryset().count()
+        context['active_admins'] = self.get_queryset().filter(is_active_account=True).count()
+        return context
+
+
+class AdminAdminCreateView(SuperAdminRequiredMixin, View):
+    """Créer un compte administrateur (Super Admin uniquement)"""
+
+    def get(self, request, *args, **kwargs):
+        return redirect('admin_admins')
+
+    def post(self, request, *args, **kwargs):
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password')
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        phone_number = request.POST.get('phone_number', '').strip()
+        is_superuser = request.POST.get('is_superuser') == 'on'
+        avatar = request.FILES.get('avatar')
+
+        if not email or not password:
+            messages.error(request, "L'email et le mot de passe sont obligatoires.")
+            return redirect('admin_admins')
+
+        if User.objects.filter(email=email).exists():
+            messages.error(request, f'Un utilisateur avec l\'email {email} existe déjà.')
+            return redirect('admin_admins')
+
+        # Generate a unique username from the email
+        base_username = email.split('@')[0]
+        username = base_username
+        counter = 1
+        while User.objects.filter(username=username).exists():
+            username = f"{base_username}{counter}"
+            counter += 1
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+            phone_number=phone_number,
+            role='ADMIN',
+            is_staff=True,
+            is_superuser=is_superuser,
+        )
+
+        if avatar:
+            user.avatar = avatar
+            user.save()
+
+        role_label = 'Super Admin' if is_superuser else 'Admin'
+        messages.success(
+            request,
+            f'Le compte {role_label} "{first_name} {last_name}" a été créé avec succès.'
+        )
+        return redirect('admin_admins')
 
 
 class AdminUserDetailView(AdminRequiredMixin, DetailView):
@@ -371,6 +442,12 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
             
             # Notes données aux prestataires
             context['reviews_given'] = Review.objects.filter(client=user).select_related('provider', 'service_request')
+            context['document_types'] = [
+                ('cni', "CNI", 'fa-id-card'),
+                ('passeport', 'Passeport', 'fa-passport'),
+                ('permis', 'Permis', 'fa-car'),
+                ('autre', 'Autre', 'fa-file-lines'),
+            ]
 
         # --- SÉCURITÉ & LITIGES (CONFORMITÉ 2026) ---
         # Signalements concernant ou émis par cet utilisateur
@@ -385,7 +462,116 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
             context['user_issues'] = IssueReport.objects.filter(service_request__proposals__provider=user).distinct().select_related('service_request')
 
         context['activity_logs'] = ActivityLog.objects.filter(user=user).order_by('-created_at')[:15]
+
+        # Demandes de vérification de profil
+        from .models import VerificationRequest
+        context['verification_requests'] = user.verification_requests.select_related('reviewed_by').all()
+
+        # Éligibilité à la vérification (conditions préalables)
+        context['verification_eligibility'] = compute_verification_eligibility(user)
         return context
+
+
+def verification_notification_link(user, *, rejected=False):
+    """
+    Lien de notification de vérification adapté au rôle de l'utilisateur.
+    - PRESTATAIRE : tableau de bord (badge) ou page de vérification en cas de refus
+    - CLIENT : page de modification du profil (seule page de vérification côté client)
+    """
+    if getattr(user, 'role', None) == 'PRESTATAIRE':
+        return '/services/provider/verification/' if rejected else '/services/provider/dashboard/'
+    return '/services/profile/edit/'
+
+
+class AdminVerificationRequestsView(AdminRequiredMixin, View):
+    """File d'attente des demandes de vérification de profil (statut et revue)."""
+    template_name = 'services/admin/verification_requests_list.html'
+
+    def get(self, request, *args, **kwargs):
+        from .models import VerificationRequest
+        verification_requests = VerificationRequest.objects.select_related('user', 'reviewed_by').order_by('-created_at')[:200]
+        pending_count = VerificationRequest.objects.filter(
+            status=VerificationRequest.Status.PENDING
+        ).count()
+
+        return render(request, self.template_name, {
+            'verification_requests': verification_requests,
+            'pending_count': pending_count,
+        })
+
+
+class AdminVerificationReviewView(AdminRequiredMixin, View):
+    """
+    Approuver ou refuser une demande de vérification de profil.
+    Réservé aux demandes héritées de l'ancien processus (avec pièce
+    justificative) : les nouvelles vérifications sont instantanées et
+    ne nécessitent aucun document. L'approbation active le badge
+    « Profil Vérifié » ; le refus notifie l'utilisateur avec le
+    commentaire de l'administrateur.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from .models import VerificationRequest, Notification, ActivityLog
+        verification = get_object_or_404(
+            VerificationRequest,
+            id=kwargs.get('request_id'),
+            user_id=kwargs.get('user_id'),
+            status=VerificationRequest.Status.PENDING,
+        )
+        user = verification.user
+        action = request.POST.get('action')
+        comment = request.POST.get('admin_comment', '').strip()
+
+        if action == 'approve':
+            verification.status = VerificationRequest.Status.APPROVED
+            verification.admin_comment = comment or 'Demande de vérification acceptée.'
+            verification.reviewed_by = request.user
+            verification.reviewed_at = timezone.now()
+            verification.save()
+
+            user.is_verified_profile = True
+            user.save(update_fields=['is_verified_profile'])
+
+            Notification.objects.create(
+                user=user,
+                type=Notification.NotificationType.PROFILE_VERIFIED,
+                title='Profil vérifié',
+                message='Votre profil a été vérifié avec succès par notre équipe. Le badge « Profil Vérifié » est maintenant visible sur votre vitrine.',
+                link=verification_notification_link(user),
+            )
+            ActivityLog.objects.create(
+                user=request.user,
+                action='admin_verification_approve',
+                description=f"Admin {request.user.username} a approuvé la vérification de {user.username} (ID:{user.id})",
+            )
+            messages.success(request, f'Vérification de {user.username} approuvée.')
+
+        elif action == 'reject':
+            verification.status = VerificationRequest.Status.REJECTED
+            verification.admin_comment = comment or 'Les informations du profil sont insuffisantes.'
+            verification.reviewed_by = request.user
+            verification.reviewed_at = timezone.now()
+            verification.save()
+
+            # Le badge reste actif si déjà vérifié (on ne retire pas un badge
+            # déjà accordé suite à un refus ultérieur), mais on notifie l'utilisateur.
+            Notification.objects.create(
+                user=user,
+                type=Notification.NotificationType.VERIFICATION_REJECTED,
+                title='Vérification refusée',
+                message=f'Votre demande de vérification a été refusée : {verification.admin_comment}',
+                link=verification_notification_link(user, rejected=True),
+            )
+            ActivityLog.objects.create(
+                user=request.user,
+                action='admin_verification_reject',
+                description=f"Admin {request.user.username} a refusé la vérification de {user.username} (ID:{user.id})",
+            )
+            messages.warning(request, f'Vérification de {user.username} refusée.')
+        else:
+            messages.error(request, 'Action invalide.')
+
+        return redirect('admin_user_detail', pk=user.id)
 
 
 class AdminUserToggleActiveView(AdminRequiredMixin, View):
@@ -421,60 +607,103 @@ class AdminUserToggleActiveView(AdminRequiredMixin, View):
 
 
 class AdminUserVerifyProfileView(AdminRequiredMixin, View):
-    """Vérifier / Retirer la vérification du profil d'un utilisateur"""
+    """Vérifier / Retirer la vérification du profil d'un utilisateur.
+    
+    Le badge ne peut être ACCORDÉ que si toutes les conditions d'éligibilité
+    sont satisfaites. Le retrait du badge reste toujours possible.
+    """
     
     def post(self, request, *args, **kwargs):
         user = get_object_or_404(User, id=kwargs.get('user_id'))
-        user.is_verified_profile = not user.is_verified_profile
-        user.save()
-        
+
+        # --- Retrait du badge : toujours autorisé ---
         if user.is_verified_profile:
-            status_msg = 'vérifié'
-            notif_title = 'Profil vérifié'
-            notif_message = 'Votre profil a été vérifié avec succès par un administrateur.'
-        else:
-            status_msg = 'non vérifié'
-            notif_title = 'Vérification retirée'
-            notif_message = 'La vérification de votre profil a été retirée par un administrateur.'
-        
-        messages.success(request, f'Profil de {user.username} marqué comme {status_msg}.')
-        
-        # Journalisation
+            user.is_verified_profile = False
+            user.save(update_fields=['is_verified_profile'])
+
+            messages.success(request, f'Vérification retirée pour {user.username}.')
+
+            ActivityLog.objects.create(
+                user=request.user,
+                action='admin_user_verify',
+                description=f"Admin {request.user.username} a retiré la vérification du profil de {user.username} (ID:{user.id})"
+            )
+            Notification.objects.create(
+                user=user,
+                type=Notification.NotificationType.PROFILE_VERIFIED,
+                title='Vérification retirée',
+                message='La vérification de votre profil a été retirée par un administrateur.',
+                link=verification_notification_link(user)
+            )
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'status': 'success',
+                    'is_verified': False,
+                    'message': f'Vérification retirée pour {user.username}.'
+                })
+            return redirect('admin_user_detail', pk=user.id)
+
+        # --- Attribution du badge : vérifier les conditions ---
+        eligibility = compute_verification_eligibility(user)
+        if not eligibility['eligible']:
+            failed = [c['label'] for c in eligibility['conditions'] if not c['ok']]
+            failed_str = ', '.join(failed)
+            messages.error(
+                request,
+                f"Impossible de vérifier {user.username} : conditions non remplies — {failed_str}. "
+                f"Pour forcer la vérification, utilisez la page \"Modifier le compte\"."
+            )
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'status': 'error',
+                    'eligible': False,
+                    'failed_conditions': failed,
+                    'message': f'Conditions non remplies : {failed_str}'
+                }, status=400)
+            return redirect('admin_user_detail', pk=user.id)
+
+        # Toutes les conditions sont remplies → attribution du badge
+        user.is_verified_profile = True
+        user.save(update_fields=['is_verified_profile'])
+
+        messages.success(request, f'Profil de {user.username} vérifié avec succès.')
+
         ActivityLog.objects.create(
             user=request.user,
             action='admin_user_verify',
-            description=f"Admin {request.user.username} a marqué le profil de {user.username} comme {status_msg} (ID:{user.id})"
+            description=f"Admin {request.user.username} a vérifié le profil de {user.username} (ID:{user.id})"
         )
-        
         Notification.objects.create(
             user=user,
             type=Notification.NotificationType.PROFILE_VERIFIED,
-            title=notif_title,
-            message=notif_message,
-            link='/services/profile/'
+            title='Profil vérifié',
+            message='Votre profil a été vérifié avec succès par un administrateur.',
+            link=verification_notification_link(user)
         )
-        
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({
                 'status': 'success',
-                'is_verified': user.is_verified_profile,
-                'message': f'Profil de {user.username} marqué comme {status_msg}.'
+                'is_verified': True,
+                'message': f'Profil de {user.username} vérifié avec succès.'
             })
-            
         return redirect('admin_user_detail', pk=user.id)
 
 
 class AdminUserCreateView(SuperAdminRequiredMixin, View):
-    """Créer un compte administrateur ou autre rôle"""
+    """Créer un compte client ou prestataire (la création d'admin est désactivée)"""
 
     def get(self, request, *args, **kwargs):
-        """Redirect GET requests back to the appropriate list page"""
-        return redirect('admin_admins')
+        return redirect('admin_users')
     
     def post(self, request, *args, **kwargs):
         email = request.POST.get('email', '').strip()
         password = request.POST.get('password')
-        role = request.POST.get('role', 'ADMIN')  # Defaults to ADMIN for the admin form
+        role = request.POST.get('role', 'CLIENT')
+
+        # Blocage création de comptes ADMIN
+        if role == 'ADMIN':
+            messages.error(request, "La création de comptes administrateur est désactivée.")
+            return redirect('admin_users')
         
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
@@ -484,7 +713,7 @@ class AdminUserCreateView(SuperAdminRequiredMixin, View):
         avatar = request.FILES.get('avatar')
 
         # Determine redirect target
-        redirect_map = {'ADMIN': 'admin_admins', 'PRESTATAIRE': 'admin_providers'}
+        redirect_map = {'PRESTATAIRE': 'admin_providers', 'CLIENT': 'admin_users'}
         target = redirect_map.get(role, 'admin_users')
 
         if not email or not password:
@@ -786,12 +1015,6 @@ class AdminRequestDeleteView(AdminRequiredMixin, DeleteView):
         messages.success(request, "Mission supprimée avec succès.")
         return super().delete(request, *args, **kwargs)
 
-class AdminInvoiceDetailView(AdminRequiredMixin, DetailView):
-    """Détail d'une facture pour audit admin"""
-    model = Invoice
-    template_name = 'services/admin/invoice_detail.html'
-    context_object_name = 'invoice'
-
 
 class AdminAnalyticsView(AdminRequiredMixin, TemplateView):
     """Page 4 : ANALYTIQUE PLATEFORME"""
@@ -811,9 +1034,8 @@ class AdminAnalyticsView(AdminRequiredMixin, TemplateView):
         
         # Statistiques générales
         context['stats'] = {
-            'total_invoices': Invoice.objects.count(),
-            'paid_invoices': Invoice.objects.filter(status='paid').count(),
-            'total_delivery': Delivery.objects.count(),
+            'total_transactions': Transaction.objects.filter(status=Transaction.Status.RELEASED).count(),
+            'total_delivered': Delivery.objects.count(),
             'active_conversations': Conversation.objects.count(),
         }
         
@@ -1051,36 +1273,6 @@ class AdminAssignProviderView(AdminRequiredMixin, View):
         return redirect('admin_requests')
 
 
-class AdminInvoiceListView(AdminRequiredMixin, ListView):
-    """Liste et gestion des factures"""
-    model = Invoice
-    template_name = 'services/admin/invoice_list.html'
-    context_object_name = 'invoices'
-    paginate_by = 20
-
-    def get_queryset(self):
-        return Invoice.objects.select_related('service_request', 'provider', 'service_request__client').order_by('-created_at')
-
-
-class AdminInvoiceTogglePaidView(AdminRequiredMixin, View):
-    """Marquer une facture comme payée manuellement"""
-    def post(self, request, pk):
-        invoice = get_object_or_404(Invoice, pk=pk)
-        if invoice.status == 'pending':
-            invoice.status = 'paid'
-            invoice.save()
-            messages.success(request, f"Facture #{invoice.id} marquée comme payée.")
-            
-            # Notification au prestataire
-            Notification.objects.create(
-                user=invoice.provider,
-                type=Notification.NotificationType.INVOICE_PAID,
-                title="Paiement reçu",
-                message=f"Le paiement pour la mission '{invoice.service_request.title}' a été validé par l'admin.",
-                link=f"/services/provider/invoice/{invoice.id}/"
-            )
-        return redirect('admin_invoices')
-
 
 class AdminDeliveryListView(AdminRequiredMixin, ListView):
     """Audit des livraisons"""
@@ -1165,11 +1357,6 @@ class AdminUserEditView(AdminRequiredMixin, View):
     def post(self, request, user_id):
         user_obj = get_object_or_404(User, id=user_id)
 
-        # Empêcher un admin de modifier son propre rôle (sécurité)
-        if user_obj == request.user and request.POST.get('role') != user_obj.role:
-            messages.error(request, "Vous ne pouvez pas modifier votre propre rôle.")
-            return redirect('admin_user_edit', user_id=user_id)
-
         # Mise à jour des champs
         first_name = request.POST.get('first_name', '').strip()
         last_name  = request.POST.get('last_name', '').strip()
@@ -1178,6 +1365,21 @@ class AdminUserEditView(AdminRequiredMixin, View):
         city       = request.POST.get('city', '').strip()
         country    = request.POST.get('country', '').strip()
         role       = request.POST.get('role', user_obj.role)
+
+        # Empêcher la promotion vers ADMIN (un seul compte admin autorisé)
+        if role == 'ADMIN' and user_obj.role != 'ADMIN':
+            messages.error(request, "La création de comptes administrateur est désactivée.")
+            return redirect('admin_user_edit', user_id=user_id)
+
+        # Empêcher un admin de modifier son propre rôle (sécurité)
+        if user_obj == request.user and request.POST.get('role') != user_obj.role:
+            messages.error(request, "Vous ne pouvez pas modifier votre propre rôle.")
+            return redirect('admin_user_edit', user_id=user_id)
+
+        # Empêcher la bascule d'un compte prestataire vers un compte client
+        if user_obj.role == 'PRESTATAIRE' and role == 'CLIENT':
+            messages.error(request, "Un compte prestataire ne peut pas être basculé en compte client.")
+            return redirect('admin_user_edit', user_id=user_id)
         is_active  = request.POST.get('is_active') == 'true'
         is_verified = request.POST.get('is_verified_profile') == 'on'
 
@@ -1185,6 +1387,19 @@ class AdminUserEditView(AdminRequiredMixin, View):
         if email and User.objects.filter(email=email).exclude(id=user_obj.id).exists():
             messages.error(request, "Cet email est déjà utilisé par un autre compte.")
             return render(request, self.template_name, {'edit_user': user_obj})
+
+        # ── Sécurité : vérifier les critères avant d'activer le badge ──
+        if is_verified and not user_obj.is_verified_profile:
+            eligibility = compute_verification_eligibility(user_obj)
+            if not eligibility['eligible']:
+                failed = [c['label'] for c in eligibility['conditions'] if not c['ok']]
+                failed_str = ', '.join(failed)
+                messages.error(
+                    request,
+                    f"Impossible de vérifier {user_obj.username} : conditions non remplies — {failed_str}. "
+                    f"Le badge ne peut être attribué que si toutes les conditions sont remplies."
+                )
+                is_verified = False  # Forcer à False si les critères ne sont pas remplis
 
         user_obj.first_name        = first_name
         user_obj.last_name         = last_name
@@ -1379,7 +1594,7 @@ class AdminSubscriptionListView(AdminRequiredMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        queryset = Subscription.objects.select_related('user', 'plan', 'managed_by__user').all().order_by('-start_date')
+        queryset = Subscription.objects.select_related('user', 'plan').all().order_by('-start_date')
         status = self.request.GET.get('status')
         plan = self.request.GET.get('plan')
         
@@ -1424,32 +1639,10 @@ class AdminSubscriptionDetailView(AdminRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['is_active'] = self.object.is_valid()
-        context['managers'] = AccountManager.objects.filter(is_active=True).select_related('user').order_by('user__first_name', 'user__last_name')
         return context
 
     def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        action = request.POST.get('action')
-
-        if action == 'assign':
-            # Marquer la sauvegarde pour ne pas déclencher l'auto-assignation du signal.
-            self.object._skip_manager_auto_assign = True
-            manager_id = request.POST.get('manager_id')
-            if manager_id:
-                manager = get_object_or_404(AccountManager, id=manager_id)
-                changed = self.object.managed_by_id != manager.id
-                self.object.managed_by = manager
-                self.object.save(update_fields=['managed_by'])
-                messages.success(request, f"Gestionnaire assigné : {manager.display_name}.")
-                # Notifier l'abonné avec les coordonnées de son gestionnaire.
-                if changed:
-                    notify_account_manager_assigned(self.object, manager)
-            else:
-                self.object.managed_by = None
-                self.object.save(update_fields=['managed_by'])
-                messages.success(request, "Gestionnaire retiré de cet abonnement.")
-
-        return redirect('admin_subscription_detail', pk=self.object.pk)
+        return redirect('admin_subscription_detail', pk=self.get_object().pk)
 
 
 class AdminSlaPerformanceView(AdminRequiredMixin, TemplateView):
@@ -1523,60 +1716,6 @@ class AdminSlaPerformanceView(AdminRequiredMixin, TemplateView):
         context['rows'] = rows
 
         context['recent'] = answered_qs.select_related('user').order_by('-updated_at')[:10]
-        return context
-
-
-class AdminAccountManagerListView(SuperAdminRequiredMixin, ListView):
-    """Liste des gestionnaires de compte pour l'admin"""
-    model = AccountManager
-    template_name = 'services/admin/account_manager_list.html'
-    context_object_name = 'managers'
-
-    def get_queryset(self):
-        now = timezone.now()
-        return AccountManager.objects.select_related('user').annotate(
-            workload=Count(
-                'managed_subscriptions',
-                filter=Q(managed_subscriptions__is_active=True, managed_subscriptions__end_date__gt=now),
-            )
-        ).order_by('-is_active', 'user__first_name', 'user__last_name')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        now = timezone.now()
-        context['stats'] = {
-            'total': AccountManager.objects.count(),
-            'active': AccountManager.objects.filter(is_active=True).count(),
-            'assigned': Subscription.objects.filter(
-                is_active=True, end_date__gt=now, managed_by__isnull=False
-            ).count(),
-        }
-        return context
-
-
-class AdminAccountManagerCreateView(SuperAdminRequiredMixin, CreateView):
-    """Créer un gestionnaire de compte"""
-    model = AccountManager
-    form_class = AccountManagerForm
-    template_name = 'services/admin/account_manager_form.html'
-    success_url = reverse_lazy('admin_account_managers')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['page_title'] = 'Ajouter un gestionnaire de compte'
-        return context
-
-
-class AdminAccountManagerUpdateView(SuperAdminRequiredMixin, UpdateView):
-    """Modifier un gestionnaire de compte"""
-    model = AccountManager
-    form_class = AccountManagerForm
-    template_name = 'services/admin/account_manager_form.html'
-    success_url = reverse_lazy('admin_account_managers')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['page_title'] = f"Modifier : {self.object.display_name}"
         return context
 
 
@@ -1756,3 +1895,429 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
             )
             
         return redirect('admin_withdrawals')
+
+
+class AdminAccountingView(AdminRequiredMixin, TemplateView):
+    """Vue comptabilité plateforme : commissions, revenus, KPIs."""
+    template_name = 'services/admin/accounting.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import PlatformConfig, Transaction, PlatformWallet
+        context = super().get_context_data(**kwargs)
+
+        # Wallet plateforme
+        context['wallet'] = PlatformWallet.get_wallet()
+
+        # Taux de commission actuel
+        config = PlatformConfig.objects.first()
+        context['commission_rate'] = config.commission_rate if config else Decimal('0.1000')
+
+        now = timezone.now()
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        year_start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+        # KPIs globaux
+        all_released = Transaction.objects.filter(status=Transaction.Status.RELEASED)
+        context['total_released'] = all_released.aggregate(t=Sum('amount'))['t'] or 0
+        context['total_commissions'] = all_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        context['total_net_paid'] = context['total_released'] - context['total_commissions']
+        context['transaction_count'] = all_released.count()
+
+        # KPIs du mois en cours
+        month_released = all_released.filter(created_at__gte=month_start)
+        context['month_released'] = month_released.aggregate(t=Sum('amount'))['t'] or 0
+        context['month_commissions'] = month_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        context['month_transactions'] = month_released.count()
+
+        # KPIs de l'année en cours
+        year_released = all_released.filter(created_at__gte=year_start)
+        context['year_released'] = year_released.aggregate(t=Sum('amount'))['t'] or 0
+        context['year_commissions'] = year_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+
+        # Dernières transactions avec commission
+        context['recent_transactions'] = (
+            all_released
+            .select_related('user', 'service_request')
+            .order_by('-created_at')[:25]
+        )
+
+        context['total_released_amount'] = all_released.aggregate(t=Sum('amount'))['t'] or 0
+
+        return context
+
+
+class AdminAccountingExportView(AdminRequiredMixin, View):
+    """Export CSV de toutes les transactions avec commission."""
+
+    def get(self, request):
+        from .models import Transaction
+        import csv
+
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="comptabilite_commissions.csv"'
+
+        writer = csv.writer(response)
+        writer.writerow([
+            'ID', 'Date', 'Utilisateur', 'Type', 'Statut',
+            'Montant (FCFA)', 'Taux commission', 'Commission (FCFA)', 'Net prestataire',
+            'Mission', 'ID Paiement',
+        ])
+
+        transactions = Transaction.objects.filter(
+            status=Transaction.Status.RELEASED
+        ).select_related('user', 'service_request').order_by('-created_at')
+
+        for txn in transactions:
+            net = txn.amount - txn.commission_fcfa
+            writer.writerow([
+                txn.id,
+                txn.created_at.strftime('%d/%m/%Y %H:%M'),
+                txn.user.get_full_name() or txn.user.username,
+                txn.get_transaction_type_display(),
+                txn.get_status_display(),
+                f'{txn.amount:.0f}',
+                f'{txn.commission_rate * 100:.1f}%',
+                f'{txn.commission_fcfa:.0f}',
+                f'{net:.0f}',
+                txn.service_request.title if txn.service_request else '—',
+                txn.payment_id or '—',
+            ])
+
+        return response
+
+
+class AdminUpdateCommissionRateView(AdminRequiredMixin, View):
+    """Modifier le taux de commission depuis l'admin."""
+
+    def post(self, request):
+        from .models import PlatformConfig
+        rate_str = request.POST.get('commission_rate', '').strip()
+        try:
+            rate = Decimal(rate_str)
+            if not (Decimal('0') <= rate <= Decimal('1')):
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Taux invalide. Utilisez un décimal entre 0 et 1 (ex : 0.10 pour 10 %).")
+            return redirect('admin_accounting')
+
+        config, _ = PlatformConfig.objects.get_or_create(id=1)
+        old_rate = config.commission_rate
+        config.commission_rate = rate
+        config.updated_by = request.user
+        config.save()
+
+        _log_admin_action(
+            request,
+            'UPDATE_COMMISSION_RATE',
+            f"Taux de commission modifié : {old_rate*100:.1f} % → {rate*100:.1f} %"
+        )
+        messages.success(request, f"Taux de commission mis à jour : {rate*100:.1f} %")
+        return redirect('admin_accounting')
+
+
+class AdminPlatformPayoutListView(AdminRequiredMixin, ListView):
+    """Liste des retraits du wallet plateforme vers le compte bancaire."""
+    model = PlatformPayout
+    template_name = 'services/admin/platform_payout_list.html'
+    context_object_name = 'payouts'
+    paginate_by = 25
+
+    def get_queryset(self):
+        qs = PlatformPayout.objects.all()
+        status = self.request.GET.get('status')
+        if status:
+            qs = qs.filter(status=status)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        wallet = PlatformWallet.get_wallet()
+        context['wallet'] = wallet
+        context['current_status'] = self.request.GET.get('status', '')
+        context['status_choices'] = PlatformPayout.Status.choices
+        context['pending_payouts'] = PlatformPayout.objects.filter(status='pending').count()
+        return context
+
+
+class AdminPlatformPayoutCreateView(AdminRequiredMixin, View):
+    """Demander un virement depuis le wallet plateforme vers la banque."""
+    template_name = 'services/admin/platform_payout_form.html'
+
+    def get(self, request):
+        wallet = PlatformWallet.get_wallet()
+        return render(request, self.template_name, {'wallet': wallet})
+
+    def post(self, request):
+        wallet = PlatformWallet.get_wallet()
+        amount_str = request.POST.get('amount', '').strip()
+        method = request.POST.get('method', 'bank_transfer')
+        account_name = request.POST.get('account_name', '').strip()
+        account_number = request.POST.get('account_number', '').strip()
+        bank_name = request.POST.get('bank_name', '').strip()
+
+        try:
+            amount = Decimal(amount_str)
+            if amount <= 0:
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Montant invalide.")
+            return redirect('admin_platform_payouts')
+
+        if amount > wallet.balance:
+            messages.error(
+                request,
+                f"Solde insuffisant. Disponible : {wallet.balance} FCFA."
+            )
+            return redirect('admin_platform_payouts')
+
+        if not account_name or not account_number:
+            messages.error(request, "Nom du bénéficiaire et numéro de compte requis.")
+            return redirect('admin_platform_payouts')
+
+        # Débiter le wallet immédiatement
+        wallet.balance -= amount
+        wallet.save(update_fields=['balance'])
+
+        payout = PlatformPayout.objects.create(
+            amount=amount,
+            method=method,
+            account_name=account_name,
+            account_number=account_number,
+            bank_name=bank_name,
+            status=PlatformPayout.Status.PENDING,
+        )
+
+        _log_admin_action(
+            request,
+            'PLATFORM_PAYOUT_REQUESTED',
+            f"Retrait de {amount} FCFA demandé via {method} vers {account_name} ({account_number})"
+        )
+
+        messages.success(
+            request,
+            f"Demande de virement de {amount} FCFA créée. En attente de traitement."
+        )
+        return redirect('admin_platform_payouts')
+
+
+class AdminPlatformPayoutActionView(AdminRequiredMixin, View):
+    """Approuver, compléter ou rejeter un retrait plateforme.
+    Double validation : l'admin qui approuve ne peut PAS être celui qui confirme le versement."""
+
+    def post(self, request, pk, action_type):
+        payout = get_object_or_404(PlatformPayout, pk=pk)
+        wallet = PlatformWallet.get_wallet()
+
+        if action_type == 'approve' and payout.status == PlatformPayout.Status.PENDING:
+            payout.status = PlatformPayout.Status.APPROVED
+            payout.approved_by = request.user
+            payout.approved_at = timezone.now()
+            payout.save()
+            _log_admin_action(request, 'PLATFORM_PAYOUT_APPROVED', f"Retrait #{payout.id} approuvé")
+            messages.success(request, f"Retrait #{payout.id} approuvé. Un autre admin doit confirmer le versement.")
+
+        elif action_type == 'complete' and payout.status == PlatformPayout.Status.APPROVED:
+            # Double validation : l'admin qui confirme ne peut pas être celui qui a approuvé
+            if payout.approved_by and payout.approved_by == request.user:
+                messages.error(
+                    request,
+                    "Un autre admin doit confirmer ce versement. "
+                    "Vous ne pouvez pas approuver et confirmer le même retrait."
+                )
+                return redirect('admin_platform_payouts')
+            payout.status = PlatformPayout.Status.COMPLETED
+            payout.processed_at = timezone.now()
+            payout.processed_by = request.user
+            payout.save()
+            wallet.total_withdrawn += payout.amount
+            wallet.save(update_fields=['total_withdrawn'])
+            _log_admin_action(request, 'PLATFORM_PAYOUT_COMPLETED', f"Retrait #{payout.id} versé — {payout.amount} FCFA")
+            messages.success(request, f"Retrait #{payout.id} confirmé et versé.")
+
+        elif action_type == 'reject' and payout.status in (PlatformPayout.Status.PENDING, PlatformPayout.Status.APPROVED):
+            wallet.balance += payout.amount
+            wallet.save(update_fields=['balance'])
+            payout.status = PlatformPayout.Status.REJECTED
+            payout.processed_by = request.user
+            payout.processed_at = timezone.now()
+            payout.save()
+            _log_admin_action(request, 'PLATFORM_PAYOUT_REJECTED', f"Retrait #{payout.id} rejeté — {payout.amount} FCFA remboursé")
+            messages.warning(request, f"Retrait #{payout.id} rejeté. {payout.amount} FCFA remboursés au wallet.")
+
+        else:
+            messages.error(request, "Action invalide pour ce statut.")
+
+        return redirect('admin_platform_payouts')
+
+
+# ══════════════════════════════════════════════════════════════════════
+# MOT DE PASSE OUBLIÉ — ADMIN
+# ══════════════════════════════════════════════════════════════════════
+
+import secrets
+from django.core.mail import send_mail
+from django.conf import settings
+from accounts.models import PasswordResetCode
+
+
+class AdminForgotPasswordView(View):
+    """Page « Mot de passe oublié » pour l'admin — envoi de code par email"""
+    template_name = 'services/admin/forgot_password.html'
+
+    def get(self, request):
+        if request.user.is_authenticated and (request.user.is_superuser or request.user.role == 'ADMIN'):
+            return redirect('admin_dashboard')
+        return render(request, self.template_name, {'step': 'email'})
+
+    def post(self, request):
+        step = request.POST.get('step', 'email')
+
+        # ── ÉTAPE 1 : Saisie de l'email ──
+        if step == 'email':
+            email = request.POST.get('email', '').strip().lower()
+            if not email:
+                messages.error(request, "Veuillez saisir votre adresse email.")
+                return render(request, self.template_name, {'step': 'email'})
+
+            user = User.objects.filter(email=email, role='ADMIN').first() or \
+                   User.objects.filter(email=email, is_superuser=True).first()
+
+            if not user:
+                # Message vague pour la sécurité (pas d'info sur l'existence du compte)
+                messages.success(request, "Si un compte admin existe avec cet email, vous recevrez un code de réinitialisation.")
+                return render(request, self.template_name, {'step': 'email'})
+
+            # Générer un code à 6 chiffres
+            code = f"{secrets.randbelow(900000) + 100000:06d}"
+            reset_code = PasswordResetCode.objects.create(
+                user=user,
+                code=code,
+                expires_at=timezone.now() + timedelta(minutes=15),
+            )
+
+            # Envoyer l'email
+            try:
+                send_mail(
+                    subject='[Linker] Code de réinitialisation de mot de passe',
+                    message=(
+                        f"Bonjour {user.get_full_name() or user.username},\n\n"
+                        f"Un demande de réinitialisation de mot de passe a été effectuée pour votre compte admin Linker.\n\n"
+                        f"Votre code de vérification : {code}\n\n"
+                        f"Ce code expire dans 15 minutes. Si vous n'avez pas fait cette demande, ignorez cet email.\n\n"
+                        f"L'équipe Linker"
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=True,
+                )
+                messages.success(
+                    request,
+                    f"Un code de vérification a été envoyé à {user.email}."
+                )
+            except Exception:
+                messages.error(request, "Erreur lors de l'envoi de l'email. Veuillez réessayer.")
+                return render(request, self.template_name, {'step': 'email'})
+
+            request.session['reset_user_id'] = user.id
+            request.session['reset_code_id'] = reset_code.id
+            return render(request, self.template_name, {
+                'step': 'code',
+                'email': user.email,
+            })
+
+        # ── ÉTAPE 2 : Vérification du code ──
+        elif step == 'code':
+            code = request.POST.get('code', '').strip()
+            user_id = request.session.get('reset_user_id')
+            reset_code_id = request.session.get('reset_code_id')
+
+            if not user_id or not reset_code_id:
+                messages.error(request, "Session expirée. Veuillez recommencer.")
+                return redirect('admin_forgot_password')
+
+            try:
+                reset_code = PasswordResetCode.objects.get(
+                    id=reset_code_id, user_id=user_id, is_used=False
+                )
+            except PasswordResetCode.DoesNotExist:
+                messages.error(request, "Code invalide. Veuillez recommencer.")
+                return redirect('admin_forgot_password')
+
+            reset_code.attempts += 1
+            reset_code.save(update_fields=['attempts'])
+
+            if not reset_code.is_valid():
+                if reset_code.attempts >= 5:
+                    messages.error(request, "Trop de tentatives. Veuillez recommencer.")
+                else:
+                    messages.error(request, "Code expiré ou invalide.")
+                return redirect('admin_forgot_password')
+
+            if code != reset_code.code:
+                remaining = 5 - reset_code.attempts
+                messages.error(request, f"Code incorrect. {remaining} tentatives restantes.")
+                return render(request, self.template_name, {
+                    'step': 'code',
+                    'email': User.objects.get(id=user_id).email,
+                })
+
+            # Code valide → on passe à l'étape 3
+            request.session['reset_verified'] = True
+            return render(request, self.template_name, {
+                'step': 'new_password',
+                'email': User.objects.get(id=user_id).email,
+            })
+
+        # ── ÉTAPE 3 : Nouveau mot de passe ──
+        elif step == 'new_password':
+            new_password = request.POST.get('new_password', '')
+            confirm_password = request.POST.get('confirm_password', '')
+            user_id = request.session.get('reset_user_id')
+            reset_code_id = request.session.get('reset_code_id')
+
+            if not request.session.get('reset_verified') or not user_id:
+                messages.error(request, "Session expirée. Veuillez recommencer.")
+                return redirect('admin_forgot_password')
+
+            if not new_password:
+                messages.error(request, "Le mot de passe ne peut pas être vide.")
+                return render(request, self.template_name, {
+                    'step': 'new_password',
+                    'email': User.objects.get(id=user_id).email,
+                })
+
+            if len(new_password) < 8:
+                messages.error(request, "Le mot de passe doit contenir au moins 8 caractères.")
+                return render(request, self.template_name, {
+                    'step': 'new_password',
+                    'email': User.objects.get(id=user_id).email,
+                })
+
+            if new_password != confirm_password:
+                messages.error(request, "Les mots de passe ne correspondent pas.")
+                return render(request, self.template_name, {
+                    'step': 'new_password',
+                    'email': User.objects.get(id=user_id).email,
+                })
+
+            user = User.objects.get(id=user_id)
+            user.set_password(new_password)
+            user.save()
+
+            # Marquer le code comme utilisé
+            PasswordResetCode.objects.filter(id=reset_code_id).update(is_used=True)
+
+            # Nettoyer la session
+            for key in ['reset_user_id', 'reset_code_id', 'reset_verified']:
+                request.session.pop(key, None)
+
+            ActivityLog.objects.create(
+                user=user,
+                action='PASSWORD_RESET',
+                description=f"Mot de passe réinitialisé via lien d'oubli pour {user.email}",
+                ip_address=_get_client_ip(request),
+            )
+            messages.success(request, "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter.")
+            return redirect('admin_login')
+
+        return redirect('admin_forgot_password')

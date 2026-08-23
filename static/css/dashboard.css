@@ -11,11 +11,29 @@
 /* ══ TOKENS ══ */
 :root {
   --sb-w: 260px;
-  --sb-w-collapsed: 76px; /* Rail d'icônes au repli desktop */
+  --sb-w-collapsed: 76px;
   --hd-h: 70px;
   --sb-bg: rgba(255, 255, 255, 0.95);
   --sb-txt: #64748b;
   --hd-bg: rgba(255, 255, 255, 0.85);
+  /* ══ PALETTE BLEU PROFESSIONNEL ══ */
+  --primary: #2563eb;
+  --primary-color: #3b82f6;
+  --primary-hover: #1d4ed8;
+  --primary-light: #dbeafe;
+  --primary-dark: #1e40af;
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --gradient-success: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  --gradient-hero: linear-gradient(135deg, #1e40af, #2563eb);
+  --gradient-accent: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --accent: #f59e0b;
+  --success: #3b82f6;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  /* Design system Linker */
+  --linker-primary: #2563eb;
+  --linker-primary-hover: #1d4ed8;
+  --linker-primary-light: rgba(37, 99, 235, 0.15);
 }
 
 /* ══ DARK MODE ══ */
@@ -27,6 +45,22 @@ body.dark-mode {
   --text-main: #f8fafc;
   --text-muted: #cbd5e1;
   --text-dim: #94a3b8;
+  /* ══ BLEU ASSOMBRI EN MODE SOMBRE ══ */
+  --primary: #1e40af;
+  --primary-color: #2563eb;
+  --primary-hover: #1e3a8a;
+  --primary-light: rgba(30, 64, 175, 0.2);
+  --primary-dark: #1e3a8a;
+  --gradient-primary: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
+  --gradient-hero: linear-gradient(135deg, #1e3a8a, #1e40af);
+  --gradient-accent: linear-gradient(135deg, #1e40af, #1e3a8a);
+  --linker-primary: #1e40af;
+  --linker-primary-hover: #1e3a8a;
+  --linker-primary-light: rgba(30, 64, 175, 0.15);
+  --success: #1d4ed8;
+  --warning: #d97706;
+  --danger: #dc2626;
 }
 body.dark-mode .main-content {
   background: var(--bg-body-dark, #1e293b) !important;
@@ -37,16 +71,97 @@ body.dark-mode .text-dark  { color: var(--text-main)  !important; }
 body.dark-mode .bg-white   { background-color: var(--bg-card, #1e293b) !important; border-color: rgba(255,255,255,0.05) !important; }
 body.dark-mode .bg-light   { background-color: rgba(255, 255, 255, 0.05) !important; color: var(--text-main) !important; }
 
+/* ══ GLOBAL DARK MODE — Tous les textes en blanc ══ */
+body.dark-mode,
+body.dark-mode .main-content,
+body.dark-mode #sidebar,
+body.dark-mode #content {
+  color: var(--text-main) !important;
+}
+
+/* Forcer les couleurs de texte inline sur les éléments courants */
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6,
+body.dark-mode .fw-800,
+body.dark-mode .fw-900,
+body.dark-mode strong,
+body.dark-mode b {
+  color: var(--text-main) !important;
+}
+
+body.dark-mode p,
+body.dark-mode span,
+body.dark-mode div,
+body.dark-mode td,
+body.dark-mode th,
+body.dark-mode li,
+body.dark-mode label,
+body.dark-mode small,
+body.dark-mode .small {
+  color: inherit !important;
+}
+
+/* Forcer les couleurs inline hardcoded vers des couleurs dark-mode */
+body.dark-mode [style*="color: #0f172a"],
+body.dark-mode [style*="color:#0f172a"],
+body.dark-mode [style*="color: #1e293b"],
+body.dark-mode [style*="color:#1e293b"],
+body.dark-mode [style*="color: #334155"],
+body.dark-mode [style*="color:#334155"],
+body.dark-mode [style*="color: #475569"],
+body.dark-mode [style*="color:#475569"],
+body.dark-mode [style*="color: #1f2937"],
+body.dark-mode [style*="color:#1f2937"],
+body.dark-mode [style*="color: #111827"],
+body.dark-mode [style*="color:#111827"] {
+  color: var(--text-main) !important;
+}
+
+body.dark-mode [style*="color: #64748b"],
+body.dark-mode [style*="color:#64748b"],
+body.dark-mode [style*="color: #94a3b8"],
+body.dark-mode [style*="color:#94a3b8"],
+body.dark-mode [style*="color: #9ca3af"],
+body.dark-mode [style*="color:#9ca3af"] {
+  color: var(--text-muted) !important;
+}
+
+/* Badge pill et éléments importants restent colorés */
+body.dark-mode .badge,
+body.dark-mode .badge.rounded-pill {
+  color: inherit !important;
+}
+
+/* Input, select, textarea */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea,
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+  color: var(--text-main) !important;
+}
+
+/* Tableaux */
+body.dark-mode table,
+body.dark-mode table td,
+body.dark-mode table th {
+  color: var(--text-main) !important;
+}
+
 /* Assombrir les couleurs vertes en mode sombre */
 body.dark-mode {
-  --primary-color: #047857; /* Vert émeraude assombri */
+  --primary-color: #2563eb; /* Vert émeraude assombri */
 }
 
 body.dark-mode .role-prestataire,
 :root.dark-mode .role-prestataire {
-  --primary-pro:       #047857;
-  --primary-hover-pro: #065f46;
-  --accent-light-pro:  rgba(16, 185, 129, 0.15);
+  --primary-pro:       #2563eb;
+  --primary-hover-pro: #1d4ed8;
+  --accent-light-pro:  rgba(59,130,246, 0.15);
   --accent-text-pro:   #ffffff;
   --text-main-pro:     #f8fafc;
   --text-muted-pro:    #cbd5e1;
@@ -101,7 +216,7 @@ body {
 }
 .sb-brand-logo {
   width: 36px; height: 36px;
-  background: var(--primary-color, #10B981);
+  background: var(--primary-color, #3b82f6);
   border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 1rem; font-weight: 900;
@@ -188,8 +303,8 @@ body {
   transform: translateX(4px);
 }
 .sb-item.active {
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--primary-color, #10B981);
+  background: rgba(59,130,246, 0.1);
+  color: var(--primary-color, #3b82f6);
   font-weight: 800;
   border-radius: 12px;
 }
@@ -201,7 +316,7 @@ body {
   color: var(--text-muted);
 }
 .sb-item:hover i { opacity: 1; transform: scale(1.1); color: var(--text-main); }
-.sb-item.active i { opacity: 1; color: var(--primary-color, #10B981); }
+.sb-item.active i { opacity: 1; color: var(--primary-color, #3b82f6); }
 
 /* Bouton déconnexion */
 .sb-item-logout {
@@ -378,7 +493,7 @@ body {
 }
 body.role-prestataire .avatar-frame {
   background: linear-gradient(135deg, var(--primary), var(--primary-light)); /* Prestataire gradient */
-  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 4px 10px rgba(59,130,246, 0.2);
 }
 .user-profile-trigger:hover .avatar-frame {
   transform: scale(1.08) rotate(5deg);
@@ -426,10 +541,10 @@ body.dark-mode .avatar-frame .avatar-container {
 
 /* ══ THÈME PRESTATAIRE (vert) ══ */
 .role-prestataire {
-  --primary-pro:       #10b981;
-  --primary-hover-pro: #059669;
+  --primary-pro:       #3b82f6;
+  --primary-hover-pro: #1d4ed8;
   --accent-light-pro:  #e6f7f0;
-  --accent-text-pro:   #059669;
+  --accent-text-pro:   #1d4ed8;
   --text-main-pro:     #1e293b;
   --text-muted-pro:    #64748b;
   --sb-bg-pro:         #ffffff;
@@ -572,7 +687,7 @@ body.dark-mode .avatar-frame .avatar-container {
 .role-prestataire .kpi-gradient   { background: var(--primary-pro) !important; }
 .role-prestataire .mission-row:hover {
   border-color: var(--primary-pro) !important;
-  background: rgba(16, 185, 129, 0.02) !important;
+  background: rgba(59,130,246, 0.02) !important;
 }
 .role-prestataire .custom-tabs-pills .nav-link.active {
   background: var(--primary-pro) !important;
@@ -593,7 +708,7 @@ body.dark-mode .avatar-frame .avatar-container {
   color: white;
 }
 .mode-btn.mode-btn-active-pro {
-  background: #10b981;
+  background: #3b82f6;
   color: white;
 }
 
@@ -608,7 +723,7 @@ body.dark-mode .avatar-frame .avatar-container {
   color: white;
 }
 .mode-btn-desktop.mode-btn-active-pro {
-  background: #10b981;
+  background: #3b82f6;
   color: white;
 }
 
@@ -700,8 +815,80 @@ body.dark-mode .help-icon {
 body.dark-mode .help-floating-btn:hover .help-icon {
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
 }
+/* ═══════ BOTTOM NAVIGATION BAR ═══════ */
+.linker-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: var(--bg-card, #fff);
+  border-top: 1px solid var(--glass-border, rgba(0,0,0,0.06));
+  padding: 0.35rem 0;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.linker-bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text-dim, #94a3b8);
+  font-size: 0.6rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  position: relative;
+  min-width: 54px;
+}
+.linker-bottom-nav-item i {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.linker-bottom-nav-item span {
+  line-height: 1;
+  white-space: nowrap;
+}
+.linker-bottom-nav-item.active {
+  color: var(--primary, #3b82f6);
+}
+.linker-bottom-nav-item.active i {
+  transform: scale(1.1);
+}
+.linker-bottom-nav-item:hover {
+  color: var(--primary, #3b82f6);
+  background: rgba(59,130,246,0.06);
+}
+
+body.dark-mode .linker-bottom-nav {
+  background: var(--bg-card-dark, #1e293b);
+  border-top-color: rgba(255,255,255,0.06);
+}
+body.dark-mode .linker-bottom-nav-item {
+  color: var(--text-dim, #64748b);
+}
 body.dark-mode .linker-bottom-nav-item.active {
-  color: #f1f5f9;
+  color: #93c5fd;
+}
+body.dark-mode .linker-bottom-nav-item:hover {
+  background: rgba(255,255,255,0.04);
+}
+
+/* Cache la bottom nav sur desktop */
+@media (min-width: 992px) {
+  .linker-bottom-nav { display: none; }
+}
+
+/* Ajuste le padding-bottom du contenu sur mobile */
+@media (max-width: 991px) {
+  .content-viewport { padding-bottom: 4.5rem !important; }
 }
 
 /* Sidebar : logo et item actif neutres (plus de vert) */
@@ -718,7 +905,7 @@ body.dark-mode .sb-item.active i {
 }
 
 /* Badge de rôle PRESTATAIRE (vert inline) → neutre en sombre */
-body.dark-mode .sb-brand-text .badge[style*="rgba(16, 185, 129, 0.1)"] {
+body.dark-mode .sb-brand-text .badge[style*="rgba(59,130,246, 0.1)"] {
   background: rgba(255, 255, 255, 0.08) !important;
   color: #f1f5f9 !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
@@ -740,11 +927,11 @@ body.dark-mode .fb-9 {
 /* ══ MODE SOMBRE — ESPACE PRESTATAIRE : AUCUN VERT ══ */
 /* Palette du rôle prestataire → neutre */
 body.dark-mode .role-prestataire {
-  --primary: #cbd5e1 !important;
-  --primary-pro: #e2e8f0 !important;
-  --primary-hover-pro: #cbd5e1 !important;
-  --accent-light-pro: rgba(255, 255, 255, 0.08) !important;
-  --accent-text-pro: #f1f5f9 !important;
+  --primary: #1e40af !important;
+  --primary-pro: #1e40af !important;
+  --primary-hover-pro: #1e3a8a !important;
+  --accent-light-pro: rgba(30, 64, 175, 0.2) !important;
+  --accent-text-pro: #93c5fd !important;
   --text-main-pro: #f1f5f9 !important;
   --text-muted-pro: #94a3b8 !important;
   --sb-bg-pro: #1e293b !important;
@@ -753,18 +940,15 @@ body.dark-mode .role-prestataire {
   --bg-body-pro: #0f172a !important;
   --bg-hover-pro: #2a2f3a !important;
   --bg-card-pro: #1e293b !important;
-  /* Variables colorées référencées par base.html / Bootstrap / templates */
-  --primary-light: #e2e8f0 !important;
-  --emerald: #e2e8f0 !important;
-  --bs-primary: #e2e8f0 !important;
-  --gradient-primary: #334155 !important;
-  --gradient-success: #334155 !important;
+  --primary-light: rgba(30, 64, 175, 0.2) !important;
+  --bs-primary: #1e40af !important;
+  --gradient-primary: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
+  --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%) !important;
   --gradient-hero: linear-gradient(135deg, #0f172a, #1e293b) !important;
-  --gradient-accent: linear-gradient(135deg, #3b82f6, #6366f1) !important;
-  /* Design system Linker (conversations, badges…) */
-  --linker-primary: #e2e8f0 !important;
-  --linker-primary-hover: #cbd5e1 !important;
-  --linker-primary-light: rgba(255, 255, 255, 0.08) !important;
+  --gradient-accent: linear-gradient(135deg, #1e40af, #1e3a8a 100%) !important;
+  --linker-primary: #1e40af !important;
+  --linker-primary-hover: #1e3a8a !important;
+  --linker-primary-light: rgba(30, 64, 175, 0.15) !important;
 }
 
 /* Top navbar prestataire : fini le vert */
@@ -773,20 +957,20 @@ body.dark-mode .role-prestataire .top-navbar {
   border-bottom-color: #2a2f3a !important;
 }
 
-/* Boutons principaux : blanc + texte navy */
+/* Boutons principaux : vert foncé + texte blanc */
 body.dark-mode .role-prestataire .btn-primary,
 body.dark-mode .role-prestataire .btn-success,
 body.dark-mode .role-prestataire .btn-outline-success {
-  background: #ffffff !important;
-  border-color: #ffffff !important;
-  color: #0f172a !important;
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
 }
 body.dark-mode .role-prestataire .btn-primary:hover,
 body.dark-mode .role-prestataire .btn-success:hover,
 body.dark-mode .role-prestataire .btn-outline-success:hover {
-  background: #e2e8f0 !important;
-  border-color: #e2e8f0 !important;
-  color: #0f172a !important;
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
 /* Boutons outline primaire : contour neutre */
@@ -800,17 +984,28 @@ body.dark-mode .role-prestataire .btn-outline-primary:hover {
   color: #0f172a !important;
 }
 
-/* Surfaces de fond vertes → ardoise */
+/* Surfaces de fond vertes → ardoise (sauf progress-bar) */
 body.dark-mode .role-prestataire .kpi-gradient,
 body.dark-mode .role-prestataire .bg-success,
-body.dark-mode .role-prestataire .bg-primary,
 body.dark-mode .role-prestataire .bg-gradient-primary {
+  background: #334155 !important;
+}
+body.dark-mode .role-prestataire .bg-primary:not(.progress-bar) {
   background: #334155 !important;
 }
 
 /* Textes success → blancs */
 body.dark-mode .role-prestataire .text-success {
   color: #e2e8f0 !important;
+}
+
+/* Progress-bar toujours verte en dark mode */
+body.dark-mode .progress-bar.bg-primary,
+body.dark-mode .progress-bar.bg-success,
+body.dark-mode div.progress-bar.bg-primary,
+body.dark-mode div.progress-bar.bg-success {
+  background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%) !important;
+  background-color: #3b82f6 !important;
 }
 
 /* Onglet actif → blanc + navy */
@@ -846,12 +1041,12 @@ body.dark-mode .role-prestataire .bg-soft-indigo {
 }
 
 /* Dégradés/tints verts codés en dur dans les templates prestataire */
-body.dark-mode .role-prestataire [style*="rgba(16, 185, 129"],
-body.dark-mode .role-prestataire [style*="rgba(16,185,129"] {
+body.dark-mode .role-prestataire [style*="rgba(59,130,246"],
+body.dark-mode .role-prestataire [style*="rgba(59,130,246"] {
   background: rgba(255, 255, 255, 0.03) !important;
 }
-body.dark-mode .role-prestataire [style*="linear-gradient(135deg,#10b981"],
-body.dark-mode .role-prestataire [style*="linear-gradient(135deg, #10b981"] {
+body.dark-mode .role-prestataire [style*="linear-gradient(135deg,#3b82f6"],
+body.dark-mode .role-prestataire [style*="linear-gradient(135deg, #3b82f6"] {
   background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
 }
 body.dark-mode .role-prestataire [style*="rgba(5, 150, 105"],
@@ -859,14 +1054,14 @@ body.dark-mode .role-prestataire [style*="rgba(5,150,105"] {
   background: rgba(255, 255, 255, 0.06) !important;
 }
 /* Points/cercles verts codés en dur (inline) → bleu */
-body.dark-mode .role-prestataire [style*="background-color: #10b981"] {
+body.dark-mode .role-prestataire [style*="background-color: #3b82f6"] {
   background-color: #38bdf8 !important;
 }
 /* Textes verts codés en dur (inline) → blancs */
-body.dark-mode .role-prestataire [style*="color: #059669"],
-body.dark-mode .role-prestataire [style*="color:#059669"],
-body.dark-mode .role-prestataire [style*="color: #10b981"],
-body.dark-mode .role-prestataire [style*="color:#10b981"] {
+body.dark-mode .role-prestataire [style*="color: #1d4ed8"],
+body.dark-mode .role-prestataire [style*="color:#1d4ed8"],
+body.dark-mode .role-prestataire [style*="color: #3b82f6"],
+body.dark-mode .role-prestataire [style*="color:#3b82f6"] {
   color: #e2e8f0 !important;
 }
 

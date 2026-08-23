@@ -63,7 +63,7 @@
     }
     .tab-pills .nav-link.active {
         background:var(--gradient-primary)!important; color:white!important;
-        border-color:transparent!important; box-shadow:0 8px 20px rgba(16, 185, 129,.3)!important;
+        border-color:transparent!important; box-shadow:0 8px 20px rgba(59,130,246,.3)!important;
     }
     .dark-mode .tab-pills .nav-link.active {
         color:#ffffff!important;
@@ -75,7 +75,7 @@
         border:1px solid var(--border); border-radius:24px;
         padding:3rem; box-shadow:var(--shadow); transition:all .3s ease;
     }
-    .settings-card:hover { border-color:rgba(16, 185, 129,.2); box-shadow:var(--shadow-premium); }
+    .settings-card:hover { border-color:rgba(59,130,246,.2); box-shadow:var(--shadow-premium); }
 
     /* ── TYPOGRAPHY — dark mode visibility ── */
 
@@ -104,7 +104,7 @@
     }
     body:not(.dark-mode) .settings-card label,
     body:not(.dark-mode) .settings-card .form-label {
-        color: #10B981 !important;
+        color: #3b82f6 !important;
     }
 
     /* Section category labels (AFFICHAGE / ALERTES) */
@@ -264,7 +264,7 @@
     /* Journal table */
     .log-badge-delete { background:rgba(239,68,68,.15)!important; color:#fca5a5!important; border:1px solid rgba(239,68,68,.25); }
     .log-badge-update { background:rgba(59,130,246,.15)!important; color:#93c5fd!important; border:1px solid rgba(59,130,246,.25); }
-    .log-badge-default { background:rgba(16,185,129,.15)!important; color:#6ee7b7!important; border:1px solid rgba(16,185,129,.25); }
+    .log-badge-default { background:rgba(59,130,246,.15)!important; color:#93c5fd!important; border:1px solid rgba(59,130,246,.25); }
 
     .table { --bs-table-color:#cbd5e1!important; --bs-table-bg:transparent!important; --bs-table-border-color:rgba(148,163,184,.1)!important; }
     .table th { font-weight:800; font-size:.65rem; letter-spacing:.1em; text-transform:uppercase; color: var(--text-muted)!important; padding-top:1.2rem; padding-bottom:1.2rem; border-bottom:1px solid rgba(148,163,184,.12)!important; }

@@ -1,0 +1,72 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}{% if form.instance.pk %}Modifier Formation{% else %}Nouvelle Formation{% endif %} | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pv_education_form.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="form-hero">
+    <div class="container text-center position-relative" style="z-index: 2;">
+        <h1 class="display-5 fw-800 mb-2">
+            {% if form.instance.pk %}Modifier ma formation{% else %}Ajouter une formation{% endif %}
+        </h1>
+        <p class="lead opacity-75">Valorisez votre parcours académique et vos certifications.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 animate-up">
+            <div class="form-card p-4 p-md-5">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="mb-5">
+                        <h4 class="fw-800 text-gradient mb-4"><i class="fa-solid fa-graduation-cap me-2"></i>Détails du diplôme</h4>
+
+                        <div class="mb-4">
+                            <label class="input-label">Diplôme / Formation</label>
+                            {% render_field form.diplome class="form-control custom-form-control" %}
+                            {% if form.diplome.errors %}<div class="text-danger small mt-1 fw-600">{{ form.diplome.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="input-label">Établissement</label>
+                            {% render_field form.etablissement class="form-control custom-form-control" %}
+                            {% if form.etablissement.errors %}<div class="text-danger small mt-1 fw-600">{{ form.etablissement.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <label class="input-label">Année d'obtention</label>
+                                {% render_field form.annee_obtention class="form-control custom-form-control" %}
+                                {% if form.annee_obtention.errors %}<div class="text-danger small mt-1 fw-600">{{ form.annee_obtention.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="input-label">Mention (facultatif)</label>
+                                {% render_field form.mention class="form-control custom-form-control" %}
+                                {% if form.mention.errors %}<div class="text-danger small mt-1 fw-600">{{ form.mention.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 pt-4 border-top">
+                        <button type="submit" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                            {% if form.instance.pk %}Enregistrer les modifications{% else %}Ajouter cette formation{% endif %}
+                        </button>
+                        <a href="{% url 'provider_educations' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

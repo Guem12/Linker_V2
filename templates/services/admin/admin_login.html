@@ -131,9 +131,9 @@
             display: flex; align-items: center; gap: 10px;
         }
         .alert-success {
-            background: rgba(16, 185, 129, 0.1);
-            border-color: rgba(16, 185, 129, 0.25);
-            color: #6ee7b7;
+            background: rgba(59,130,246, 0.1);
+            border-color: rgba(59,130,246, 0.25);
+            color: #93c5fd;
         }
 
         /* Champs */
@@ -161,11 +161,21 @@
             background: rgba(255, 255, 255, 0.045);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 13px;
-            color: #fff;
+            color: #fff !important;
             font-size: 0.95rem;
             transition: all 0.2s ease;
         }
         .field input::placeholder { color: rgba(255, 255, 255, 0.28); }
+        .field input:-webkit-autofill,
+        .field input:-webkit-autofill:hover,
+        .field input:-webkit-autofill:focus,
+        .field input:-webkit-autofill:active {
+            -webkit-text-fill-color: #fff !important;
+            color: #fff !important;
+            -webkit-box-shadow: 0 0 0 1000px rgba(255,255,255,0.045) inset !important;
+            box-shadow: 0 0 0 1000px rgba(255,255,255,0.045) inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
         .field input:focus {
             outline: none;
             background: rgba(99, 102, 241, 0.08);
@@ -271,7 +281,8 @@
                         <div class="field">
                             <i class="fa-solid fa-user field-icon"></i>
                             <input type="text" name="username" id="usernameInput" class="form-control"
-                                   placeholder="Email ou nom d'utilisateur" required autofocus autocomplete="username">
+                                   placeholder="Email ou nom d'utilisateur" required autofocus autocomplete="username"
+                                   style="color: #fff !important; -webkit-text-fill-color: #fff !important;">
                         </div>
                     </div>
 
@@ -280,7 +291,8 @@
                         <div class="field">
                             <i class="fa-solid fa-lock field-icon"></i>
                             <input type="password" name="password" id="passwordInput" class="form-control"
-                                   placeholder="••••••••" required autocomplete="current-password">
+                                   placeholder="••••••••" required autocomplete="current-password"
+                                   style="color: #fff !important; -webkit-text-fill-color: #fff !important;">
                             <i class="fa-solid fa-eye-slash field-toggle" id="togglePassword" role="button" tabindex="0" aria-label="Afficher le mot de passe"></i>
                         </div>
                     </div>
@@ -290,6 +302,10 @@
                         <i class="fa-solid fa-arrow-right ms-2 btn-arrow"></i>
                     </button>
                 </form>
+
+                <a href="{% url 'admin_forgot_password' %}" class="back-link" style="margin-bottom: 0.5rem;">
+                    <i class="fa-solid fa-key"></i>Mot de passe oublié ?
+                </a>
 
                 <a href="{% url 'home' %}" class="back-link">
                     <i class="fa-solid fa-arrow-left"></i>Retour au site Linker
@@ -334,5 +350,55 @@
             });
         })();
     </script>
+
+    <!-- ══════ CONFETTI VERT ÉMERAUDE ══════ -->
+    {% if messages %}
+    {% for message in messages %}
+    {% if message.tags == 'success' %}
+    <canvas id="confettiCanvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999"></canvas>
+    <script>
+    (function(){
+        var c=document.getElementById('confettiCanvas');if(!c)return;
+        var ctx=c.getContext('2d');
+        c.width=window.innerWidth;c.height=window.innerHeight;
+        var colors=['#3b82f6','#1d4ed8','#93c5fd','#93c5fd','#dbeafe','#dbeafe'];
+        var pieces=[];
+        for(var i=0;i<120;i++){
+            pieces.push({
+                x:Math.random()*c.width,
+                y:Math.random()*c.height-c.height,
+                w:Math.random()*8+4,
+                h:Math.random()*4+2,
+                color:colors[Math.floor(Math.random()*colors.length)],
+                vx:(Math.random()-0.5)*3,
+                vy:Math.random()*3+2,
+                rot:Math.random()*360,
+                rotV:(Math.random()-0.5)*10,
+                opacity:1
+            });
+        }
+        var start=Date.now(),duration=3500;
+        function draw(){
+            var elapsed=Date.now()-start;
+            if(elapsed>duration){ctx.clearRect(0,0,c.width,c.height);return;}
+            ctx.clearRect(0,0,c.width,c.height);
+            var fade=elapsed>duration-800?(duration-elapsed)/800:1;
+            pieces.forEach(function(p){
+                p.x+=p.vx;p.y+=p.vy;p.vy+=0.06;p.rot+=p.rotV;
+                if(p.y>c.height+20)return;
+                ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+                ctx.globalAlpha=fade;
+                ctx.fillStyle=p.color;
+                ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                ctx.restore();
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    })();
+    </script>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
 </body>
 </html>

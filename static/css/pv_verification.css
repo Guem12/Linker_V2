@@ -1,0 +1,115 @@
+/* ============================================================
+   Demande de vérification de profil (prestataire)
+   ============================================================ */
+
+.form-hero {
+    background: var(--gradient-primary);
+    color: #fff;
+    padding: 3.5rem 0;
+    margin-bottom: -2.5rem;
+    border-radius: 0 0 2rem 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.form-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 90% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 10% 90%, rgba(49, 46, 129, 0.25) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+body.dark-mode .form-hero {
+    background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4) !important;
+}
+
+.form-card {
+    margin-top: 3.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg);
+}
+
+body.dark-mode .form-card {
+    background: var(--bg-card-dark) !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35) !important;
+}
+
+.input-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.custom-form-control {
+    border-radius: 14px !important;
+    border: 1.5px solid var(--glass-border) !important;
+    background: var(--bg-body) !important;
+    color: var(--text-main) !important;
+    padding: 0.9rem 1.1rem !important;
+    transition: all 0.25s ease !important;
+}
+
+.custom-form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 4px rgba(59,130,246, 0.12) !important;
+}
+
+body.dark-mode .custom-form-control {
+    background: #111827 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .custom-form-control::placeholder {
+    color: #64748b !important;
+}
+
+.history-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+}
+
+body.dark-mode .history-card {
+    background: var(--bg-card-dark) !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.history-doc-link {
+    color: var(--primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.history-doc-link:hover {
+    text-decoration: underline;
+}
+
+/* Badges d'état */
+.vstat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.8rem;
+    border-radius: 20px;
+}
+
+.vstat-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+.vstat-approved { background: rgba(59,130,246, 0.15); color: #3b82f6; }
+.vstat-rejected { background: rgba(239, 68, 68, 0.15); color: #ef4444; }

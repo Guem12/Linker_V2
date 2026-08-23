@@ -4,7 +4,7 @@
    ══════════════════════════════════════════════════════════════ */
 
 .breadcrumb-item a {
-    color: var(--primary, #10b981) !important;
+    color: var(--primary, #3b82f6) !important;
     font-weight: 700;
 }
 
@@ -14,8 +14,8 @@
 }
 
 .bg-soft-primary {
-    background: rgba(16, 185, 129, 0.05) !important;
-    border-color: rgba(16, 185, 129, 0.1) !important;
+    background: rgba(59,130,246, 0.05) !important;
+    border-color: rgba(59,130,246, 0.1) !important;
 }
 
 .hover-lift {
@@ -44,17 +44,17 @@
 
 .avatar-fallback {
     font-weight: 800;
-    color: var(--primary, #10b981);
+    color: var(--primary, #3b82f6);
     font-size: 1.2rem;
 }
 
 .text-indigo {
-    color: var(--primary-dark, #047857) !important;
+    color: var(--primary-dark, #2563eb) !important;
 }
 
 .btn-outline-indigo {
-    color: var(--primary, #10b981);
-    border-color: var(--primary, #10b981);
+    color: var(--primary, #3b82f6);
+    border-color: var(--primary, #3b82f6);
     background: transparent;
     border-radius: 50px;
     padding: 0.5rem 1.5rem;
@@ -63,9 +63,9 @@
 }
 
 .btn-outline-indigo:hover {
-    background: rgba(16, 185, 129, 0.08);
-    color: var(--primary-dark, #047857);
-    border-color: var(--primary-dark, #047857);
+    background: rgba(59,130,246, 0.08);
+    color: var(--primary-dark, #2563eb);
+    border-color: var(--primary-dark, #2563eb);
 }
 
 .border-dashed {
@@ -74,7 +74,7 @@
 
 /* ── DARK MODE ── */
 body.dark-mode .bg-soft-primary {
-    background: rgba(16, 185, 129, 0.08) !important;
+    background: rgba(59,130,246, 0.08) !important;
 }
 
 body.dark-mode .avatar-container {
@@ -82,12 +82,12 @@ body.dark-mode .avatar-container {
 }
 
 body.dark-mode .avatar-fallback {
-    color: var(--primary-light, #34d399);
+    color: var(--primary-light, #93c5fd);
 }
 
 body.dark-mode .btn-outline-indigo {
-    color: var(--primary-light, #34d399);
-    border-color: var(--primary-light, #34d399);
+    color: var(--primary-light, #93c5fd);
+    border-color: var(--primary-light, #93c5fd);
 }
 
 body.dark-mode .btn-outline-indigo:hover {

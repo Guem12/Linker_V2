@@ -1,44 +1,31 @@
 from django import forms
 from django.db.models import Q
-from .models import ServiceRequest, Message, Review, PortfolioItem, ServiceOffer, Proposal, Report, Delivery, Invoice, ClientReview, IssueReport, SupportTicket, SupportMessage, AccountManager
-from accounts.models import User
+from .it_choices import (
+    IT_CATEGORY_CHOICES,
+    IT_SPECIALTY_CHOICES,
+    IT_TITLE_CHOICES,
+    REGION_SELECT_CHOICES,
+    QUARTIER_SELECT_CHOICES,
+)
+from .models import ServiceRequest, Message, Review, PortfolioItem, ServiceOffer, Proposal, Report, Delivery, ClientReview, IssueReport, SupportTicket, SupportMessage
+from accounts.models import User, Education
 
 
-class AccountManagerForm(forms.ModelForm):
-    """Formulaire de création / modification d'un gestionnaire de compte dédié"""
-
-    class Meta:
-        model = AccountManager
-        fields = ['user', 'title', 'phone_number', 'whatsapp_available', 'bio', 'is_active']
-        widgets = {
-            'user': forms.Select(attrs={'class': 'form-select'}),
-            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Responsable Comptes Entreprises'}),
-            'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: +223 70 00 00 00'}),
-            'whatsapp_available': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Courte présentation affichée aux abonnés Business/Entreprise.'}),
-            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        }
-        labels = {
-            'user': 'Compte utilisateur',
-            'title': 'Fonction / Titre',
-            'phone_number': 'Téléphone',
-            'whatsapp_available': 'Disponible sur WhatsApp',
-            'bio': 'Présentation',
-            'is_active': 'Gestionnaire actif',
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # À la création : n'afficher que les comptes sans profil gestionnaire.
-        # À la modification : inclure le compte déjà lié au profil.
-        if self.instance.pk:
-            self.fields['user'].queryset = User.objects.filter(
-                Q(account_manager_profile__isnull=True) | Q(pk=self.instance.user_id)
-            ).order_by('username')
-        else:
-            self.fields['user'].queryset = User.objects.exclude(
-                account_manager_profile__isnull=False
-            ).order_by('username')
+class VerificationRequestForm(forms.Form):
+    """
+    Vérification de profil sans document : plus aucune pièce d'identité
+    (CNI, passeport) ni document d'entreprise (RCCM, NIF) n'est demandée.
+    Le prestataire certifie simplement l'exactitude des informations de
+    son profil (auto-déclaration).
+    """
+    confirm = forms.BooleanField(
+        label="Je certifie que les informations de mon profil sont exactes et à jour.",
+        required=True,
+        error_messages={
+            'required': 'Veuillez cocher la case pour activer la vérification.',
+        },
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
 
 
 class SupportTicketForm(forms.ModelForm):
@@ -110,10 +97,23 @@ class EmailVerificationCodeForm(forms.Form):
         return code
 
 class ServiceRequestForm(forms.ModelForm):
-    category_text = forms.CharField(label="Catégorie Majeure", max_length=100, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Informatique'}))
-    subcategory_text = forms.CharField(label="Spécialité", max_length=100, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Développement Web'}))
-    region_text = forms.CharField(label="Région/Ville", max_length=100, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Bamako'}))
-    quartier_text = forms.CharField(label="Quartier de la mission", max_length=100, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Faladiè'}))
+    # Plateforme 100 % informatique : ces champs sont des listes prédéfinies (select).
+    category_text = forms.CharField(
+        label="Catégorie Majeure", max_length=100, required=False,
+        widget=forms.Select(choices=IT_CATEGORY_CHOICES, attrs={'class': 'form-select'})
+    )
+    subcategory_text = forms.CharField(
+        label="Spécialité", max_length=100, required=False,
+        widget=forms.Select(choices=IT_SPECIALTY_CHOICES, attrs={'class': 'form-select'})
+    )
+    region_text = forms.CharField(
+        label="Région/Ville", max_length=100, required=False,
+        widget=forms.Select(choices=REGION_SELECT_CHOICES, attrs={'class': 'form-select'})
+    )
+    quartier_text = forms.CharField(
+        label="Quartier de la mission", max_length=100, required=False,
+        widget=forms.Select(choices=QUARTIER_SELECT_CHOICES, attrs={'class': 'form-select'})
+    )
 
     class Meta:
         model = ServiceRequest
@@ -138,6 +138,10 @@ class ServiceRequestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Le titre de la mission est choisi dans le référentiel informatique
+        self.fields['title'].widget = forms.Select(
+            choices=IT_TITLE_CHOICES, attrs={'class': 'form-select'}
+        )
         if self.instance.pk:
             if self.instance.category:
                 self.fields['category_text'].initial = self.instance.category.name
@@ -149,6 +153,20 @@ class ServiceRequestForm(forms.ModelForm):
                 self.fields['quartier_text'].initial = self.instance.quartier_mission.nom
         if not self.instance.pk:
             self.fields['status'].initial = ServiceRequest.Status.OPEN
+            # Par défaut, proposer le premier titre du référentiel informatique
+            default_title = self.initial.get('title')
+            if not default_title or default_title == 'Nouvelle demande':
+                self.initial['title'] = IT_TITLE_CHOICES[0][0]
+        # Garder sélectionnables les anciennes valeurs (offres, demandes existantes)
+        for field_name in ('title', 'category_text', 'subcategory_text', 'region_text', 'quartier_text'):
+            value = self.initial.get(field_name)
+            if value is None:
+                value = getattr(self.fields[field_name], 'initial', None)
+            if value:
+                choices = list(self.fields[field_name].widget.choices)
+                if value not in [c[0] for c in choices]:
+                    choices.append((value, value))
+                    self.fields[field_name].widget.choices = choices
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -216,7 +234,7 @@ class MessageForm(forms.ModelForm):
         fields = ['content', 'attachment']
         widgets = {
             'content': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Écrivez votre message...'}),
-            'attachment': forms.FileInput(attrs={'class': 'd-none', 'id': 'message-attachment-input', 'accept': '.pdf,.doc,.docx,.xls,.xlsx,.zip'})
+            'attachment': forms.FileInput(attrs={'class': 'd-none', 'id': 'message-attachment-input', 'accept': '.pdf,.doc,.docx,.xls,.xlsx,.zip,.jpg,.jpeg,.png,.gif,.webp'})
         }
         labels = {
             'content': '',
@@ -228,7 +246,7 @@ class MessageForm(forms.ModelForm):
         if attachment:
             if attachment.size > 10 * 1024 * 1024:  # 10 Mo max
                 raise forms.ValidationError("La taille du fichier ne doit pas dépasser 10 Mo.")
-            valid_extensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'jpg', 'jpeg', 'png']
+            valid_extensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'jpg', 'jpeg', 'png', 'gif', 'webp']
             ext = attachment.name.split('.')[-1].lower()
             if ext not in valid_extensions:
                 raise forms.ValidationError(f"Format invalide. Extensions acceptées : {', '.join(valid_extensions)}")
@@ -302,13 +320,42 @@ class PortfolioItemForm(forms.ModelForm):
         return image
 
 
+class EducationForm(forms.ModelForm):
+    """Formulaire pour ajouter / modifier une formation (diplôme) d'un prestataire"""
+    class Meta:
+        model = Education
+        fields = ['diplome', 'etablissement', 'annee_obtention', 'mention']
+        widgets = {
+            'diplome': forms.TextInput(attrs={'placeholder': 'Ex: Master en Réseaux & Télécommunications'}),
+            'etablissement': forms.TextInput(attrs={'placeholder': 'Ex: Université de Bamako (FST)'}),
+            'annee_obtention': forms.NumberInput(attrs={'placeholder': 'Ex: 2022', 'min': 1950, 'max': 2100}),
+            'mention': forms.TextInput(attrs={'placeholder': 'Ex: Très Bien (facultatif)'}),
+        }
+        labels = {
+            'diplome': 'Diplôme / Formation',
+            'etablissement': 'Établissement',
+            'annee_obtention': "Année d'obtention",
+            'mention': 'Mention (facultatif)',
+        }
+
+
 class ServiceOfferForm(forms.ModelForm):
     """Formulaire pour créer une offre de service"""
+
+    # Catégories IT autorisées — maintenues en cohérence avec les catégories
+    # existantes en base.  Toute tentative de créer une catégorie hors liste
+    # est rejetée côté serveur.
+    IT_CATEGORY_NAMES = {
+        'développement web', 'développement & it', 'informatique',
+        'réseau informatique', 'cloud & devops', 'business & conseil it',
+        'data & ia', 'data & systèmes',
+    }
+
     category_name = forms.CharField(
         max_length=100, 
         label='Catégorie', 
         required=True,
-        widget=forms.TextInput(attrs={'placeholder': 'Ex: Développement Web'})
+        widget=forms.TextInput(attrs={'placeholder': 'Ex: Développement & IT, Cloud & DevOps...'})
     )
 
     class Meta:
@@ -333,12 +380,34 @@ class ServiceOfferForm(forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.category:
             self.fields['category_name'].initial = self.instance.category.name
 
+    def clean_category_name(self):
+        """Valide que la catégorie proposée est bien une catégorie IT autorisée."""
+        raw = (self.cleaned_data.get('category_name') or '').strip()
+        if not raw:
+            raise forms.ValidationError("La catégorie est obligatoire.")
+
+        # 1. Vérifier si elle existe déjà en base (insensible à la casse)
+        from .models import Category
+        existing = Category.objects.filter(name__iexact=raw).first()
+        if existing:
+            return existing.name  # on renvoie le nom canonical
+
+        # 2. Sinon, autoriser uniquement les catégories de la whitelist IT
+        normalised = raw.lower()
+        if normalised not in self.IT_CATEGORY_NAMES:
+            raise forms.ValidationError(
+                "Cette catégorie n'est pas autorisée. "
+                "Seules les catégories informatiques sont acceptées "
+                "(ex : Développement & IT, Cloud & DevOps, etc.)."
+            )
+        return raw
+
     def save(self, commit=True):
         offer = super().save(commit=False)
         category_name = self.cleaned_data.get('category_name')
         if category_name:
             from .models import Category
-            # On cherche de manière insensible à la casse pour éviter les doublons avec des majuscules différentes
+            # On cherche de manière insensible à la casse pour éviter les doublons
             category = Category.objects.filter(name__iexact=category_name).first()
             if not category:
                 category = Category.objects.create(name=category_name)
@@ -413,23 +482,6 @@ class DeliveryForm(forms.ModelForm):
                 raise forms.ValidationError(f"Pour des raisons de sécurité, les fichiers avec l'extension .{ext} sont interdits.")
         return file
 
-
-class InvoiceForm(forms.ModelForm):
-    """Formulaire pour générer une demande de paiement"""
-    class Meta:
-        model = Invoice
-        fields = ['amount_fcfa', 'description']
-        widgets = {
-            'amount_fcfa': forms.NumberInput(attrs={'step': 1000, 'placeholder': 'Montant en FCFA'}),
-            'description': forms.Textarea(attrs={
-                'rows': 3,
-                'placeholder': 'Détails de la facture (ex: Phase 1 terminée, site web finalisé...)'
-            }),
-        }
-        labels = {
-            'amount_fcfa': 'Montant de la demande (FCFA)',
-            'description': 'Détails de la facturation'
-        }
 
 
 class ClientReviewForm(forms.ModelForm):

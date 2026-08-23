@@ -1,0 +1,115 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% block title %}Retraits Plateforme | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background:var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
+.kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
+.kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
+.kpi-value.green{color:#3b82f6;}
+.kpi-value.amber{color:#f59e0b;}
+.tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
+.tbl tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
+.tbl tbody tr:hover{background:rgba(5,150,105,.05);}
+.b-pending{background:rgba(245,158,11,.12);color:#d97706;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-approved{background:rgba(59,130,246,.12);color:#2563eb;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-completed{background:rgba(59,130,246,.12);color:#1d4ed8;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-rejected{background:rgba(239,68,68,.12);color:#dc2626;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#93c5fd;font-size:.6rem;"><i class="fas fa-university me-1"></i>FINANCES</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Retraits Plateforme</h1>
+        <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Virez les commissions perçues vers le compte bancaire de l'entreprise.</p>
+      </div>
+      <a href="{% url 'admin_platform_payout_create' %}" class="btn btn-white btn-sm fw-700 rounded-3 px-3"><i class="fas fa-plus me-1"></i> Nouveau virement</a>
+    </div>
+  </div>
+</div>
+
+{# ── KPIs Wallet ── #}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card animate-up">
+      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Solde disponible</div>
+      <div class="kpi-value green">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.05s;">
+      <div class="kpi-label"><i class="fas fa-arrow-down me-1"></i>Total commissions reçues</div>
+      <div class="kpi-value">{{ wallet.total_earned|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.1s;">
+      <div class="kpi-label"><i class="fas fa-arrow-up me-1"></i>Total viré en banque</div>
+      <div class="kpi-value amber">{{ wallet.total_withdrawn|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card animate-up" style="animation-delay:.15s;">
+      <div class="kpi-label"><i class="fas fa-clock me-1"></i>En attente</div>
+      <div class="kpi-value">{{ pending_payouts }}</div>
+    </div>
+  </div>
+</div>
+
+{# ── Filtres ── #}
+<div class="d-flex gap-2 mb-3 animate-up">
+  <a href="{% url 'admin_platform_payouts' %}" class="btn btn-sm rounded-3 fw-700 {% if not current_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">Tous</a>
+  {% for code, label in status_choices %}
+  <a href="{% url 'admin_platform_payouts' %}?status={{ code }}" class="btn btn-sm rounded-3 fw-700 {% if current_status == code %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{# ── Tableau ── #}
+<div class="tbl animate-up">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead><tr>
+        <th class="ps-4">ID</th><th>Date</th><th>Méthode</th>
+        <th class="text-center">Montant</th><th>Bénéficiaire</th>
+        <th>Compte</th><th class="text-center">Statut</th><th class="text-end pe-4">Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for p in payouts %}
+        <tr>
+          <td class="ps-4 fw-700" style="color:var(--p);">#{{ p.id }}</td>
+          <td><div class="small fw-700">{{ p.created_at|date:"d M Y, H:i" }}</div></td>
+          <td><span class="badge bg-light text-dark fw-700">{{ p.get_method_display }}</span></td>
+          <td class="text-center fw-800">{{ p.amount|floatformat:0|intcomma }} <small>FCFA</small></td>
+          <td><div class="fw-700 small">{{ p.account_name }}</div></td>
+          <td><div class="small text-muted">{{ p.account_number }}{% if p.bank_name %} ({{ p.bank_name }}){% endif %}</div></td>
+          <td class="text-center">
+            {% if p.status == 'pending' %}<span class="b-pending">EN ATTENTE</span>
+            {% elif p.status == 'approved' %}<span class="b-approved">APPROUVÉ</span>
+            {% elif p.status == 'completed' %}<span class="b-completed">VERSÉ</span>
+            {% else %}<span class="b-rejected">REJETÉ</span>{% endif %}
+          </td>
+          <td class="text-end pe-4">
+            {% if p.status == 'pending' %}
+            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'approve' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success rounded-3 fw-700" title="Approuver"><i class="fas fa-check"></i></button></form>
+            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-danger rounded-3 fw-700" title="Rejeter"><i class="fas fa-times"></i></button></form>
+            {% elif p.status == 'approved' %}
+            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'complete' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary rounded-3 fw-700" title="Marquer comme versé"><i class="fas fa-check-double"></i></button></form>
+            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-danger rounded-3 fw-700" title="Rejeter"><i class="fas fa-times"></i></button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-5"><i class="fas fa-university fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucun retrait demandé.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

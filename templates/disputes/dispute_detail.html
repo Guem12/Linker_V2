@@ -54,7 +54,7 @@
                                 {% if evidence.submitted_by == dispute.opened_by %}
                                 <li class="list-group-item bg-transparent px-0">
                                     <i class="fas fa-paperclip text-muted me-2"></i>
-                                    <a href="{{ evidence.file.url }}" target="_blank">{{ evidence.file.name }}</a>
+                                    <a href="{{ evidence.file.url }}">{{ evidence.file.name }}</a>
                                 </li>
                                 {% endif %}
                             {% endfor %}
@@ -84,7 +84,7 @@
                                     {% if evidence.submitted_by != dispute.opened_by %}
                                     <li class="list-group-item bg-transparent px-0">
                                         <i class="fas fa-paperclip text-muted me-2"></i>
-                                        <a href="{{ evidence.file.url }}" target="_blank">{{ evidence.file.name }}</a>
+                                        <a href="{{ evidence.file.url }}">{{ evidence.file.name }}</a>
                                     </li>
                                     {% endif %}
                                 {% endfor %}
@@ -170,7 +170,7 @@
                         </div>
                     </div>
                     <div class="d-grid mt-4">
-                        <a href="{% if request.user == dispute.mission.client %}{% url 'client_request_detail' dispute.mission.id %}{% else %}{% url 'provider_request_detail' dispute.mission.id %}{% endif %}" class="btn btn-outline-secondary rounded-pill">
+                        <a href="{% if request.user == dispute.mission.client %}{% url 'client_request_list' %}{% else %}{% url 'provider_ongoing_missions' %}{% endif %}" class="btn btn-outline-secondary rounded-pill">
                             Aller à la mission
                         </a>
                     </div>

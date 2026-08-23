@@ -50,7 +50,7 @@
                         </td>
                         <td class="py-3 text-center">
                             {% if delivery.is_accepted %}
-                                <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(16, 185, 129, 0.12); color: var(--primary);">
+                                <span class="badge rounded-pill fw-600 px-3 py-2" style="background: rgba(59,130,246, 0.12); color: var(--primary);">
                                     <i class="fa-solid fa-check-circle me-1"></i>Accepté
                                 </span>
                             {% else %}
@@ -62,7 +62,7 @@
                         <td class="py-3">
                             {% if delivery.file %}
                             <a href="{{ delivery.file.url }}" target="_blank" class="btn btn-sm rounded-pill px-3 py-1 fw-medium"
-                               style="background: rgba(16, 185, 129, 0.12); color: var(--primary); font-size: 0.8rem;">
+                               style="background: rgba(59,130,246, 0.12); color: var(--primary); font-size: 0.8rem;">
                                 <i class="fa-solid fa-download me-1"></i>Télécharger
                             </a>
                             {% else %}
@@ -109,8 +109,8 @@
     {% else %}
 
     <!-- État vide -->
-    <div class="card border-0 shadow-sm text-center py-5 px-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.03), rgba(49, 46, 129, 0.03)); border: 2px dashed var(--glass-border) !important; border-radius: 20px;">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto" style="width: 90px; height: 90px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.08));">
+    <div class="card border-0 shadow-sm text-center py-5 px-4" style="background: linear-gradient(135deg, rgba(59,130,246, 0.03), rgba(49, 46, 129, 0.03)); border: 2px dashed var(--glass-border) !important; border-radius: 20px;">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4 mx-auto" style="width: 90px; height: 90px; background: linear-gradient(135deg, rgba(59,130,246, 0.08), rgba(5, 150, 105, 0.08));">
             <i class="fa-solid fa-box-open fa-2x" style="color: var(--primary); opacity: 0.55;"></i>
         </div>
         <h3 class="fw-800 mb-2" style="color: var(--text-main);">Aucun livrable pour l'instant</h3>

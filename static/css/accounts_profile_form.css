@@ -2,7 +2,7 @@
 
 .profile-card {
         background: var(--bg-card);
-        border: 1px solid rgba(16, 185, 129, 0.06);
+        border: 1px solid rgba(59,130,246, 0.06);
         border-radius: 28px;
         box-shadow: var(--shadow-lg);
         overflow: hidden;
@@ -21,7 +21,7 @@
         object-position: center;
         aspect-ratio: 1 / 1;
         border: 5px solid white;
-        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+        box-shadow: 0 10px 30px rgba(59,130,246, 0.2);
     }
     .avatar-placeholder-div {
         width: 100%; height: 100%;
@@ -31,7 +31,7 @@
         color: white;
         background: var(--gradient-primary);
         border: 5px solid white;
-        box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+        box-shadow: 0 10px 30px rgba(59,130,246, 0.2);
     }
     .avatar-edit-btn {
         position: absolute;
@@ -58,8 +58,8 @@
     }
 
     .custom-form-control {
-        background: rgba(16, 185, 129, 0.02) !important;
-        border: 1.5px solid rgba(16, 185, 129, 0.1) !important;
+        background: rgba(59,130,246, 0.02) !important;
+        border: 1.5px solid rgba(59,130,246, 0.1) !important;
         border-radius: 14px !important;
         padding: 0.75rem 1rem !important;
         transition: all 0.3s ease !important;
@@ -90,7 +90,7 @@
     }
 
     .profile-verification-border {
-        border-color: rgba(16, 185, 129, 0.08) !important;
+        border-color: rgba(59,130,246, 0.08) !important;
     }
 
     .provider-profile-card {
@@ -137,7 +137,7 @@
     .custom-form-control:focus {
         border-color: var(--primary) !important;
         background: var(--bg-card) !important;
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+        box-shadow: 0 0 0 4px rgba(59,130,246, 0.1) !important;
     }
 
     .section-title {
@@ -145,7 +145,7 @@
         color: var(--primary);
         margin-bottom: 1.5rem;
         padding-bottom: 0.75rem;
-        border-bottom: 2px solid rgba(16, 185, 129, 0.05);
+        border-bottom: 2px solid rgba(59,130,246, 0.05);
         display: flex; align-items: center; gap: 0.75rem;
     }
 
@@ -155,8 +155,8 @@
         margin-bottom: 0;
     }
     .choices__inner {
-        background: rgba(16, 185, 129, 0.02) !important;
-        border: 1.5px solid rgba(16, 185, 129, 0.1) !important;
+        background: rgba(59,130,246, 0.02) !important;
+        border: 1.5px solid rgba(59,130,246, 0.1) !important;
         border-radius: 14px !important;
         padding: 0.5rem 1rem !important;
         min-height: 50px;
@@ -173,13 +173,13 @@
     .choices__list--dropdown {
         background: var(--bg-card) !important;
         border-radius: 14px !important;
-        border: 1px solid rgba(16, 185, 129, 0.1) !important;
+        border: 1px solid rgba(59,130,246, 0.1) !important;
         box-shadow: var(--shadow-lg) !important;
         margin-top: 5px !important;
         z-index: 1000 !important;
     }
     .choices__item--selectable.is-highlighted {
-        background-color: rgba(16, 185, 129, 0.05) !important;
+        background-color: rgba(59,130,246, 0.05) !important;
         color: var(--primary) !important;
     }
 
@@ -228,3 +228,44 @@
     body.dark-mode .bg-light {
         background: rgba(255, 255, 255, 0.03) !important;
     }
+
+    /* ── Visibilité des badges de vérification ── */
+    .text-amber { color: #D97706 !important; }
+    .bg-soft-amber { background: rgba(245, 158, 11, 0.12) !important; }
+
+    /* Badge vérification en attente */
+    .profile-verification-border .badge.bg-soft-amber {
+        color: #D97706 !important;
+        background: rgba(245, 158, 11, 0.15) !important;
+    }
+    /* Badge vérifié — texte noir en mode clair */
+    .profile-verification-border .badge.bg-primary {
+        color: var(--text-main) !important;
+        background: rgba(59,130,246, 0.12) !important;
+    }
+
+    /* Bouton "Enregistrer" — garantir texte visible */
+    #profile-submit-btn {
+        background: var(--gradient-primary) !important;
+        border: none !important;
+        color: #ffffff !important;
+        border-radius: 16px;
+    }
+    #profile-submit-btn:hover {
+        opacity: 0.92;
+        transform: translateY(-1px);
+        color: #ffffff !important;
+    }
+    #profile-submit-btn .submit-text,
+    #profile-submit-btn i { color: #ffffff !important; }
+
+    /* Mode sombre — badges de vérification */
+    body.dark-mode .profile-verification-border .badge.bg-soft-amber {
+        color: #FCD34D !important;
+        background: rgba(245, 158, 11, 0.2) !important;
+    }
+    body.dark-mode .profile-verification-border .badge.bg-primary {
+        color: #93c5fd !important;
+        background: rgba(59,130,246, 0.15) !important;
+    }
+

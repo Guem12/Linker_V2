@@ -1,0 +1,207 @@
+/* ============================================================
+   Mes Formations (prestataire) — Liste
+   Design system Linker : variables --primary, --bg-card, etc.
+   ============================================================ */
+
+.edu-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.edu-stat-item {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    box-shadow: var(--glass-shadow);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.edu-stat-item:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+
+.edu-stat-item > i {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 1.15rem;
+    background: linear-gradient(135deg, rgba(59,130,246, 0.12), rgba(49, 46, 129, 0.10));
+    color: var(--primary);
+}
+
+.edu-stat-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text-main);
+}
+
+.edu-stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+/* Carte formation */
+.edu-card {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: var(--glass-shadow);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    overflow: hidden;
+}
+
+.edu-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.edu-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+    border-color: rgba(59,130,246, 0.25);
+}
+
+.edu-card:hover::before {
+    opacity: 1;
+}
+
+.edu-card-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    background: linear-gradient(135deg, rgba(59,130,246, 0.14), rgba(59,130,246, 0.05));
+    color: var(--primary);
+    margin-bottom: 1rem;
+}
+
+.edu-card-body {
+    padding-right: 3rem;
+}
+
+.edu-year-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: rgba(59,130,246, 0.10);
+    border: 1px solid rgba(59,130,246, 0.18);
+    padding: 0.25rem 0.6rem;
+    border-radius: 50px;
+    margin-bottom: 0.75rem;
+}
+
+.edu-card-body h5 {
+    font-size: 1.02rem;
+    line-height: 1.35;
+}
+
+.edu-school {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    opacity: 0.9;
+}
+
+.edu-mention {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #D97706;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    padding: 0.2rem 0.55rem;
+    border-radius: 50px;
+    margin-top: 0.5rem;
+}
+
+.edu-card-actions {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.edu-action-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-body);
+    border: 1px solid var(--glass-border);
+    transition: all 0.3s ease;
+}
+
+.edu-action-btn:hover {
+    transform: scale(1.1);
+    border-color: var(--primary);
+    background: rgba(59,130,246, 0.06);
+}
+
+/* Mode sombre : harmonisation */
+body.dark-mode .edu-stat-item,
+body.dark-mode .edu-card {
+    background: var(--bg-card-dark) !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
+}
+
+body.dark-mode .edu-card:hover {
+    border-color: rgba(4, 120, 87, 0.45) !important;
+}
+
+body.dark-mode .edu-stat-item > i {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+body.dark-mode .edu-school {
+    color: var(--text-muted-dark);
+    opacity: 0.75;
+}
+
+body.dark-mode .edu-action-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 767px) {
+    .edu-stats {
+        grid-template-columns: 1fr;
+    }
+    .edu-card-body {
+        padding-right: 2.5rem;
+    }
+}

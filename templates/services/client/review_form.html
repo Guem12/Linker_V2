@@ -45,7 +45,7 @@
 
             <h4 class="text-center fw-800 mb-1" style="color: var(--primary);">
 
-                {% with proposals=service_request.proposals.all %}{{ proposals.0.provider.get_full_name|default:proposals.0.provider.display_name }}{% endwith %}
+                {% with proposals=service_request.proposals.all %}{% with first=proposals.0 %}{% if first %}{{ first.provider.get_full_name|default:first.provider.display_name }}{% else %}Prestataire de la mission{% endif %}{% endwith %}{% endwith %}
 
             </h4>
 

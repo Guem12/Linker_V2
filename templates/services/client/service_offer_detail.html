@@ -11,7 +11,7 @@
 {% block extra_css %}
 
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/cl_service_offer_detail.css' %}">
+<link rel="stylesheet" href="{% static 'css/cl_service_offer_detail.css' %}?v=5">
 
 {% endblock %}
 
@@ -38,13 +38,13 @@
 
             <div class="d-flex align-items-center gap-3">
 
-                <span class="badge rounded-pill px-3 py-2 fw-800" style="background: var(--bg-card); color: var(--primary);">
+                <span class="badge badge-livraison rounded-pill px-3 py-2 fw-800">
 
                     <i class="fa-solid fa-clock me-1"></i> Livraison en {{ offer.delivery_days }} jours
 
                 </span>
 
-                <span class="badge text-white border border-white border-opacity-25 rounded-pill px-3 py-2 fw-800" style="background: rgba(255, 255, 255, 0.1);">
+                <span class="badge badge-securise rounded-pill px-3 py-2 fw-800">
 
                     <i class="fa-solid fa-shield-check me-1"></i> Paiement sécurisé
 
@@ -110,11 +110,13 @@
 
                                     </span>
 
+                                    {% if offer.provider.is_verified_profile %}
                                     <span class="small text-muted fw-600">
 
                                         <i class="fa-solid fa-check-circle text-success me-1"></i> Identité vérifiée
 
                                     </span>
+                                    {% endif %}
 
                                 </div>
 
@@ -280,6 +282,27 @@
 
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Forcer le fond slate en mode sombre (bypass CSS specificity de dashboard.css)
+(function() {
+    const isDark = document.documentElement.classList.contains('dark-mode') 
+        || document.body.classList.contains('dark-mode');
+    if (!isDark) return;
+
+    const slateGradient = 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
+
+    // Hero
+    const hero = document.querySelector('.offer-hero');
+    if (hero) hero.style.background = slateGradient;
+
+    // Pricing card
+    const pricing = document.querySelector('.pricing-card');
+    if (pricing) pricing.style.background = slateGradient;
+})();
+</script>
 {% endblock %}
 
 

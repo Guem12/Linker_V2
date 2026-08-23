@@ -1,28 +1,28 @@
-{% extends 'user_dashboard_base.html' %}
-
-{% block title %}Supprimer Offre | Linker{% endblock %}
-
-{% block user_content %}
-<div class="row justify-content-center animate-up">
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-lg p-5 text-center" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; border-radius: 24px;">
-            <div class="mb-4 text-danger">
-                <i class="fa-solid fa-trash-can fa-4x"></i>
-            </div>
-            <h2 class="fw-800 text-primary mb-3">Supprimer cette offre ?</h2>
-            <p class="mb-5" style="color: var(--text-muted);">Voulez-vous vraiment retirer l'offre <strong>"{{ object.title }}"</strong> ? Les clients ne pourront plus commander ce service directement.</p>
-            
-            <form method="post">
-                {% csrf_token %}
-                <div class="d-flex gap-3">
-                    <button type="submit" class="btn btn-danger px-5 py-3 fw-800 flex-grow-1 shadow rounded-pill" style="border: none;">Supprimer l'offre</button>
-                    <a href="{% url 'provider_services' %}" class="btn px-4 py-3 fw-700 rounded-pill text-decoration-none" style="background: var(--bg-body); border: 1px solid var(--glass-border); color: var(--text-muted);">Conserver l'offre</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-{% endblock %}
-
-
-
+{% extends 'user_dashboard_base.html' %}
+
+{% block title %}Supprimer Offre | Linker{% endblock %}
+
+{% block user_content %}
+<div class="row justify-content-center animate-up">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-lg p-5 text-center" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; border-radius: 24px;">
+            <div class="mb-4 text-danger">
+                <i class="fa-solid fa-trash-can fa-4x"></i>
+            </div>
+            <h2 class="fw-800 text-primary mb-3">Supprimer cette offre ?</h2>
+            <p class="mb-5" style="color: var(--text-muted);">Voulez-vous vraiment retirer l'offre <strong>"{{ object.title }}"</strong> ? Les clients ne pourront plus commander ce service directement.</p>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="d-flex gap-3">
+                    <button type="submit" class="btn btn-danger px-5 py-3 fw-800 flex-grow-1 shadow rounded-pill" style="border: none;">Supprimer l'offre</button>
+                    <a href="{% url 'provider_services' %}" class="btn px-4 py-3 fw-700 rounded-pill text-decoration-none" style="background: var(--bg-body); border: 1px solid var(--glass-border); color: var(--text-muted);">Conserver l'offre</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+

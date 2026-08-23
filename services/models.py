@@ -4,10 +4,10 @@ Module définissant le schéma de base de données (Models) de l'application 'se
 Ce fichier contient la structure complète de la base de données de la plateforme, organisée autour
 de plusieurs domaines fonctionnels clés :
 1. Données Géographiques : Quartier, Region
-2. Utilisateurs et Profils : User (Personnalisé), ProviderProfile, Experience, Education
+2. Utilisateurs et Profils : User (Personnalisé), ProviderProfile, Education
 3. Missions et Gigs : ServiceCategory, ServiceRequest, ServiceOffer
 4. Flux de travail : Proposal, Delivery, Review, Conversation, Message
-5. Abonnements et Facturation : SubscriptionPlan, UserSubscription, Invoice
+5. Abonnements et Facturation : SubscriptionPlan, UserSubscription
 6. Notifications et Modération : Notification, IssueReport, Report, ActivityLog
 
 Chaque modèle représente une table en base de données.
@@ -129,18 +129,18 @@ class Competence(models.Model):
         ('developpement_tech', 'Développement & Tech'),
         ('data_ia', 'Data & IA'),
         ('securite', 'Sécurité'),
-        ('design_creatif', 'Design & Créatif'),
-        ('business_support', 'Business & Support'),
+        ('business_support', 'Business & Support IT'),
+        ('design_graphique', 'Designer Graphique'),
+        ('ui_ux', 'UI/UX Design'),
     ]
     
     COMPETENCES_PRINCIPALES = [
         ('developpement_web', 'Développement Web'),
         ('applications_mobiles', 'Applications Mobiles'),
         ('cybersecurite', 'Cybersécurité'),
-        ('design_graphique', 'Design Graphique'),
-        ('design_ux', 'Design UI/UX'),
         ('devops', 'DevOps'),
         ('blockchain', 'Blockchain'),
+        ('data_science', 'Data Science'),
     ]
     
     TOUTES_COMPETENCES = [
@@ -151,36 +151,40 @@ class Competence(models.Model):
         ('cloud_computing', 'Cloud Computing (AWS/Azure/GCP)', 'developpement_tech'),
         ('base_donnees', 'Base de Données (SQL/NoSQL)', 'developpement_tech'),
         ('reseaux_telecoms', 'Réseaux et Télécoms', 'developpement_tech'),
-        
-        # Support technique
-        ('maintenance_informatique', 'Maintenance Informatique', 'business_support'),
-        
+        ('python', 'Python', 'developpement_tech'),
+        ('django', 'Django', 'developpement_tech'),
+        ('nodejs', 'Node.js', 'developpement_tech'),
+        ('react', 'React', 'developpement_tech'),
+        ('react_native', 'React Native', 'developpement_tech'),
+        ('flutter', 'Flutter', 'developpement_tech'),
+        ('postgresql', 'PostgreSQL', 'developpement_tech'),
+        ('apis_rest', 'APIs REST', 'developpement_tech'),
+        ('ui_ux_design', 'UI/UX Design', 'developpement_tech'),
         # Sécurité
         ('cybersecurite', 'Cybersécurité', 'securite'),
         ('reseaux_telecoms_sec', 'Réseaux et Télécoms', 'securite'),
-        
-        # Design & Créatif
-        ('design_graphique', 'Design Graphique', 'design_creatif'),
-        ('design_ux', 'Design UI/UX', 'design_creatif'),
-        ('photographie', 'Photographie', 'design_creatif'),
-        ('video_montage', 'Vidéo Montage', 'design_creatif'),
-        ('marketing_digital', 'Marketing Digital', 'design_creatif'),
-        
-        # Business & Support
-        ('redaction_web', 'Rédaction Web', 'business_support'),
-        ('traduction', 'Traduction', 'business_support'),
-        ('community_management', 'Community Management', 'business_support'),
-        ('assistance_virtuelle', 'Assistance Virtuelle', 'business_support'),
-        ('comptabilite', 'Comptabilité', 'business_support'),
-        ('gestion_projet', 'Gestion de Projet', 'business_support'),
-        ('referencement_seo', 'Référencement SEO', 'business_support'),
+        # Data & IA
+        ('data_science', 'Data Science', 'data_ia'),
+        ('machine_learning', 'Machine Learning', 'data_ia'),
+        # Business & Support IT
+        ('maintenance_informatique', 'Maintenance Informatique', 'business_support'),
+        ('help_desk', 'Help Desk / Support', 'business_support'),
+        ('consulting_it', 'Consulting IT', 'business_support'),
         ('ecommerce', 'E-commerce', 'business_support'),
         ('crm', 'CRM (Salesforce/Odoo)', 'business_support'),
         ('erp', 'ERP (SAP/Odoo)', 'business_support'),
-        ('maintenance_informatique', 'Maintenance Informatique', 'business_support'),
-        ('help_desk', 'Help Desk / Support', 'business_support'),
-        ('formation_coaching', 'Formation / Coaching', 'business_support'),
-        ('consulting_it', 'Consulting IT', 'business_support'),
+        # UI/UX Design
+        ('design_ui', "Design d'interfaces (UI)", 'ui_ux'),
+        ('experience_utilisateur', 'Expérience utilisateur (UX)', 'ui_ux'),
+        ('prototypage_figma', 'Prototypage (Figma)', 'ui_ux'),
+        ('design_system', 'Design System', 'ui_ux'),
+        # Designer Graphique
+        ('logo_identite', 'Logo & Identité visuelle', 'design_graphique'),
+        ('charte_graphique', 'Charte graphique & Branding', 'design_graphique'),
+        ('illustration_numerique', 'Illustration numérique', 'design_graphique'),
+        ('supports_print', 'Flyers, affiches & supports print', 'design_graphique'),
+        ('motion_design', 'Motion Design & Animation', 'design_graphique'),
+        ('packaging_plv', 'Packaging & PLV', 'design_graphique'),
     ]
     
     nom = models.CharField(max_length=100, verbose_name="Nom de la compétence")
@@ -302,6 +306,12 @@ class ServiceRequest(models.Model):
                 name='unique_active_request_per_offer'
             )
         ]
+        indexes = [
+            models.Index(fields=['client', 'status'], name='idx_sr_client_status'),
+            models.Index(fields=['client', '-created_at'], name='idx_sr_client_date'),
+            models.Index(fields=['status', '-created_at'], name='idx_sr_status_date'),
+            models.Index(fields=['category', 'status'], name='idx_sr_cat_status'),
+        ]
 
     def __str__(self):
         return self.title
@@ -393,13 +403,28 @@ class Transaction(models.Model):
     payment_id = models.CharField(max_length=100, unique=True, null=True, blank=True, verbose_name="ID Transaction")
     service_request = models.ForeignKey('ServiceRequest', on_delete=models.SET_NULL, null=True, blank=True)
     subscription_ref = models.ForeignKey('Subscription', on_delete=models.SET_NULL, null=True, blank=True)
-    
+
+    # Commission plateforme
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=4, default=0,
+        verbose_name="Taux de commission appliqué",
+    )
+    commission_fcfa = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        verbose_name="Commission perçue (FCFA)",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Transaction"
         verbose_name_plural = "Transactions"
+
+    @property
+    def net_amount(self):
+        """Montant net versé au prestataire après commission."""
+        return self.amount - self.commission_fcfa
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} - {self.amount} FCFA ({self.status})"
@@ -463,66 +488,6 @@ class SubscriptionPlan(models.Model):
         return f"{self.name} ({self.price_fcfa} FCFA)"
 
 
-class AccountManager(models.Model):
-    """
-    Gestionnaire de compte dédié aux abonnés Business / Entreprise.
-    Une personne de l'équipe Linker assignée comme interlocuteur privilégié
-    d'un client (onboarding, accompagnement, escalade prioritaire).
-    """
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='account_manager_profile',
-        verbose_name="Compte utilisateur"
-    )
-    title = models.CharField(max_length=100, blank=True, verbose_name="Fonction / Titre")
-    phone_number = models.CharField(max_length=15, blank=True, verbose_name="Téléphone")
-    whatsapp_available = models.BooleanField(default=False, verbose_name="Disponible sur WhatsApp")
-    bio = models.TextField(blank=True, verbose_name="Présentation")
-    is_active = models.BooleanField(default=True, verbose_name="Actif")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        verbose_name = "Gestionnaire de compte"
-        verbose_name_plural = "Gestionnaires de compte"
-        ordering = ['user__first_name', 'user__last_name']
-
-    def __str__(self):
-        name = self.user.get_full_name() or self.user.username
-        return f"{name} ({self.title})" if self.title else name
-
-    @property
-    def display_name(self):
-        return self.user.get_full_name() or self.user.username
-
-    @property
-    def email(self):
-        return self.user.email
-
-    @classmethod
-    def get_next_available(cls):
-        """
-        Retourne le gestionnaire actif avec le moins d'abonnements Business/Entreprise
-        en cours (répartition équitable, round-robin).
-        """
-        from django.db.models import Count
-        now = timezone.now()
-        return (
-            cls.objects.filter(is_active=True)
-            .annotate(
-                workload=Count(
-                    'managed_subscriptions',
-                    filter=models.Q(
-                        managed_subscriptions__is_active=True,
-                        managed_subscriptions__end_date__gt=now,
-                    )
-                )
-            )
-            .order_by('workload', 'id')
-            .first()
-        )
-
-
 def ensure_default_subscription_plans():
     """Crée les plans de base si la table est vide pour garantir l'affichage des tarifs."""
     default_plans = [
@@ -538,7 +503,7 @@ def ensure_default_subscription_plans():
             "is_featured": False,
         },
         {
-            "name": "Pro",
+            "name": "Premium",
             "price_fcfa": 5000,
             "duration_days": 30,
             "max_proposals_per_month": 20,
@@ -549,7 +514,7 @@ def ensure_default_subscription_plans():
             "is_featured": True,
         },
         {
-            "name": "Entreprise",
+            "name": "Business",
             "price_fcfa": 15000,
             "duration_days": 30,
             "max_proposals_per_month": -1,
@@ -567,9 +532,9 @@ def ensure_default_subscription_plans():
         normalized = plan_data["name"].lower()
         if "gratuit" in normalized:
             alias_candidates.extend(["Offre Gratuite", "Gratuit"])
-        elif "pro" in normalized:
+        elif "premium" in normalized or "pro" in normalized:
             alias_candidates.extend(["Offre Premium", "Premium", "Pro"])
-        elif "entreprise" in normalized or "business" in normalized:
+        elif "business" in normalized or "entreprise" in normalized:
             alias_candidates.extend(["Offre Business", "Business", "Entreprise"])
 
         plan = None
@@ -612,15 +577,6 @@ class Subscription(models.Model):
     start_date = models.DateTimeField(auto_now_add=True)
     end_date = models.DateTimeField(verbose_name="Date de fin")
     is_active = models.BooleanField(default=True, verbose_name="Actif")
-    managed_by = models.ForeignKey(
-        AccountManager,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='managed_subscriptions',
-        verbose_name="Gestionnaire de compte dédié"
-    )
-
     def is_valid(self):
         return self.is_active and self.end_date > timezone.now()
 
@@ -715,7 +671,7 @@ class Notification(models.Model):
         DISPUTE_RESPONSE_DUE = 'litige_rappel', 'Rappel de réponse au litige'
         DISPUTE_RESOLVED = 'litige_resolu', 'Litige résolu'
         REPORT_SUBMITTED = 'signalement_soumis', 'Signalement soumis'
-        ACCOUNT_MANAGER_ASSIGNED = 'gestionnaire_assigne', 'Gestionnaire de compte assigné'
+        VERIFICATION_REJECTED = 'verification_refusee', 'Vérification refusée'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -731,6 +687,9 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'is_read', '-created_at'], name='idx_notif_user_read'),
+        ]
 
     def __str__(self):
         return f"Notification pour {self.user.username}: {self.title}"
@@ -1222,49 +1181,6 @@ class Delivery(models.Model):
         return f"Livraison pour {self.service_request.title} par {self.provider.username}"
 
 
-class Invoice(models.Model):
-    """
-    Gère la facturation liée à une mission. 
-    Créée par le prestataire, payée par le client.
-    """
-    class Status(models.TextChoices):
-        PENDING = 'pending', 'En attente'
-        PAID = 'paid', 'Payée'
-        CANCELLED = 'cancelled', 'Annulée'
-
-    service_request = models.ForeignKey(
-        ServiceRequest, 
-        on_delete=models.CASCADE, 
-        related_name='invoices',
-        verbose_name="Demande associée"
-    )
-    provider = models.ForeignKey(
-        settings.AUTH_USER_MODEL, 
-        on_delete=models.CASCADE,
-        related_name='invoices_issued',
-        verbose_name="Prestataire"
-    )
-    amount_fcfa = models.IntegerField(default=0, verbose_name="Montant en FCFA")
-    description = models.TextField(blank=True, verbose_name="Détails de la facturation")
-    status = models.CharField(
-        max_length=20, 
-        choices=Status.choices, 
-        default=Status.PENDING,
-        verbose_name="Statut",
-        db_index=True
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    paid_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        verbose_name = "Facture"
-        verbose_name_plural = "Factures"
-
-    def __str__(self):
-        return f"Facture {self.id} - {self.amount_fcfa} FCFA ({self.get_status_display()})"
-
-
 class ClientReview(models.Model):
     """Évaluation d'un client par un prestataire"""
     rating = models.IntegerField(
@@ -1433,6 +1349,127 @@ class SupportMessage(models.Model):
         return f"Message de {self.sender.username} sur {self.ticket.subject}"
 
 
+class PlatformConfig(models.Model):
+    """Configuration globale de la plateforme (taux de commission, etc.)."""
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=4, default=0.1000,
+        verbose_name="Taux de commission (0.10 = 10 %)",
+        help_text="Pourcentage prélevé sur chaque transaction libérée. Ex : 0.1000 = 10 %",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='platform_configs',
+    )
+
+    class Meta:
+        verbose_name = "Configuration plateforme"
+        verbose_name_plural = "Configurations plateforme"
+
+    def __str__(self):
+        return f"Commission : {self.commission_rate * 100:.1f} %"
+
+    @classmethod
+    def get_commission_rate(cls):
+        """Retourne le taux de commission actuel (ou 10 % par défaut)."""
+        config = cls.objects.first()
+        return config.commission_rate if config else Decimal('0.1000')
+
+
+class PlatformWallet(models.Model):
+    """Portefeuille de la plateforme — accumule les commissions perçues."""
+    balance = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0,
+        verbose_name="Solde disponible (FCFA)",
+    )
+    total_earned = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0,
+        verbose_name="Total commissions reçues (FCFA)",
+    )
+    total_withdrawn = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0,
+        verbose_name="Total viré en banque (FCFA)",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Wallet plateforme"
+        verbose_name_plural = "Wallets plateforme"
+
+    def __str__(self):
+        return f"Wallet plateforme : {self.balance} FCFA"
+
+    @classmethod
+    def get_wallet(cls):
+        """Retourne (ou crée) l'unique wallet plateforme."""
+        wallet, _ = cls.objects.get_or_create(id=1)
+        return wallet
+
+
+class PlatformPayout(models.Model):
+    """Retrait bancaire / Mobile Money du wallet plateforme vers le compte entreprise."""
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'En attente'
+        APPROVED = 'approved', 'Approuvé'
+        COMPLETED = 'completed', 'Versé'
+        REJECTED = 'rejected', 'Rejeté'
+
+    amount = models.DecimalField(
+        max_digits=14, decimal_places=2,
+        verbose_name="Montant à virer (FCFA)",
+    )
+    method = models.CharField(
+        max_length=30,
+        choices=[
+            ('bank_transfer', 'Virement bancaire'),
+            ('orange_money', 'Orange Money'),
+            ('wave', 'Wave'),
+            ('mobicash', 'Mobicash'),
+        ],
+        default='bank_transfer',
+        verbose_name="Méthode de virement",
+    )
+    account_name = models.CharField(
+        max_length=200, verbose_name="Nom du bénéficiaire",
+    )
+    account_number = models.CharField(
+        max_length=100, verbose_name="Numéro de compte / téléphone",
+    )
+    bank_name = models.CharField(
+        max_length=200, blank=True, verbose_name="Banque / opérateur",
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices,
+        default=Status.PENDING, db_index=True,
+    )
+    reference = models.CharField(
+        max_length=100, blank=True,
+        verbose_name="Référence du virement",
+    )
+    # Double validation
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='platform_payouts_approved',
+        verbose_name="Approuvé par",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    processed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='platform_payouts_processed',
+        verbose_name="Versé par",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Retrait plateforme"
+        verbose_name_plural = "Retraits plateforme"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Retrait {self.amount} FCFA — {self.get_status_display()}"
+
+
 class AdminPreferences(models.Model):
     """Préférences persistantes de l'administrateur (thème, langue, notifications…)"""
 
@@ -1510,4 +1547,70 @@ class WithdrawalRequest(models.Model):
     def __str__(self):
         return f"Retrait de {self.amount} FCFA par {self.provider.username} ({self.get_status_display()})"
 
+
+class VerificationRequest(models.Model):
+    """
+    Historique de vérification de profil.
+
+    Depuis la simplification du processus, plus aucun document d'identité
+    (CNI, passeport) ni document d'entreprise (RCCM, NIF) n'est exigé : le
+    prestataire dont le profil est complet (score 100/100) obtient le badge
+    « Profil Vérifié » instantanément, sans revue administrative. Le champ
+    document reste disponible pour l'historique des anciennes demandes
+    soumises avant cette évolution.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'En attente'
+        APPROVED = 'approved', 'Approuvée'
+        REJECTED = 'rejected', 'Rejetée'
+
+    class DocumentType(models.TextChoices):
+        CNI = 'cni', "Carte Nationale d'Identité (CNI)"
+        PASSPORT = 'passeport', 'Passeport'
+        PERMIS = 'permis', 'Permis de conduire'
+        AUTRE = 'autre', 'Autre document officiel'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='verification_requests'
+    )
+    document = models.FileField(
+        upload_to='verifications/',
+        verbose_name="Pièce justificative (PDF, JPG ou PNG)",
+        null=True,
+        blank=True,
+    )
+    document_type = models.CharField(
+        max_length=20,
+        choices=DocumentType.choices,
+        default=DocumentType.CNI,
+        verbose_name="Type de pièce"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+        verbose_name="Statut"
+    )
+    admin_comment = models.TextField(blank=True, verbose_name="Commentaire de l'administrateur")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verification_reviews'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Demande de vérification"
+        verbose_name_plural = "Demandes de vérification"
+
+    def __str__(self):
+        return f"Vérification de {self.user.username} ({self.get_status_display()})"
 

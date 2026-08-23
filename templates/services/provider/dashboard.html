@@ -19,9 +19,9 @@
         <div class="col-12">
         
         <!-- Dashboard Hero Banner -->
-        <div class="hero-banner-v2 position-relative overflow-hidden mb-4 mb-lg-5 shadow-sm" style="background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.05) 100%); border-radius: 24px; border: 1px solid var(--primary); padding: clamp(1.5rem, 4vw, 2.5rem);">
+        <div class="hero-banner-v2 position-relative overflow-hidden mb-4 mb-lg-5 shadow-sm" style="background: linear-gradient(135deg, var(--bg-card) 0%, rgba(59,130,246, 0.05) 100%); border-radius: 24px; border: 1px solid var(--primary); padding: clamp(1.5rem, 4vw, 2.5rem);">
             <!-- Decorative background elements -->
-            <div class="position-absolute top-0 end-0" style="width: 300px; height: 300px; background: radial-gradient(circle, rgba(16, 185, 129,0.1) 0%, transparent 70%); border-radius: 50%; transform: translate(30%, -30%);"></div>
+            <div class="position-absolute top-0 end-0" style="width: 300px; height: 300px; background: radial-gradient(circle, rgba(59,130,246,0.1) 0%, transparent 70%); border-radius: 50%; transform: translate(30%, -30%);"></div>
             <div class="position-absolute bottom-0 start-0" style="width: 200px; height: 200px; background: radial-gradient(circle, rgba(6,182,212,0.08) 0%, transparent 70%); border-radius: 50%; transform: translate(-30%, 30%);"></div>
             
             <div class="row align-items-center position-relative z-index-2 g-4">
@@ -36,7 +36,7 @@
                     </a>
                 </div>
                 <div class="col-lg-5">
-                    <div class="glass-panel p-3 p-sm-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: 0 8px 32px rgba(16, 185, 129,0.05); backdrop-filter: blur(10px);">
+                    <div class="glass-panel p-3 p-sm-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: 0 8px 32px rgba(59,130,246,0.05); backdrop-filter: blur(10px);">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="fw-800 mb-0" style="color: var(--text-main); font-size: 0.9rem;">Performance Globale</h6>
                             <div class="badge badge-soft-success"><i class="fas fa-star text-warning me-1"></i> Presta Pro</div>
@@ -51,6 +51,67 @@
                                 <div class="fs-3 fw-900 text-dark animate-num" style="font-size: clamp(1.3rem, 3.5vw, 1.8rem);">{{ reputation_score|default:"0.0"|floatformat:"1" }}</div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profil & Vérification -->
+        <div class="card border-0 shadow-sm p-4 rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span class="verification-ping" style="position: absolute; inset: -3px; border-radius: 18px; border: 2px solid rgba(59,130,246,0.3); animation: verification-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+                        </div>
+                        <div>
+                            <h5 class="fw-800 mb-0" style="color: var(--text-main); font-size: 1.05rem;">Complétude du profil</h5>
+                            <div class="small fw-600" style="color: var(--text-dim);">Étape 1 de la vérification — plus votre profil est complet, plus vous inspirez confiance.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="flex-grow-1 progress" style="height: 10px; border-radius: 10px; background: rgba(0,0,0,0.08);">
+                            <div class="progress-bar {% if profile_completeness >= 70 %}bg-primary{% elif profile_completeness >= 40 %}bg-warning{% else %}bg-danger{% endif %}" data-width="{{ profile_completeness|default:0 }}" style="border-radius: 10px; {% if profile_completeness >= 70 %}background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%) !important;{% endif %}"></div>
+                        </div>
+                        <span class="fs-5 fw-900" style="color: var(--primary);">{{ profile_completeness|default:0 }}%</span>
+                    </div>
+                    {% if profile_missing_items %}
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        {% for item in profile_missing_items %}
+                        <a href="{{ item.url }}" class="btn btn-sm btn-light border fw-700 text-decoration-none" style="font-size: 0.72rem; border-radius: 20px; color: var(--text-muted); background: var(--bg-body); border-color: var(--glass-border) !important;">
+                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, #f59e0b);"></i> {{ item.label }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="small fw-700 mt-2" style="color: var(--primary);"><i class="fa-solid fa-circle-check me-1"></i> Profil complet — vous êtes prêt à être vérifié !</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-5">
+                    <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-center" style="background: var(--bg-body); border: 1px dashed var(--glass-border);">
+                        <div class="small fw-800 text-muted text-uppercase mb-2" style="font-size: 0.68rem; letter-spacing: 0.06em;">Vérification du compte</div>
+                        {% if user.is_verified_profile %}
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge verified-status-badge bg-soft-success text-success fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-check me-1"></i> PROFIL VÉRIFIÉ</span>
+                            </div>
+                            <div class="small text-muted">Votre badge est visible sur votre vitrine publique. Les clients vous font davantage confiance.</div>
+                        {% elif verification_request.status == 'pending' %}
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-soft-warning text-warning fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-hourglass-half me-1"></i> EN ATTENTE DE REVUE</span>
+                            </div>
+                            <div class="small text-muted mb-3">Votre demande de vérification est en cours d'examen par notre équipe.</div>
+                            <a href="{% url 'provider_verification_request' %}" class="btn btn-sm btn-outline-primary fw-800 rounded-pill align-self-start" style="font-size: 0.75rem;"><i class="fa-solid fa-clock-rotate-left me-1"></i> Suivre ma demande</a>
+                        {% elif verification_request.status == 'rejected' %}
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-soft-danger text-danger fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-xmark me-1"></i> DEMANDE REFUSÉE</span>
+                            </div>
+                            <div class="small text-muted mb-2"><i class="fa-solid fa-comment me-1"></i> {{ verification_request.admin_comment|default:"Les informations fournies étaient insuffisantes." }}</div>
+                            <a href="{% url 'provider_verification_request' %}" class="btn btn-sm btn-primary fw-800 rounded-pill align-self-start" style="font-size: 0.75rem;"><i class="fa-solid fa-rotate me-1"></i> Renvoyer une demande</a>
+                        {% else %}
+                            <div class="small text-muted mb-3">Complétez votre profil puis envoyez une demande de vérification. Un administrateur examinera votre dossier.</div>
+                            <a href="{% url 'provider_verification_request' %}" class="btn btn-sm btn-primary fw-800 rounded-pill align-self-start" style="font-size: 0.75rem;"><i class="fa-solid fa-paper-plane me-1"></i> Envoyer une demande</a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -89,8 +150,8 @@
                     </div>
                     <div class="progress mb-2" style="height: 6px; border-radius: 10px; background: rgba(0,0,0,0.08);">
                         <div class="progress-bar {% if quota_proposals.percentage > 80 %}bg-danger{% else %}bg-primary{% endif %}" 
-                             data-width="{{ quota_proposals.percentage|default:0 }}"
-                             style="border-radius: 10px;"></div>
+                             data-width="{{ quota_proposals.percentage|default:0|floatformat:0 }}"
+                             style="border-radius: 10px; {% if quota_proposals.percentage <= 80 %}background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%) !important;{% endif %}"></div>
                     </div>
                     {% if quota_proposals.percentage > 85 %}
                         <a href="{% url 'subscription_upgrade' %}" class="btn btn-sm btn-link text-danger p-0 fw-800 text-decoration-none" style="font-size: 0.7rem;">
@@ -100,50 +161,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Gestionnaire de compte dédié -->
-        {% if account_manager %}
-        <div class="row g-3 mb-4">
-            <div class="col-12">
-                <div class="p-3 p-md-4 rounded-4 card-default">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 56px; height: 56px; background: var(--gradient-primary); font-size: 1.2rem; flex-shrink: 0;">
-                                {{ account_manager.display_name|slice:":1"|upper }}
-                            </div>
-                            <div>
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <h6 class="fw-800 mb-0" style="color: var(--text-main);">{{ account_manager.display_name }}</h6>
-                                    <span class="badge rounded-pill" style="background: rgba(16,185,129,0.12); color: #047857; font-size: 0.65rem;">
-                                        <i class="fa-solid fa-user-tie me-1"></i>{{ account_manager.title|default:"Gestionnaire de compte" }}
-                                    </span>
-                                </div>
-                                <p class="small text-muted mb-1"><i class="fa-solid fa-headset me-1"></i>Votre gestionnaire de compte dédié — accompagnement et support prioritaire</p>
-                                {% if account_manager.bio %}<p class="small text-muted mb-0">{{ account_manager.bio }}</p>{% endif %}
-                            </div>
-                        </div>
-                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                            {% if account_manager.email %}
-                            <a href="mailto:{{ account_manager.email }}" class="btn btn-sm btn-primary rounded-pill fw-700">
-                                <i class="fa-solid fa-envelope me-1"></i> Contacter
-                            </a>
-                            {% endif %}
-                            {% if account_manager.phone_number %}
-                            <a href="tel:{{ account_manager.phone_number }}" class="btn btn-sm btn-outline-primary rounded-pill fw-700">
-                                <i class="fa-solid fa-phone me-1"></i> {{ account_manager.phone_number }}
-                            </a>
-                            {% endif %}
-                            {% if account_manager.whatsapp_available and account_manager.phone_number %}
-                            <a href="https://wa.me/{{ account_manager.phone_number|cut:' '|cut:'+' }}" target="_blank" rel="noopener" class="btn btn-sm fw-700" style="background:#25D366; color:#fff;">
-                                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
-                            </a>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% endif %}
 
         <!-- KPIs Header -->
         <div class="row g-3 mb-5">
@@ -221,7 +238,7 @@
                                 <div class="flex-grow-1">
                                     <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
                                     <div class="d-flex gap-3 small fw-600 text-muted">
-                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}</span>
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
                                         <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|intcomma }} FCFA</span>
                                     </div>
                                 </div>
@@ -239,11 +256,7 @@
                                         <i class="fa-solid fa-star"></i> Noter le client
                                     </a>
                                     {% endif %}
-                                    {% if proposal.service_request.status == 'terminee' %}
-                                    <a href="{% url 'provider_invoice_new' proposal.service_request.id %}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Générer une facture">
-                                        <i class="fa-solid fa-file-invoice-dollar me-1"></i> Facturer
-                                    </a>
-                                    {% endif %}
+
                                     <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn btn-light btn-sm border rounded-pill px-3">
                                         <i class="fa-solid fa-message"></i>
                                     </a>
@@ -280,7 +293,7 @@
                                 <div class="flex-grow-1">
                                     <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
                                     <div class="d-flex gap-3 small fw-600 text-muted">
-                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}</span>
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
                                         <span class="text-success"><i class="fa-solid fa-check-circle me-1"></i> Mission Terminée</span>
                                     </div>
                                 </div>
@@ -307,7 +320,7 @@
                     </div>
                     
                     {% if hidden_reviews_count > 0 %}
-                    <div class="alert alert-info border-0 shadow-sm p-3 mb-4 rounded-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(16, 185, 129, 0.05)); border-left: 4px solid var(--accent) !important;">
+                    <div class="alert alert-info border-0 shadow-sm p-3 mb-4 rounded-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(59,130,246, 0.05)); border-left: 4px solid var(--accent) !important;">
                         <div class="d-flex gap-2">
                             <i class="fa-solid fa-lock-open mt-1" style="color: var(--accent);"></i>
                             <div>
@@ -443,8 +456,8 @@
         const loading = document.getElementById('chartLoading');
         // Couleurs du graphique : pas de vert en mode sombre
         const isDark = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
-        const chartLine = isDark ? '#e2e8f0' : '#10B981';
-        const chartFill = isDark ? 'rgba(226, 232, 240, 0.1)' : 'rgba(16, 185, 129, 0.1)';
+        const chartLine = isDark ? '#e2e8f0' : '#3b82f6';
+        const chartFill = isDark ? 'rgba(226, 232, 240, 0.1)' : 'rgba(59,130,246, 0.1)';
         
         loading.style.display = 'block';
         

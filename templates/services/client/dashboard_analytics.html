@@ -442,19 +442,19 @@ if (document.documentElement.classList.contains('dark-mode') || document.body.cl
 
 const isDarkMode = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
 
-const tickColor = isDarkMode ? 'rgba(255, 255, 255, 0.9)' : 'rgba(16, 185, 129, 0.6)';
+const tickColor = isDarkMode ? 'rgba(255, 255, 255, 0.9)' : 'rgba(59,130,246, 0.6)';
 
-const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(16, 185, 129, 0.05)';
+const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(59,130,246, 0.05)';
 
 
 
 const themeColors = {
 
-    primary: '#10B981',
+    primary: '#3b82f6',
 
     secondary: '#312E81',
 
-    success: '#10B981',
+    success: '#3b82f6',
 
     warning: '#F59E0B',
 
@@ -484,7 +484,7 @@ const spendingChart = new Chart(spendingCtx, {
 
             borderColor: themeColors.primary,
 
-            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+            backgroundColor: 'rgba(59,130,246, 0.05)',
 
             borderWidth: 3,
 
@@ -512,7 +512,7 @@ const spendingChart = new Chart(spendingCtx, {
 
             borderColor: themeColors.success,
 
-            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+            backgroundColor: 'rgba(59,130,246, 0.05)',
 
             borderWidth: 2,
 
@@ -650,7 +650,7 @@ const categoryChart = new Chart(categoryCtx, {
 
             backgroundColor: [
 
-                '#10B981', '#312E81', '#10B981', '#F59E0B',
+                '#3b82f6', '#312E81', '#3b82f6', '#F59E0B',
 
                 '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16',
 
@@ -734,7 +734,7 @@ const trendsChart = new Chart(trendsCtx, {
 
                 data: spendingData.spent || [],
 
-                backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                backgroundColor: 'rgba(59,130,246, 0.7)',
 
                 borderRadius: 10,
 
@@ -854,7 +854,7 @@ function updateCategoryStats() {
 
     const percentages = categoryData.percentages || [];
 
-    const colors = ['#10B981', '#312E81', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16'];
+    const colors = ['#3b82f6', '#312E81', '#3b82f6', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16'];
 
     
 

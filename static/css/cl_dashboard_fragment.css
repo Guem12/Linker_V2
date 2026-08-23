@@ -18,13 +18,13 @@
 
         color: white !important;
 
-        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        box-shadow: 0 4px 15px rgba(59,130,246, 0.2);
 
     }
 
     .nav-pills .nav-link:not(.active):hover {
 
-        background: rgba(16, 185, 129, 0.05);
+        background: rgba(59,130,246, 0.05);
 
         color: var(--primary) !important;
 

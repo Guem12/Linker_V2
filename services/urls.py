@@ -28,6 +28,8 @@ from .views import (
 )
 from .client_views import (
     ClientDashboardView,
+    ClientDashboardStatsAPIView,
+    ClientVerificationRequestView,
     ClientRequestListView,
     ClientOngoingMissionsView,
     ClientRequestCreateView,
@@ -59,8 +61,6 @@ from .client_views import (
     # Nouvelles fonctionnalités
     ClientDeliveryListView,
     ClientDeliveryAcceptView,
-    ClientInvoiceListView,
-    ClientInvoicePayView,
     ReportIssueView,
     IssueDetailView,
     ClientArchivesView,
@@ -77,7 +77,7 @@ from .payment_views import (
     InitiateProjectPaymentView, PaymentSimulatorView, 
     ReleaseFundsView, InitiateSubscriptionView,
     TransactionHistoryView, DemoActivateSubscriptionView,
-    DownloadInvoiceView
+    DownloadReceiptView
 )
 from .provider_views import (
     ProviderDashboardView,
@@ -85,11 +85,14 @@ from .provider_views import (
     ProviderPortfolioCreateView,
     ProviderPortfolioUpdateView,
     ProviderPortfolioDeleteView,
+    ProviderEducationListView,
+    ProviderEducationCreateView,
+    ProviderEducationUpdateView,
+    ProviderEducationDeleteView,
     ProviderServiceOfferListView,
     ProviderServiceOfferCreateView,
     ProviderServiceOfferUpdateView,
     ProviderServiceOfferDeleteView,
-    ProviderProfileEnrichedView,
     ProviderAvailableRequestsView,
     ProviderProposalCreateView,
     ProviderOngoingMissionsView,
@@ -101,13 +104,12 @@ from .provider_views import (
     ProviderStartConversationView,
     ProviderReviewReplyView,
     ProviderDeliveryCreateView,
-    ProviderInvoiceCreateView,
     ProviderClientReviewCreateView,
     ProviderEarningsAnalyticsAPIView,
     ProviderDeliveryListView,
-    ProviderInvoiceListView,
     ProviderWithdrawalCreateView,
     ProviderTransactionHistoryView,
+    ProviderVerificationRequestView,
 )
 from .support_views import (
     SupportTicketListView,
@@ -118,12 +120,15 @@ from .admin_views import (
     AdminLoginView,
     AdminDashboardView,
     AdminClientListView,
+    AdminAdminListView,
+    AdminAdminCreateView,
     AdminInfluentialProvidersView,
     AdminHyperactiveClientsView,
-    AdminAdminListView,
     AdminUserDetailView,
     AdminUserToggleActiveView,
     AdminUserVerifyProfileView,
+    AdminVerificationRequestsView,
+    AdminVerificationReviewView,
     AdminUserCreateView,
     AdminReportListView,
     AdminReportDetailView,
@@ -141,8 +146,6 @@ from .admin_views import (
     AdminSettingsView,
     AdminExportProvidersCSV,
     AdminAssignProviderView,
-    AdminInvoiceListView,
-    AdminInvoiceTogglePaidView,
     AdminWithdrawalListView,
     AdminWithdrawalActionView,
     AdminDeliveryListView,
@@ -159,7 +162,6 @@ from .admin_views import (
     AdminSlaPerformanceView,
     AdminRequestDetailView,
     AdminRequestDeleteView,
-    AdminInvoiceDetailView,
     AdminCategoryCreateView,
     AdminCategoryDeleteView,
     AdminSubscriptionListView,
@@ -167,13 +169,17 @@ from .admin_views import (
     AdminSubscriptionPlanListView,
     AdminSubscriptionPlanUpdateView,
     AdminUserSubscriptionListView,
-    AdminAccountManagerListView,
-    AdminAccountManagerCreateView,
-    AdminAccountManagerUpdateView,
     AdminMarkNotificationReadView,
     AdminMarkAllNotificationsReadView,
     AdminSuspendedAccountsListView,
     AdminDeletedAccountsListView,
+    AdminAccountingView,
+    AdminAccountingExportView,
+    AdminUpdateCommissionRateView,
+    AdminPlatformPayoutListView,
+    AdminPlatformPayoutCreateView,
+    AdminPlatformPayoutActionView,
+    AdminForgotPasswordView,
 )
 
 from .dispute_views import (
@@ -196,6 +202,8 @@ urlpatterns = [
 
     # Client-specific routes
     path('client/dashboard/', ClientDashboardView.as_view(), name='client_dashboard'),
+    path('api/client/dashboard-stats/', ClientDashboardStatsAPIView.as_view(), name='client_dashboard_stats_api'),
+    path('client/verification/', ClientVerificationRequestView.as_view(), name='client_verification_request'),
     path('client/wallet/', ClientWalletView.as_view(), name='client_wallet'),
     path('client/wallet/deposit/', ClientDepositView.as_view(), name='client_deposit'),
     path('client/requests/', ClientRequestListView.as_view(), name='client_request_list'),
@@ -275,26 +283,29 @@ urlpatterns = [
     path('payment/simulator/<str:transaction_id>/', PaymentSimulatorView.as_view(), name='payment_simulator'),
     path('payment/project/release/<int:request_id>/', ReleaseFundsView.as_view(), name='payment_project_release'),
     path('transactions/', TransactionHistoryView.as_view(), name='transaction_history'),
-    path('transactions/<int:transaction_id>/invoice/', DownloadInvoiceView.as_view(), name='download_invoice'),
+    path('transactions/<int:transaction_id>/receipt/', DownloadReceiptView.as_view(), name='download_receipt'),
 
-    path('client/request/<int:request_id>/invoices/', ClientInvoiceListView.as_view(), name='client_request_invoices'),
-    path('client/invoice/<int:invoice_id>/pay/', ClientInvoicePayView.as_view(), name='client_invoice_pay'),
+
     
     # ========================================
     # ROUTES PRESTATAIRE
     # ========================================
     path('provider/dashboard/', ProviderDashboardView.as_view(), name='provider_dashboard'),
+    path('provider/verification/', ProviderVerificationRequestView.as_view(), name='provider_verification_request'),
     path('provider/withdraw/', ProviderWithdrawalCreateView.as_view(), name='provider_withdrawal_create'),
     path('provider/transactions/', ProviderTransactionHistoryView.as_view(), name='provider_transaction_history'),
     path('provider/portfolio/', ProviderPortfolioListView.as_view(), name='provider_portfolio'),
     path('provider/portfolio/new/', ProviderPortfolioCreateView.as_view(), name='provider_portfolio_new'),
     path('provider/portfolio/<int:pk>/edit/', ProviderPortfolioUpdateView.as_view(), name='provider_portfolio_edit'),
     path('provider/portfolio/<int:pk>/delete/', ProviderPortfolioDeleteView.as_view(), name='provider_portfolio_delete'),
+    path('provider/educations/', ProviderEducationListView.as_view(), name='provider_educations'),
+    path('provider/educations/new/', ProviderEducationCreateView.as_view(), name='provider_education_new'),
+    path('provider/educations/<int:pk>/edit/', ProviderEducationUpdateView.as_view(), name='provider_education_edit'),
+    path('provider/educations/<int:pk>/delete/', ProviderEducationDeleteView.as_view(), name='provider_education_delete'),
     path('provider/services/', ProviderServiceOfferListView.as_view(), name='provider_services'),
     path('provider/services/new/', ProviderServiceOfferCreateView.as_view(), name='provider_service_new'),
     path('provider/services/<int:pk>/edit/', ProviderServiceOfferUpdateView.as_view(), name='provider_service_edit'),
     path('provider/services/<int:pk>/delete/', ProviderServiceOfferDeleteView.as_view(), name='provider_service_delete'),
-    path('provider/profile/<int:pk>/', ProviderProfileEnrichedView.as_view(), name='provider_profile_enriched'),
     path('provider/requests/', ProviderAvailableRequestsView.as_view(), name='provider_requests'),
     path('provider/request/<int:request_id>/propose/', ProviderProposalCreateView.as_view(), name='provider_propose'),
     path('provider/ongoing-missions/', ProviderOngoingMissionsView.as_view(), name='provider_ongoing_missions'),
@@ -309,25 +320,29 @@ urlpatterns = [
     
     # Gestion des missions
     path('provider/request/<int:request_id>/delivery/new/', ProviderDeliveryCreateView.as_view(), name='provider_delivery_new'),
-    path('provider/request/<int:request_id>/invoice/new/', ProviderInvoiceCreateView.as_view(), name='provider_invoice_new'),
+
     path('provider/request/<int:request_id>/client-review/new/', ProviderClientReviewCreateView.as_view(), name='provider_client_review_new'),
     path('provider/deliveries/', ProviderDeliveryListView.as_view(), name='provider_deliveries'),
-    path('provider/invoices/', ProviderInvoiceListView.as_view(), name='provider_invoices'),
+
     
     # ========================================
     # ROUTES ADMIN
     # ========================================
     path('admin-panel/', RedirectView.as_view(url='dashboard/', permanent=True)),
     path('admin-panel/login/', AdminLoginView.as_view(), name='admin_login'),
+    path('admin-panel/forgot-password/', AdminForgotPasswordView.as_view(), name='admin_forgot_password'),
     path('admin-panel/dashboard/', AdminDashboardView.as_view(), name='admin_dashboard'),
     path('admin-panel/clients/', AdminClientListView.as_view(), name='admin_users'),
     path('admin-panel/admins/', AdminAdminListView.as_view(), name='admin_admins'),
+    path('admin-panel/admins/create/', AdminAdminCreateView.as_view(), name='admin_admin_create'),
     path('admin-panel/users/suspended/', AdminSuspendedAccountsListView.as_view(), name='admin_users_suspended'),
     path('admin-panel/users/deleted/', AdminDeletedAccountsListView.as_view(), name='admin_users_deleted'),
     path('admin-panel/users/create/', AdminUserCreateView.as_view(), name='admin_user_create'),
     path('admin-panel/users/<int:pk>/', AdminUserDetailView.as_view(), name='admin_user_detail'),
     path('admin-panel/users/<int:user_id>/toggle/', AdminUserToggleActiveView.as_view(), name='admin_user_toggle'),
     path('admin-panel/users/<int:user_id>/verify/', AdminUserVerifyProfileView.as_view(), name='admin_user_verify'),
+    path('admin-panel/users/<int:user_id>/verification/<int:request_id>/review/', AdminVerificationReviewView.as_view(), name='admin_verification_review'),
+    path('admin-panel/verifications/', AdminVerificationRequestsView.as_view(), name='admin_verifications'),
     path('admin-panel/users/<int:user_id>/edit/', AdminUserEditView.as_view(), name='admin_user_edit'),
     path('admin-panel/users/<int:user_id>/delete/', AdminUserDeleteView.as_view(), name='admin_user_delete'),
     path('admin-panel/reports/', AdminReportListView.as_view(), name='admin_reports'),
@@ -358,10 +373,7 @@ urlpatterns = [
     path('admin-panel/export/providers/', AdminExportProvidersCSV.as_view(), name='admin_export_providers'),
     path('admin-panel/requests/<int:request_id>/assign/', AdminAssignProviderView.as_view(), name='admin_assign_provider'),
     
-    # Gestion des ressources critiques (Invoices, Deliveries, Chats, Disputes)
-    path('admin-panel/invoices/', AdminInvoiceListView.as_view(), name='admin_invoices'),
-    path('admin-panel/invoice/<int:pk>/', AdminInvoiceDetailView.as_view(), name='admin_invoice_detail'),
-    path('admin-panel/invoice/<int:pk>/paid/', AdminInvoiceTogglePaidView.as_view(), name='admin_invoice_toggle_paid'),
+    # Gestion des ressources critiques (Deliveries, Chats, Disputes)
     path('admin-panel/withdrawals/', AdminWithdrawalListView.as_view(), name='admin_withdrawals'),
     path('admin-panel/withdrawals/<int:pk>/action/<str:action_type>/', AdminWithdrawalActionView.as_view(), name='admin_withdrawal_action'),
     path('admin-panel/deliveries/', AdminDeliveryListView.as_view(), name='admin_deliveries'),
@@ -384,9 +396,14 @@ urlpatterns = [
     path('admin-panel/subscription-plans/', AdminSubscriptionPlanListView.as_view(), name='admin_subscription_plans'),
     path('admin-panel/subscription-plans/<int:pk>/edit/', AdminSubscriptionPlanUpdateView.as_view(), name='admin_subscription_plan_edit'),
     path('admin-panel/users/<int:user_id>/subscriptions/', AdminUserSubscriptionListView.as_view(), name='admin_user_subscriptions'),
-    path('admin-panel/account-managers/', AdminAccountManagerListView.as_view(), name='admin_account_managers'),
-    path('admin-panel/account-managers/create/', AdminAccountManagerCreateView.as_view(), name='admin_account_manager_create'),
-    path('admin-panel/account-managers/<int:pk>/edit/', AdminAccountManagerUpdateView.as_view(), name='admin_account_manager_edit'),
+
+    # Comptabilité & Commissions
+    path('admin-panel/accounting/', AdminAccountingView.as_view(), name='admin_accounting'),
+    path('admin-panel/accounting/export/', AdminAccountingExportView.as_view(), name='admin_accounting_export'),
+    path('admin-panel/accounting/update-rate/', AdminUpdateCommissionRateView.as_view(), name='admin_update_commission_rate'),
+    path('admin-panel/payouts/', AdminPlatformPayoutListView.as_view(), name='admin_platform_payouts'),
+    path('admin-panel/payouts/new/', AdminPlatformPayoutCreateView.as_view(), name='admin_platform_payout_create'),
+    path('admin-panel/payouts/<int:pk>/action/<str:action_type>/', AdminPlatformPayoutActionView.as_view(), name='admin_platform_payout_action'),
 
     # Support Client
     path('support/', SupportTicketListView.as_view(), name='support_ticket_list'),

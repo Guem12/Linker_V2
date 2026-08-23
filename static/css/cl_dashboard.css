@@ -52,14 +52,14 @@
     }
 
     .nav-pills-custom .nav-link:hover {
-        background: rgba(16, 185, 129, 0.08);
+        background: rgba(59,130,246, 0.08);
         color: var(--primary) !important;
         transform: translateX(4px);
-        border-color: rgba(16, 185, 129, 0.15);
+        border-color: rgba(59,130,246, 0.15);
     }
 
     .nav-pills-custom .nav-link.active {
-        background: rgba(16, 185, 129, 0.08) !important;
+        background: rgba(59,130,246, 0.08) !important;
         color: var(--primary) !important;
         border: none;
         font-weight: 700;
@@ -93,8 +93,8 @@
     }
 
     body.dark-mode .nav-pills-custom .nav-link.active {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.08)) !important;
-        border-color: rgba(16, 185, 129, 0.3);
+        background: linear-gradient(135deg, rgba(59,130,246, 0.15), rgba(59,130,246, 0.08)) !important;
+        border-color: rgba(59,130,246, 0.3);
     }
 
     /* --- Stat Cards (Modern Compact) --- */
@@ -231,7 +231,7 @@
     }
     .hover-lift:hover {
         transform: translateY(-3px);
-        box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.35) !important;
+        box-shadow: 0 10px 25px -5px rgba(59,130,246, 0.35) !important;
     }
 
     .stat-card-premium {
@@ -257,8 +257,8 @@
     }
     .stat-card-premium:hover {
         transform: translateY(-5px);
-        box-shadow: 0 15px 35px -5px rgba(16, 185, 129, 0.1);
-        border-color: rgba(16, 185, 129, 0.2);
+        box-shadow: 0 15px 35px -5px rgba(59,130,246, 0.1);
+        border-color: rgba(59,130,246, 0.2);
     }
     .stat-card-premium:hover::before { opacity: 1; }
     
@@ -271,8 +271,8 @@
         position: relative;
         z-index: 2;
     }
-    .icon-box-violet { background: rgba(16, 185, 129, 0.1); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.2); }
-    .icon-box-emerald { background: rgba(16, 185, 129, 0.1); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .icon-box-violet { background: rgba(59,130,246, 0.1); color: var(--primary); border: 1px solid rgba(59,130,246, 0.2); }
+    .icon-box-emerald { background: rgba(59,130,246, 0.1); color: #3b82f6; border: 1px solid rgba(59,130,246, 0.2); }
     .icon-box-amber { background: rgba(245, 158, 11, 0.1); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.2); }
     .icon-box-rose { background: rgba(49, 46, 129, 0.1); color: #312E81; border: 1px solid rgba(49, 46, 129, 0.2); }
 
@@ -312,8 +312,8 @@
         overflow: hidden;
     }
     .project-card-premium:hover {
-        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.06);
-        border-color: rgba(16, 185, 129, 0.2);
+        box-shadow: 0 8px 24px rgba(59,130,246, 0.06);
+        border-color: rgba(59,130,246, 0.2);
         transform: translateY(-2px);
     }
     .badge-soft {
@@ -324,8 +324,8 @@
         letter-spacing: 0.05em;
         text-transform: uppercase;
     }
-    .badge-soft-primary { background: rgba(16, 185, 129,0.1); color: var(--primary); }
-    .badge-soft-success { background: rgba(16,185,129,0.1); color: #10B981; }
+    .badge-soft-primary { background: rgba(59,130,246,0.1); color: var(--primary); }
+    .badge-soft-success { background: rgba(59,130,246,0.1); color: #3b82f6; }
     .badge-soft-warning { background: rgba(245,158,11,0.1); color: #F59E0B; }
     .badge-soft-dark { background: rgba(30,41,59,0.1); color: var(--text-main); }
     
@@ -336,12 +336,12 @@
         padding: 0.8rem 1rem;
     }
     .msg-item-premium:hover {
-        background: rgba(16, 185, 129, 0.03);
+        background: rgba(59,130,246, 0.03);
         transform: translateX(4px);
     }
 
     body.dark-mode .hero-banner-v2 {
-        background: linear-gradient(135deg, var(--bg-card-dark) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
+        background: linear-gradient(135deg, var(--bg-card-dark) 0%, rgba(59,130,246, 0.08) 100%) !important;
         border-color: rgba(255,255,255,0.06) !important;
     }
     body.dark-mode .hero-banner-v2 .glass-panel {
@@ -388,6 +388,9 @@
     body.dark-mode .custom-progress-track {
         background: #1a1d29 !important;
     }
+    body.dark-mode .custom-progress-bar {
+        background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%) !important;
+    }
     body.dark-mode .stat-card-premium {
         border-color: var(--glass-border) !important;
     }
@@ -398,8 +401,46 @@
     body.dark-mode .small.text-muted.text-uppercase {
         color: #b8bfc9 !important;
     }
+    
+    /* Taux de complétion vert en dark mode */
+    body.dark-mode .fs-2.fw-900.text-primary {
+        color: #3b82f6 !important;
+    }
 
-    body.dark-mode .icon-box-violet { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: var(--primary-light); }
-    body.dark-mode .icon-box-emerald { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #34D399; }
+    body.dark-mode .icon-box-violet { background: rgba(59,130,246, 0.15); border-color: rgba(59,130,246, 0.3); color: var(--primary-light); }
+    body.dark-mode .icon-box-emerald { background: rgba(59,130,246, 0.15); border-color: rgba(59,130,246, 0.3); color: #93c5fd; }
     body.dark-mode .icon-box-amber { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.3); color: #FBBF24; }
     body.dark-mode .icon-box-rose { background: rgba(49, 46, 129, 0.15); border-color: rgba(49, 46, 129, 0.3); color: #F472B6; }
+
+    /* ── Vérification Icon Pulse Animation ── */
+    @keyframes verification-ping {
+        0% { transform: scale(1); opacity: 0.6; }
+        75%, 100% { transform: scale(1.15); opacity: 0; }
+    }
+    .verification-icon-pulse {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .verification-icon-pulse:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 28px rgba(59,130,246, 0.45) !important;
+    }
+
+    /* ── Condition Link (Pièce d'identité cliquable) ── */
+    .condition-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+    }
+    .condition-link:hover {
+        background: rgba(239, 68, 68, 0.18) !important;
+        color: #dc2626 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+        text-decoration: none !important;
+    }
+    body.dark-mode .condition-link:hover {
+        background: rgba(248, 113, 113, 0.2) !important;
+        color: #f87171 !important;
+    }

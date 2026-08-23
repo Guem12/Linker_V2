@@ -23,12 +23,11 @@ from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from accounts.models import ClientProfile, Education, Experience, ProviderProfile, User
+from accounts.models import ClientProfile, Education, ProviderProfile, User
 from services.models import (
     Category,
     ClientReview,
     Competence,
-    Invoice,
     PortfolioItem,
     Proposal,
     Quartier,
@@ -157,23 +156,11 @@ PROFESSIONS = [
     ('Analyste de Données / BI', 'Développement & IT', ['Data Science', 'Base de Données (SQL/NoSQL)'], 100000, 300000),
     ('Ingénieur Machine Learning', 'Développement & IT', ['Machine Learning', 'Data Science'], 150000, 500000),
     ('Expert Blockchain', 'Développement & IT', ['Blockchain', 'Développement Web'], 150000, 600000),
-    ('Designer UI/UX', 'Design & Création', ['Design UI/UX', 'Design Graphique'], 50000, 200000),
-    ('Graphiste / Identité Visuelle', 'Design & Création', ['Design Graphique', 'Design UI/UX'], 35000, 150000),
-    ('Motion Designer / Vidéo', 'Design & Création', ['Vidéo Montage', 'Design Graphique'], 50000, 200000),
-    ('Monteur Vidéo', 'Design & Création', ['Vidéo Montage', 'Photographie'], 35000, 150000),
-    ('Photographe', 'Design & Création', ['Photographie'], 25000, 100000),
-    ('Community Manager', 'Marketing & Vente', ['Community Management', 'Marketing Digital'], 35000, 150000),
-    ('Consultant SEO', 'Marketing & Vente', ['Référencement SEO', 'Rédaction Web'], 50000, 200000),
-    ('Consultant Marketing Digital', 'Marketing & Vente', ['Marketing Digital', 'Référencement SEO'], 75000, 250000),
-    ('Rédacteur Web / Copywriter', 'Rédaction & Langues', ['Rédaction Web', 'Référencement SEO'], 25000, 100000),
-    ('Traducteur Professionnel', 'Rédaction & Langues', ['Traduction', 'Rédaction Web'], 25000, 100000),
-    ('Chef de Projet IT', 'Business & Conseil', ['Gestion de Projet', 'Consulting IT'], 100000, 350000),
-    ('Consultant IT', 'Business & Conseil', ['Consulting IT', 'Gestion de Projet'], 100000, 350000),
-    ('Comptable / Expert Finance', 'Business & Conseil', ['Comptabilité'], 50000, 200000),
-    ('Expert CRM / Odoo', 'Business & Conseil', ['CRM (Salesforce/Odoo)', 'ERP (SAP/Odoo)'], 100000, 350000),
-    ('Intégrateur ERP', 'Business & Conseil', ['ERP (SAP/Odoo)', 'CRM (Salesforce/Odoo)'], 100000, 350000),
-    ('Assistant Virtuel', 'Business & Conseil', ['Assistance Virtuelle'], 25000, 75000),
-    ('Formateur IT', 'Business & Conseil', ['Formation / Coaching', 'Développement Web'], 50000, 200000),
+    ('UI/UX Designer', 'Business & Conseil IT', ['UI/UX Design', 'Développement Web'], 50000, 200000),
+    ('Chef de Projet IT', 'Business & Conseil IT', ['Consulting IT', 'Help Desk / Support'], 100000, 350000),
+    ('Consultant IT', 'Business & Conseil IT', ['Consulting IT', 'Maintenance Informatique'], 100000, 350000),
+    ('Expert CRM / Odoo', 'Business & Conseil IT', ['CRM (Salesforce/Odoo)', 'ERP (SAP/Odoo)'], 100000, 350000),
+    ('Intégrateur ERP', 'Business & Conseil IT', ['ERP (SAP/Odoo)', 'CRM (Salesforce/Odoo)'], 100000, 350000),
 ]
 
 # Compétences supplémentaires à garantir (au-delà des prédéfinies)
@@ -190,11 +177,19 @@ COMPETENCES_EXTRA = [
 ]
 
 CATEGORIES_DATA = [
+    'Développement Web',
     'Développement & IT',
-    'Design & Création',
-    'Marketing & Vente',
-    'Rédaction & Langues',
-    'Business & Conseil',
+    'Développement Mobile',
+    'Développement Logiciel',
+    'Cybersécurité',
+    'Base de données',
+    'Data & Intelligence Artificielle',
+    'Business & Conseil IT',
+    'Support & Maintenance Informatique',
+    'UI/UX Design',
+    'Designer Graphique',
+    'Réseau Informatique',
+    'Cloud & DevOps',
 ]
 
 OFFRES_PAR_CATEGORIE = {
@@ -203,38 +198,43 @@ OFFRES_PAR_CATEGORIE = {
         'Développement d\'application mobile',
         'Refonte et optimisation de plateforme',
         'Développement d\'API et intégrations',
-        'Audit de sécurité informatique',
-        'Mise en place d\'infrastructure cloud',
         'Maintenance et support informatique',
         'Développement de solution e-commerce',
+    ],
+    'Développement Mobile': [
+        'Création d\'application Android',
+        'Développement d\'application iOS',
+        'Application Flutter cross-platform',
+    ],
+    'Cybersécurité': [
+        'Audit de sécurité informatique',
+        'Pentest & test d\'intrusion',
+        'Sécurisation réseau & systèmes',
+    ],
+    'Data & Intelligence Artificielle': [
         'Création de tableau de bord analytique',
-        'Développement d\'application de gestion',
+        'Intégration chatbot IA',
+        'Analyse de données & Data Science',
     ],
-    'Design & Création': [
-        'Création de logo et identité visuelle',
-        'Design UI/UX d\'application',
-        'Montage et captation vidéo',
-        'Création de supports de communication',
-        'Photographie professionnelle',
-    ],
-    'Marketing & Vente': [
-        'Stratégie de marketing digital',
-        'Community management des réseaux sociaux',
-        'Référencement SEO de site web',
-        'Campagnes publicitaires en ligne',
-        'Stratégie de contenu',
-    ],
-    'Rédaction & Langues': [
-        'Rédaction de contenu web SEO',
-        'Traduction professionnelle',
-        'Rédaction d\'articles de blog',
-    ],
-    'Business & Conseil': [
-        'Accompagnement de gestion de projet',
+    'Business & Conseil IT': [
         'Conseil en stratégie IT',
-        'Gestion comptable et financière',
         'Formation aux outils numériques',
         'Implémentation CRM / ERP',
+    ],
+    'UI/UX Design': [
+        'Design d\'interface utilisateur',
+        'Prototypage & maquettage Figma',
+        'Audit UX & optimisation parcours',
+    ],
+    'Designer Graphique': [
+        'Création de logo & identité visuelle',
+        'Conception de charte graphique',
+        'Motion Design & animations',
+    ],
+    'Cloud & DevOps': [
+        'Mise en place d\'infrastructure cloud',
+        'Configuration Docker & Kubernetes',
+        'Pipeline CI/CD automatisé',
     ],
 }
 
@@ -248,21 +248,15 @@ EXPERIENCE_TITLES = {
         'Développeur Web', 'Développeur Full Stack', 'Ingénieur Logiciel',
         'Lead Développeur', 'Consultant Technique', 'Administrateur Systèmes',
     ],
-    'Design & Création': [
-        'Graphiste', 'Designer UI/UX', 'Directeur Artistique',
-        'Motion Designer', 'Photographe', 'Illustrateur',
+    'Business & Conseil IT': [
+        'Consultant IT', 'Chef de Projet IT', 'Support Technique',
+        'Intégrateur CRM/ERP', 'Formateur IT',
     ],
-    'Marketing & Vente': [
-        'Chargé de Communication Digitale', 'Community Manager',
-        'Consultant Marketing', 'Chef de Projet Digital', 'Growth Hacker',
+    'Cloud & DevOps': [
+        'Ingénieur DevOps', 'Administrateur Cloud', 'Architecte Infrastructure',
     ],
-    'Rédaction & Langues': [
-        'Rédacteur Web', 'Copywriter', 'Traducteur',
-        'Rédacteur en chef adjoint', 'Journaliste web',
-    ],
-    'Business & Conseil': [
-        'Chef de Projet', 'Consultant', 'Analyste Financier',
-        'Formateur', 'Responsable Comptable', 'Chargé d\'études',
+    'Réseau Informatique': [
+        'Administrateur Réseau', 'Technicien Réseau', 'Ingénieur Télécoms',
     ],
 }
 
@@ -294,29 +288,21 @@ EDUCATION_DATA = {
         ('Certification Développeur Web', ['Simplon.co Mali', 'Orange Digital Center Bamako']),
         ('Master en Informatique & Réseaux', ['FST (USTTB)', 'IPR/IFRA de Katibougou']),
     ],
-    'Design & Création': [
-        ('DSG Graphisme & Communication Visuelle', ['Institut National des Arts (INA)', 'ESGIS Bamako']),
-        ('Licence Design Graphique', ['UCAO-UUT Bamako', 'Institut National des Arts (INA)']),
-        ('Formation UI/UX Design', ['Orange Digital Center Bamako', 'CNAM Paris (à distance)']),
-        ('Certificat Adobe Creative Suite', ['Simplon.co Mali', 'Cours en ligne certifiants']),
+    'Business & Conseil IT': [
+        ('Master Gestion de Projet IT', ['ISM Bamako', 'Sup\'Management', 'UCAO-UUT Bamako']),
+        ('Certification ITIL', ['Simplon.co Mali', 'Cours en ligne']),
+        ('Certification CRM Salesforce', ['Trailhead', 'Cours en ligne']),
+        ('Master Systèmes d\'Information', ['ENI-ABT Bamako', 'FST (USTTB)']),
     ],
-    'Marketing & Vente': [
-        ('Licence Marketing & Communication', ['ISM Bamako', 'UCAO-UUT Bamako', 'Sup\'Management']),
-        ('Master Communication Digitale', ['UCAO-UUT Bamako', 'ISM Bamako']),
-        ('Certification Google Ads / Analytics', ['Google Digital Workshop', 'Cours en ligne']),
-        ('Licence Gestion Commerciale', ['IAK (Institut Ahmed Baba)', 'FAST (USTTB)']),
+    'Cloud & DevOps': [
+        ('Certification AWS Solutions Architect', ['AWS Training', 'Cours en ligne']),
+        ('Certification Kubernetes (CKA)', ['CNCF Training', 'Simplon.co Mali']),
+        ('Master Cloud Computing', ['ENI-ABT Bamako', 'FST (USTTB)']),
     ],
-    'Rédaction & Langues': [
-        ('Licence Lettres Modernes', ['FLSL (USTTB)', 'UCAO-UUT Bamako']),
-        ('Master Journalisme & Médias', ['FLSL (USTTB)', 'Institut de Journalisme (INJS)']),
-        ('Certification Copywriting', ['Simplon.co Mali', 'Cours en ligne']),
-        ('Licence Traduction (FR-EN-BM)', ['FLSL (USTTB)', 'Cours de langues']),
-    ],
-    'Business & Conseil': [
-        ('Master Gestion de Projet', ['ISM Bamako', 'Sup\'Management', 'UCAO-UUT Bamako']),
-        ('Licence Comptabilité & Finance', ['FAST (USTTB)', 'IPR/IFRA de Katibougou', 'CNAM Paris (à distance)']),
-        ('MBA Management', ['ISM Bamako', 'UCAO-UUT Bamako']),
-        ('DUT Gestion des Entreprises', ['IPR/IFRA de Katibougou', 'ESGIS Bamako']),
+    'Réseau Informatique': [
+        ('Licence Réseaux & Télécoms', ['ENI-ABT Bamako', 'IPR/IFRA de Katibougou']),
+        ('Certification Cisco CCNA', ['Cisco Networking Academy', 'Simplon.co Mali']),
+        ('Master Sécurité Réseau', ['FST (USTTB)', 'ENI-ABT Bamako']),
     ],
 }
 MENTIONS = ['', '', '', 'Très bien', 'Bien', 'Assez bien']
@@ -349,64 +335,38 @@ PORTFOLIO_DATA = {
          'Tableau de bord BI consolidant les indicateurs financiers et l\'activité des agences.',
          'Data Science, BI, Tableau'),
     ],
-    'Design & Création': [
-        ('Identité visuelle complète d\'une marque de textile',
-         'Logo, charte graphique, déclinaisons pour les réseaux sociaux et l\'emballage.',
-         'Logo, Branding, Print'),
-        ('Design UI/UX d\'application mobile bancaire',
-         'Maquettes, prototype interactif et design system pour une application de mobile money.',
-         'UI/UX, Prototype, Mobile'),
-        ('Campagne de communication visuelle',
-         'Création des visuels print et digitaux pour une campagne nationale de sensibilisation.',
-         'Print, Digital, Direction Artistique'),
-        ('Motion design pour une émission TV',
-         'Habillage animé et génériques pour une émission diffusée sur l\'ORTM.',
-         'Motion Design, After Effects'),
-        ('Photographie produit pour une agence hôtelière',
-         'Séries de clichés professionnels pour le site et les supports marketing.',
-         'Photographie, Retouche'),
-    ],
-    'Marketing & Vente': [
-        ('Stratégie de marketing digital pour une banque',
-         'Plan d\'acquisition multi-canaux, campagnes social ads et reporting mensuel.',
-         'Ads, SEO, Analytics'),
-        ('Community management d\'une marque agroalimentaire',
-         'Animation des réseaux sociaux, calendrier éditorial et développement de la communauté.',
-         'Community, Contenu, Réseaux Sociaux'),
-        ('Campagne d\'influence pour un opérateur télécom',
-         'Coordination de créateurs de contenu et lancement d\'une campagne virale.',
-         'Influence, Campagne, Vidéo'),
-        ('Refonte SEO d\'un portail d\'actualités',
-         'Audit, optimisation technique et stratégie de contenu pour doubler le trafic organique.',
-         'SEO, Contenu, Analyse'),
-    ],
-    'Rédaction & Langues': [
-        ('Refonte éditoriale d\'un site institutionnel',
-         'Réécriture de l\'ensemble des contenus en français clair, optimisation SEO et ton de la marque.',
-         'Rédaction, SEO, Web'),
-        ('Traduction FR-BM de supports de formation',
-         'Traduction de modules de formation en bambara pour une ONG, validation avec les formateurs.',
-         'Traduction, Bambara, Pédagogie'),
-        ('Lancement éditorial d\'un magazine digital',
-         'Direction de la rédaction, ligne éditoriale et coordination des contributeurs.',
-         'Éditorial, Coordination, Contenu'),
-        ('Kit de copywriting pour une campagne produit',
-         'Emails, landing pages et scripts publicitaires convertissant pour un lancement.',
-         'Copywriting, Conversion'),
-    ],
-    'Business & Conseil': [
-        ('Accompagnement PME : digitalisation de la comptabilité',
-         'Mise en place d\'un outil de gestion comptable et formation de l\'équipe.',
-         'Comptabilité, Formation, PME'),
+    'Business & Conseil IT': [
         ('Chef de projet pour la migration d\'un ERP',
          'Pilotage du déploiement Odoo sur 3 agences : planning, formation et conduite du changement.',
-         'Gestion de Projet, ERP, Odoo'),
-        ('Étude de faisabilité d\'une plateforme de services',
-         'Business plan, étude de marché et modèle économique pour une startup de services à domicile.',
-         'Conseil, Business Plan, Étude'),
+         'ERP, Odoo, Gestion de Projet'),
         ('Programme de formation aux outils numériques',
          'Conception et animation de sessions pour 40 collaborateurs d\'une administration.',
          'Formation, Outils Numériques'),
+        ('Audit et conseil en transformation digitale',
+         'Analyse de l\'existant, roadmap digitale et accompagnement à la conduite du changement.',
+         'Consulting IT, Digital'),
+        ('Implémentation CRM Salesforce',
+         'Paramétrage, migration de données et formation des équipes commerciales.',
+         'CRM, Salesforce, ERP'),
+    ],
+    'Cloud & DevOps': [
+        ('Migration cloud AWS d\'une infrastructure on-premise',
+         'Audit, planification, migration et optimisation des coûts cloud.',
+         'AWS, Cloud, Migration'),
+        ('Mise en place CI/CD avec GitLab',
+         'Pipeline automatisé, tests et déploiement continu pour une application web.',
+         'DevOps, CI/CD, GitLab'),
+        ('Conteneurisation Docker/Kubernetes',
+         'Dockerisation d\'une application legacy et déploiement sur cluster K8s.',
+         'Docker, Kubernetes, Microservices'),
+    ],
+    'Réseau Informatique': [
+        ('Audit de sécurité réseau pour une banque',
+         'Test d\'intrusion, analyse de vulnérabilités et recommandations.',
+         'Réseau, Sécurité, Pentest'),
+        ('Déploiement réseau pour un nouveau siège',
+         'Câblage, configuration switches/routesurs et mise en place du WiFi.',
+         'Réseau, Infrastructure, WiFi'),
     ],
 }
 
@@ -450,58 +410,39 @@ MISSION_DATA = {
         "Besoin d'un accompagnement de bout en bout, de l'analyse des besoins à la mise "
         "en production. Des références sur des projets similaires sont appréciées.",
     ]),
-    'Design & Création': ([
-        "Création de logo et identité visuelle",
-        "Design UI/UX d'une application mobile",
-        "Montage vidéo publicitaire",
-        "Photographie pour un événement d'entreprise",
-        "Création de supports de communication",
-        "Motion design pour une campagne de sensibilisation",
-    ], 25000, 350000, [
-        "Nous voulons une identité moderne et professionnelle qui reflète nos valeurs. "
-        "Livraison des sources finales exigée.",
-        "Réalisation attendue sous 2 à 4 semaines, avec validation des maquettes avant production.",
-        "Besoin d'un créatif basé au Mali, sensible à la culture et aux couleurs locales.",
+    'Cloud & DevOps': ([
+        "Mise en place d'une infrastructure cloud AWS",
+        "Conteneurisation Docker/Kubernetes d'une application",
+        "Pipeline CI/CD automatisé",
+        "Migration cloud d'une infrastructure on-premise",
+        "Monitoring et observabilité d'infrastructure",
+    ], 75000, 800000, [
+        "Nous cherchons un expert DevOps pour moderniser notre infrastructure.",
+        "Expérience avec les cloud providers majeurs requise.",
+        "Objectif : fiabilité, scalabilité et réduction des coûts.",
     ]),
-    'Marketing & Vente': ([
-        "Stratégie de marketing digital",
-        "Community management des réseaux sociaux",
-        "Campagne publicitaire Google Ads",
-        "Référencement SEO du site web",
-        "Stratégie de contenu et copywriting",
-        "Campagne d'influence pour le lancement d'un produit",
+    'Réseau Informatique': ([
+        "Administration et sécurisation du réseau d'entreprise",
+        "Déploiement réseau pour un nouveau siège",
+        "Audit de sécurité réseau",
+        "Configuration VPN et accès distants",
     ], 50000, 500000, [
-        "Notre objectif : accroître notre visibilité en ligne et générer des leads qualifiés "
-        "auprès de la clientèle malienne.",
-        "Un reporting mensuel clair (portée, engagement, conversions) est attendu.",
-        "Expérience dans le contexte ouest-africain et maîtrise des plateformes locales appréciées.",
+        "Nous avons besoin d'un administrateur réseau compétent.",
+        "Sécurité et haute disponibilité sont les priorités.",
+        "Contexte : entreprise de 200 postes à Bamako.",
     ]),
-    'Rédaction & Langues': ([
-        "Rédaction de contenus web SEO",
-        "Traduction de documents professionnels",
-        "Relecture et correction de manuscrit",
-        "Rédaction d'articles de blog",
-        "Traduction français-bambara de supports de formation",
-    ], 20000, 150000, [
-        "Nous cherchons un rédacteur soigné, respectueux des délais et capable de s'adapter "
-        "à notre ton éditorial.",
-        "Livraison en fichiers Word/PDF, avec un glossaire si nécessaire.",
-        "Maîtrise du français exigée ; la connaissance d'une langue nationale (bambara, peul) "
-        "est un plus.",
-    ]),
-    'Business & Conseil': ([
-        "Élaboration d'un business plan",
-        "Accompagnement comptable et fiscal",
+    'Business & Conseil IT': ([
         "Gestion de projet informatique",
         "Formation des équipes aux outils numériques",
-        "Étude de faisabilité d'un projet",
         "Accompagnement à la digitalisation d'une PME",
+        "Conseil en stratégie IT",
+        "Implémentation CRM / ERP",
     ], 50000, 600000, [
-        "Nous avons besoin d'un expert rigoureux pour structurer notre projet et sécuriser "
-        "son financement.",
-        "Livrables attendus : documents structurés, recommandations actionnables et "
+        "Nous avons besoin d'un expert rigoureux pour structurer notre projet IT "
+        "et assurer sa réussite.",
+        "Livrables attendus : plan d'action technique, recommandations et "
         "accompagnement sur quelques semaines.",
-        "Bonne connaissance du tissu économique malien et des bailleurs de fonds.",
+        "Bonne connaissance du tissu économique malien et des solutions IT adaptées.",
     ]),
 }
 
@@ -657,7 +598,7 @@ class Command(BaseCommand):
         competences = {c.nom: c for c in Competence.objects.all()}
         categories = {c.name: c for c in Category.objects.all()}
 
-        # Pondération des plans selon la liste triée par prix (Gratuit, Pro, Entreprise)
+        # Pondération des plans selon la liste triée par prix (Gratuit, Premium, Business)
         plan_names = [p.name for p in SubscriptionPlan.objects.order_by('price_fcfa')][:3]
         plans_by_name = {p.name: p for p in SubscriptionPlan.objects.all()}
         plan_weights = [0.6, 0.28, 0.12]
@@ -704,11 +645,10 @@ class Command(BaseCommand):
                 role=User.Role.PRESTATAIRE,
                 phone_number=f'+223{prefix}{random.randint(1000000, 9999999)}',
                 phone_verified=random.random() > 0.3,
-                whatsapp_available=random.random() > 0.35,
                 country='Mali',
                 is_active=True,
                 email_verified=True,
-                is_verified_profile=random.random() > 0.2,
+                is_verified_profile=False,  # Les prestataires doivent faire une demande de vérification
                 password=pwd,
             )
             users.append(user)
@@ -843,10 +783,7 @@ class Command(BaseCommand):
         if not profiles:
             return
 
-        with_exp = set(
-            Experience.objects.filter(provider_profile__in=profiles)
-            .values_list('provider_profile_id', flat=True)
-        )
+        with_exp = set()  # Placeholder kept for compatibility
         with_edu = set(
             Education.objects.filter(provider_profile__in=profiles)
             .values_list('provider_profile_id', flat=True)
@@ -904,16 +841,7 @@ class Command(BaseCommand):
                         entreprise = 'Freelance / Indépendant'
 
                     lieu = 'Bamako' if random.random() < 0.75 else 'Télétravail'
-                    experiences.append(Experience(
-                        provider_profile=p,
-                        poste=poste,
-                        entreprise=entreprise,
-                        lieu=lieu,
-                        date_debut=debut,
-                        date_fin=date_fin,
-                        est_actuel=est_actuel,
-                        description=random.choice(descriptions),
-                    ))
+
                     # L'expérience précédente se termine peu avant le début de celle-ci
                     fin = debut - timedelta(days=random.randint(30, 180))
                     fin = max(fin, date(1995, 1, 1))
@@ -954,7 +882,7 @@ class Command(BaseCommand):
                         tags=tags,
                     ))
 
-        Experience.objects.bulk_create(experiences, batch_size=500)
+
         Education.objects.bulk_create(educations, batch_size=500)
         PortfolioItem.objects.bulk_create(portfolios, batch_size=500)
 
@@ -989,11 +917,9 @@ class Command(BaseCommand):
             users.append(User(
                 username=f'client_{prenom.lower()}_{i}',
                 email=email,
-                first_name=prenom if not is_entreprise else '',
-                last_name=nom if not is_entreprise else '',
+                first_name=prenom,
+                last_name=nom,
                 role=User.Role.CLIENT,
-                account_type=User.AccountType.ENTREPRISE if is_entreprise else User.AccountType.PARTICULIER,
-                company_name=random.choice(CLIENTS_ENTREPRISES) if is_entreprise else '',
                 phone_number=f'+223{prefix}{random.randint(1000000, 9999999)}',
                 city='Bamako',
                 country='Mali',
@@ -1059,7 +985,7 @@ class Command(BaseCommand):
         for p in providers:
             prov_by_cat.setdefault(self._category_for_title(p.title), []).append(p)
 
-        missions, proposals, reviews, client_reviews, invoices = [], [], [], [], []
+        missions, proposals, reviews, client_reviews = [], [], [], []
         competence_links = []
         now = timezone.now()
         statuses = ['ouverte'] * 45 + ['en_cours'] * 20 + ['terminee'] * 20 + ['annulee'] * 8 + ['brouillon'] * 7
@@ -1151,14 +1077,7 @@ class Command(BaseCommand):
                     communication_rating=random.randint(3, 5),
                     is_public=True,
                 ))
-                invoices.append(Invoice(
-                    service_request=mission,
-                    provider=winner.user,
-                    amount_fcfa=budget,
-                    description=f'Facturation pour : {mission.title}',
-                    status='paid',
-                    paid_at=mission.completed_at,
-                ))
+
 
         # Insertions groupées
         ServiceRequest.objects.bulk_create(missions, batch_size=300)
@@ -1173,12 +1092,11 @@ class Command(BaseCommand):
         Proposal.objects.bulk_create(proposals, batch_size=500)
         Review.objects.bulk_create(reviews, batch_size=300)
         ClientReview.objects.bulk_create(client_reviews, batch_size=300)
-        Invoice.objects.bulk_create(invoices, batch_size=300)
+
 
         self.stdout.write(self.style.SUCCESS(
             f'  [activite] {len(missions)} missions, {len(proposals)} propositions, '
-            f'{len(reviews)} avis client->expert, {len(client_reviews)} avis expert->client, '
-            f'{len(invoices)} factures'
+            f'{len(reviews)} avis client->expert, {len(client_reviews)} avis expert->client'
         ))
 
     def _print_regional_summary(self):

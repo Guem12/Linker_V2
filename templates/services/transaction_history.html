@@ -112,8 +112,8 @@
                     {% endif %}
                     
                     {% if tx.status == 'success' or tx.status == 'escrow' or tx.status == 'released' %}
-                        <a href="{% url 'download_invoice' tx.id %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill mt-2 py-1 px-3" style="font-size: 0.75rem;">
-                            <i class="fa-solid fa-download me-1"></i>Facture
+                        <a href="{% url 'download_receipt' tx.id %}" class="btn btn-sm btn-outline-primary rounded-pill mt-2 py-1 px-3" style="font-size: 0.75rem;">
+                            <i class="fa-solid fa-download me-1"></i>Reçu PDF
                         </a>
                     {% endif %}
                 </div>

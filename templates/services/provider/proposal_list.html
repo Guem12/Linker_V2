@@ -2,400 +2,199 @@
 
 {% load humanize %}
 
-
-
 {% block title %}Mes Propositions | Linker{% endblock %}
 
-
-
 {% block extra_css %}
-
 {% load static %}
 <link rel="stylesheet" href="{% static 'css/pv_proposal_list.css' %}">
-
 {% endblock %}
 
-
-
 {% block user_content %}
+<div class="animate-up">
 
-    <div class="row g-4 animate-up">
-
-    <!-- Sidebar -->
-
-    <div class="col-lg-3">
-
-        <div class="card border-0 shadow-sm p-4 h-100 glass dashboard-sidebar-card">
-
-            <h5 class="fw-800 text-gradient mb-4">Statut des Envois</h5>
-
-            <div class="nav flex-column nav-pills gap-2 sidebar-filter">
-
-                <a href="?" class="nav-link {% if not request.GET.status %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
-
-                    <span>Toutes</span>
-
-                    <span class="badge {% if not request.GET.status %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
-
-                        {{ total_count }}
-
-                    </span>
-
-                </a>
-
-                <a href="?status=pending" class="nav-link {% if request.GET.status == 'pending' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
-
-                    <span><i class="fa-solid fa-hourglass-half me-2" style="color: var(--accent-warm);"></i>En attente</span>
-
-                    <span class="badge {% if request.GET.status == 'pending' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
-
-                        {{ pending_count }}
-
-                    </span>
-
-                </a>
-
-                <a href="?status=accepted" class="nav-link {% if request.GET.status == 'accepted' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
-
-                    <span><i class="fa-solid fa-circle-check me-2" style="color: var(--emerald);"></i>Acceptées (En cours)</span>
-
-                    <span class="badge {% if request.GET.status == 'accepted' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
-
-                        {{ accepted_count }}
-
-                    </span>
-
-                </a>
-
-                <a href="?status=rejected" class="nav-link {% if request.GET.status == 'rejected' %}active{% endif %} py-2 small fw-700 rounded-3 d-flex justify-content-between align-items-center">
-
-                    <span><i class="fa-solid fa-circle-xmark me-2 text-danger"></i>Refusées</span>
-
-                    <span class="badge {% if request.GET.status == 'rejected' %}bg-white text-primary{% else %}bg-soft-indigo text-primary{% endif %} rounded-pill">
-
-                        {{ rejected_count }}
-
-                    </span>
-
-                </a>
-
-            </div>
-
-            
-
-            <hr class="opacity-10 my-4">
-
-            
-
-            <div class="p-3 rounded-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(6, 182, 212, 0.05));">
-
-                <p class="small mb-0" style="color: var(--text-muted);">
-
-                    <i class="fa-solid fa-wand-magic-sparkles me-2" style="color: var(--primary);"></i>
-
-                    Vos propositions sont examinées pour garantir une mise en relation optimale avec les clients.
-
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-
-    <!-- Main Content -->
-
-    <div class="col-lg-9">
-
-        <div class="mb-4">
-
-            <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0 d-inline-flex align-items-center gap-2 hover-up" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; color: var(--text-main);">
-
-                <i class="fa-solid fa-arrow-left small"></i>
-
-                <span class="fw-700 small">Dashboard</span>
-
+    <!-- ═══ En-tête ═══ -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{% url 'provider_dashboard' %}" class="pp-back-btn" title="Retour au tableau de bord">
+                <i class="fa-solid fa-arrow-left"></i>
             </a>
-
-        </div>
-
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5">
             <div>
-                <h1 class="fw-800 text-gradient mb-1">Mes Propositions Envoyées</h1>
+                <h1 class="fw-800 text-gradient mb-1">Mes Propositions</h1>
                 <p class="mb-0" style="color: var(--text-muted);">Suivez l'état de vos offres et gérez vos opportunités.</p>
             </div>
-            <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill px-4 fw-800 text-nowrap w-100 w-md-auto text-center">
-                <i class="fa-solid fa-plus me-2"></i>Trouver d'autres missions
+        </div>
+        <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill px-4 fw-800 text-nowrap">
+            <i class="fa-solid fa-magnifying-glass-plus me-2"></i>Trouver de nouvelles missions
+        </a>
+    </div>
+
+    <!-- ═══ Statistiques cliquables ═══ -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <a href="#" class="pp-stat pp-stat-filter active" data-status="all" title="Voir toutes les propositions">
+                <div class="pp-stat-icon pp-stat-icon-all"><i class="fa-solid fa-paper-plane"></i></div>
+                <div>
+                    <div class="pp-stat-value">{{ total_count }}</div>
+                    <div class="pp-stat-label">Toutes</div>
+                </div>
             </a>
         </div>
+        <div class="col-6 col-md-3">
+            <a href="#" class="pp-stat pp-stat-filter" data-status="pending" title="Voir les propositions en attente">
+                <div class="pp-stat-icon pp-stat-icon-pending"><i class="fa-solid fa-hourglass-half"></i></div>
+                <div>
+                    <div class="pp-stat-value">{{ pending_count }}</div>
+                    <div class="pp-stat-label">En attente</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a href="#" class="pp-stat pp-stat-filter" data-status="accepted" title="Voir les propositions acceptées">
+                <div class="pp-stat-icon pp-stat-icon-accepted"><i class="fa-solid fa-circle-check"></i></div>
+                <div>
+                    <div class="pp-stat-value">{{ accepted_count }}</div>
+                    <div class="pp-stat-label">Acceptées</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a href="#" class="pp-stat pp-stat-filter" data-status="rejected" title="Voir les propositions refusées">
+                <div class="pp-stat-icon pp-stat-icon-rejected"><i class="fa-solid fa-circle-xmark"></i></div>
+                <div>
+                    <div class="pp-stat-value">{{ rejected_count }}</div>
+                    <div class="pp-stat-label">Refusées</div>
+                </div>
+            </a>
+        </div>
+    </div>
 
+    <!-- ═══ Barre d'outils : recherche + filtres ═══ -->
+    <div class="pp-toolbar">
+        <div class="pp-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Rechercher une mission, un client..." autocomplete="off">
+        </div>
+        <div class="pp-pills" id="statusPills">
+            <button type="button" class="pp-pill active" data-status="all">Toutes</button>
+            <button type="button" class="pp-pill" data-status="pending">En attente</button>
+            <button type="button" class="pp-pill" data-status="accepted">Acceptées</button>
+            <button type="button" class="pp-pill" data-status="rejected">Refusées</button>
+        </div>
+    </div>
 
-
-        <div class="card border-0 shadow-sm overflow-hidden p-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important; border-radius: 20px;">
-
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-
-                <h5 class="fw-800 mb-0" style="color: var(--text-main);">Vos propositions</h5>
-
-                <div class="position-relative" style="width: 100%; max-width: 350px;">
-
-                    <i class="fa-solid fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 15px;"></i>
-
-                    <input type="text" id="searchInput" class="form-control rounded-pill ps-5 border-0 shadow-sm" placeholder="Rechercher une mission, un client..." style="background: var(--bg-body); transition: all 0.3s;">
-
+    <!-- ═══ Liste des propositions ═══ -->
+    <div id="proposalsList" class="row g-3">
+        {% for proposal in proposals %}
+        <div class="col-12">
+            <div class="pp-card" data-status="{{ proposal.status }}">
+                <div class="pp-card-icon pp-icon-{{ proposal.status }}">
+                    <i class="fa-solid fa-paper-plane"></i>
                 </div>
 
-            </div>
-
-
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle mb-0 proposals-table text-nowrap" id="proposalsTable">
-
-                    <thead>
-
-                        <tr class="small text-uppercase ls-1" style="color: var(--text-dim); font-size: 0.7rem;">
-
-                            <th class="px-4 py-3 border-0">Mission</th>
-
-                            <th class="py-3 border-0">Envoyé le</th>
-
-                            <th class="py-3 border-0">Budget/Délai</th>
-
-                            <th class="py-3 border-0">Aperçu message</th>
-
-                            <th class="py-3 border-0">Statut</th>
-
-                            <th class="px-4 py-3 border-0 text-end">Action</th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        {% for proposal in proposals %}
-
-                        <tr>
-
-                            <td class="px-4">
-
-                                <div class="fw-800 mb-0" style="color: var(--primary);">{{ proposal.service_request.title }}</div>
-
-                                <small style="color: var(--text-muted);">Client: {{ proposal.service_request.client.display_name }}</small>
-
-                            </td>
-
-                            <td class="small text-muted">
-
-                                {{ proposal.created_at|date:"d/m/Y" }}
-
-                            </td>
-
-                            <td>
-
-                                <div class="fw-700 text-primary small">{{ proposal.price_fcfa|intcomma }} FCFA</div>
-
-                                <div class="text-muted" style="font-size: 0.75rem;">{{ proposal.delivery_days }} jours</div>
-
-                            </td>
-
-                            <td>
-
-                                <div class="text-muted italic small line-clamp-1" style="max-width: 200px;">"{{ proposal.message|truncatechars:50 }}"</div>
-
-                            </td>
-
-                            <td>
-
-                                {% if proposal.service_request.status == 'terminee' %}
-
-                                    <span class="badge bg-soft-primary rounded-pill px-3 fw-700" style="color: var(--primary);">
-
-                                        Mission Terminée
-
-                                    </span>
-
-                                {% else %}
-
-                                    <span class="badge {% if proposal.status == 'accepted' %}bg-primary bg-opacity-10{% elif proposal.status == 'rejected' %}bg-soft-danger{% else %}bg-soft-indigo{% endif %} rounded-pill px-3 fw-700">
-
-                                        {{ proposal.get_status_display }}
-
-                                    </span>
-
+                <div class="pp-card-body">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <h6 class="fw-800 mb-1 pp-mission-title">{{ proposal.service_request.title }}</h6>
+                            <div class="d-flex flex-wrap align-items-center gap-2 small fw-600" style="color: var(--text-muted);">
+                                <span><i class="fa-solid fa-user me-1"></i>{{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
+                                {% if proposal.service_request.category %}
+                                <span class="pp-cat-chip"><i class="fa-solid fa-layer-group me-1"></i>{{ proposal.service_request.category.name }}</span>
                                 {% endif %}
+                                <span><i class="fa-regular fa-calendar me-1"></i>Envoyé le {{ proposal.created_at|date:"d/m/Y" }}</span>
+                            </div>
+                        </div>
 
-                            </td>
+                        {% if proposal.service_request.status == 'terminee' %}
+                        <span class="pp-badge pp-badge-done"><i class="fa-solid fa-check-double me-1"></i>Mission terminée</span>
+                        {% else %}
+                        <span class="pp-badge pp-badge-{{ proposal.status }}">{{ proposal.get_status_display }}</span>
+                        {% endif %}
+                    </div>
 
-                            <td class="px-4 text-end">
+                    <p class="pp-message">"{{ proposal.message|truncatechars:130 }}"</p>
 
-                                {% if proposal.service_request.status == 'terminee' %}
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <span class="pp-chip pp-chip-price"><i class="fa-solid fa-coins me-1"></i>{{ proposal.price_fcfa|intcomma }} FCFA</span>
+                        <span class="pp-chip pp-chip-time"><i class="fa-solid fa-clock me-1"></i>{{ proposal.delivery_days }} jours</span>
 
-                                    <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0" style="color: var(--primary);">
-
-                                        <i class="fa-solid fa-check-double me-1"></i>Achevée
-
-                                    </a>
-
-                                {% elif proposal.status == 'accepted' %}
-
-                                    <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn-discuss">
-
-                                        <i class="fa-solid fa-comments me-1"></i>Discuter
-
-                                    </a>
-
-                                {% else %}
-
-                                    <button class="btn btn-sm rounded-circle" disabled style="background: var(--glass-border, rgba(0,0,0,0.05)); border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); color: var(--text-muted) !important; opacity: 0.6;">
-
-                                        <i class="fa-solid fa-eye"></i>
-
-                                    </button>
-
-                                {% endif %}
-
-                            </td>
-
-                        </tr>
-
-                        {% empty %}
-
-                        <tr>
-
-                            <td colspan="5" class="text-center py-5">
-
-                                <i class="fa-solid fa-paper-plane fa-3x mb-3" style="color: var(--text-dim); opacity: 0.25;"></i>
-
-                                <h5 class="fw-700" style="color: var(--text-muted);">Aucune proposition</h5>
-
-                                <p class="small" style="color: var(--text-muted);">Vous n'avez pas encore envoyé de propositions pour ces missions.</p>
-
-                            </td>
-
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
+                        {% if proposal.service_request.status == 'terminee' %}
+                            <span class="ms-auto small fw-600" style="color: var(--text-muted);"><i class="fa-solid fa-circle-info me-1"></i>Mission clôturée</span>
+                        {% elif proposal.status == 'accepted' %}
+                            <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="pp-btn-discuss ms-auto">
+                                <i class="fa-solid fa-comments me-1"></i>Discuter avec le client
+                            </a>
+                        {% elif proposal.status == 'pending' %}
+                            <span class="ms-auto small fw-600" style="color: var(--text-muted);"><i class="fa-solid fa-hourglass-half me-1"></i>En attente de réponse du client</span>
+                        {% else %}
+                            <span class="ms-auto small fw-600" style="color: var(--text-muted);"><i class="fa-solid fa-circle-info me-1"></i>Proposition clôturée</span>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-
         </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="pp-empty">
+                <i class="fa-solid fa-paper-plane"></i>
+                <h5>Aucune proposition</h5>
+                <p>Vous n'avez pas encore envoyé de propositions. Explorez les missions disponibles et envoyez votre première offre !</p>
+                <a href="{% url 'provider_requests' %}" class="btn btn-primary rounded-pill px-4 fw-800">
+                    <i class="fa-solid fa-magnifying-glass me-2"></i>Voir les missions disponibles
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
 
+    <!-- Message affiché quand aucun résultat ne correspond aux filtres -->
+    <div id="noResults" class="pp-empty d-none">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <h5>Aucun résultat</h5>
+        <p>Aucune proposition ne correspond à votre recherche ou à ce filtre.</p>
     </div>
 
 </div>
-
-    {% endblock %}
-
-
-
-{% block extra_js %}
-
-<script>
-
-document.addEventListener('DOMContentLoaded', function() {
-
-    const searchInput = document.getElementById('searchInput');
-
-    const tableRows = document.querySelectorAll('#proposalsTable tbody tr');
-
-
-
-    // Filter animation effect setup
-
-    tableRows.forEach(row => {
-
-        row.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-
-    });
-
-
-
-    searchInput.addEventListener('input', function(e) {
-
-        const term = e.target.value.toLowerCase().trim();
-
-        let hasVisibleRows = false;
-
-        
-
-        tableRows.forEach(row => {
-
-            // Ignorer la ligne "Aucune proposition"
-
-            if (row.querySelector('td[colspan]')) return;
-
-            
-
-            const text = row.textContent.toLowerCase();
-
-            if (text.includes(term)) {
-
-                row.style.display = '';
-
-                // Petite animation d'apparition
-
-                setTimeout(() => {
-
-                    row.style.opacity = '1';
-
-                    row.style.transform = 'translateY(0)';
-
-                }, 10);
-
-                hasVisibleRows = true;
-
-            } else {
-
-                row.style.opacity = '0';
-
-                row.style.transform = 'translateY(10px)';
-
-                setTimeout(() => {
-
-                    row.style.display = 'none';
-
-                }, 300);
-
-            }
-
-        });
-
-        
-
-        // Input focus styling
-
-        if(term.length > 0) {
-
-            searchInput.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.15)';
-
-        } else {
-
-            searchInput.style.boxShadow = 'none';
-
-        }
-
-    });
-
-});
-
-</script>
-
 {% endblock %}
 
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const cards = document.querySelectorAll('#proposalsList .pp-card');
+    const noResults = document.getElementById('noResults');
+    const statCards = document.querySelectorAll('.pp-stat-filter');
+    const pills = document.querySelectorAll('.pp-pill');
 
+    let activeStatus = 'all';
+    let searchTerm = '';
 
+    function applyFilters() {
+        let visible = 0;
+        cards.forEach(card => {
+            const statusMatch = activeStatus === 'all' || card.dataset.status === activeStatus;
+            const text = card.textContent.toLowerCase();
+            const searchMatch = !searchTerm || text.includes(searchTerm);
+            const show = statusMatch && searchMatch;
+            card.closest('.col-12').style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        const hasCards = cards.length > 0;
+        noResults.classList.toggle('d-none', !hasCards || visible > 0);
+    }
 
+    function setActive(status) {
+        activeStatus = status;
+        pills.forEach(p => p.classList.toggle('active', p.dataset.status === status));
+        statCards.forEach(s => s.classList.toggle('active', s.dataset.status === status));
+        applyFilters();
+    }
 
-
-
-
-
+    pills.forEach(p => p.addEventListener('click', () => setActive(p.dataset.status)));
+    statCards.forEach(s => s.addEventListener('click', (e) => { e.preventDefault(); setActive(s.dataset.status); }));
+    searchInput.addEventListener('input', function(e) {
+        searchTerm = e.target.value.toLowerCase().trim();
+        applyFilters();
+    });
+});
+</script>
+{% endblock %}

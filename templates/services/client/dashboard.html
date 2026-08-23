@@ -25,7 +25,7 @@
         <!-- CONTENU PRINCIPAL (Pleine largeur) -->
         <div class="col-12">
             <!-- Dashboard Hero Banner -->
-            <div class="hero-banner-v2 position-relative overflow-hidden mb-4 mb-lg-5 shadow-sm" style="background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.05) 100%); border-radius: 24px; border: 1px solid var(--primary); padding: clamp(1.5rem, 4vw, 2.5rem);">
+            <div class="hero-banner-v2 position-relative overflow-hidden mb-4 mb-lg-5 shadow-sm" style="background: linear-gradient(135deg, var(--bg-card) 0%, rgba(59,130,246, 0.05) 100%); border-radius: 24px; border: 1px solid var(--primary); padding: clamp(1.5rem, 4vw, 2.5rem);">
                 
                 <div class="row align-items-center position-relative z-index-2 g-4">
                     <div class="col-lg-7 text-center text-lg-start">
@@ -39,7 +39,7 @@
                         </a>
                     </div>
                     <div class="col-lg-5">
-                        <div class="glass-panel p-3 p-sm-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: 0 8px 32px rgba(16, 185, 129,0.05); backdrop-filter: blur(10px);">
+                        <div class="glass-panel p-3 p-sm-4 rounded-4" style="background: var(--bg-card); border: 1px solid var(--primary); box-shadow: 0 8px 32px rgba(59,130,246,0.05); backdrop-filter: blur(10px);">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="fw-800 mb-0" style="color: var(--text-main); font-size: 0.9rem;">Performance Mensuelle</h6>
                                 {% if completion_percentage > 0 or completed_requests > 0 %}
@@ -66,6 +66,63 @@
                 </div>
             </div>
 
+            <!-- Profil & Vérification -->
+            <div class="card border-0 shadow-sm p-4 rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-7">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span class="verification-ping" style="position: absolute; inset: -3px; border-radius: 18px; border: 2px solid rgba(59,130,246,0.3); animation: verification-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+                            </div>
+                            <div>
+                                <h5 class="fw-800 mb-0" style="color: var(--text-main); font-size: 1.05rem;">Vérification du compte</h5>
+                                <div class="small fw-600" style="color: var(--text-dim);">Le badge « Profil Vérifié » inspire confiance aux prestataires.</div>
+                            </div>
+                        </div>
+                        <div class="small fw-700 mb-2" style="color: var(--text-muted);">Conditions requises :</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for cond in verification_eligibility.conditions %}
+                            {% if not cond.ok %}
+                            <a href="{% url 'profile_edit' %}" class="badge bg-soft-danger text-danger rounded-pill px-3 py-2 fw-700 text-decoration-none condition-link" style="font-size: 0.7rem;">
+                                <i class="fa-solid fa-circle-xmark me-1"></i>{{ cond.label }}
+                                <i class="fa-solid fa-arrow-right ms-1" style="font-size: 0.6rem; opacity: 0.7;"></i>
+                            </a>
+                            {% else %}
+                            <span class="badge bg-soft-success text-success rounded-pill px-3 py-2 fw-700" style="font-size: 0.7rem;">
+                                <i class="fa-solid fa-circle-check me-1"></i>{{ cond.label }}
+                            </span>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-center" style="background: var(--bg-body); border: 1px dashed var(--glass-border);">
+                            {% if user.is_verified_profile %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge bg-soft-success text-success fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-check me-1"></i> PROFIL VÉRIFIÉ</span>
+                                </div>
+                                <div class="small text-muted">Votre badge est actif. Les prestataires voient que votre compte est vérifié.</div>
+                            {% elif verification_request.status == 'pending' %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge bg-soft-warning text-warning fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-hourglass-half me-1"></i> EN ATTENTE DE REVUE</span>
+                                </div>
+                                <div class="small text-muted mb-3">Votre demande de vérification est en cours d'examen par notre équipe.</div>
+                            {% elif verification_request.status == 'rejected' %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge bg-soft-danger text-danger fw-800 rounded-pill px-3 py-2" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-xmark me-1"></i> DEMANDE REFUSÉE</span>
+                                </div>
+                                <div class="small text-muted mb-2"><i class="fa-solid fa-comment me-1"></i> {{ verification_request.admin_comment|default:"Les informations fournies étaient insuffisantes." }}</div>
+                                <a href="{% url 'client_verification_request' %}" class="btn btn-sm btn-primary fw-800 rounded-pill align-self-start" style="font-size: 0.75rem;"><i class="fa-solid fa-rotate me-1"></i> Renvoyer une demande</a>
+                            {% else %}
+                                <div class="small text-muted mb-3">Renseignez votre profil (dont votre pièce d'identité) puis envoyez votre demande : elle sera validée par un administrateur.</div>
+                                <a href="{% url 'client_verification_request' %}" class="btn btn-sm btn-primary fw-800 rounded-pill align-self-start" style="font-size: 0.75rem;"><i class="fa-solid fa-bolt me-1"></i> Vérifier mon profil</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Quota Abonnement Horizontal -->
             <div class="row g-3 mb-4">
                 <div class="col-12">
@@ -84,7 +141,7 @@
                             </div>
                             <div class="progress mb-2 custom-progress-track" style="height: 10px; border-radius: 10px;">
                                 <div class="progress-bar custom-progress-bar {% if quota_requests.percentage > 80 %}bg-danger{% endif %}" 
-                                     data-width="{{ quota_requests.percentage|default:0 }}"
+                                     data-width="{{ quota_requests.percentage|default:0|floatformat:0 }}"
                                      style="border-radius: 10px;"></div>
                             </div>
                             {% if quota_requests.percentage > 85 %}
@@ -96,50 +153,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Gestionnaire de compte dédié -->
-            {% if account_manager %}
-            <div class="row g-3 mb-4">
-                <div class="col-12">
-                    <div class="p-3 p-md-4 rounded-4 card-default">
-                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width: 56px; height: 56px; background: var(--gradient-primary); font-size: 1.2rem; flex-shrink: 0;">
-                                    {{ account_manager.display_name|slice:":1"|upper }}
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                                        <h6 class="fw-800 mb-0" style="color: var(--text-main);">{{ account_manager.display_name }}</h6>
-                                        <span class="badge rounded-pill" style="background: rgba(16,185,129,0.12); color: #047857; font-size: 0.65rem;">
-                                            <i class="fa-solid fa-user-tie me-1"></i>{{ account_manager.title|default:"Gestionnaire de compte" }}
-                                        </span>
-                                    </div>
-                                    <p class="small text-muted mb-1"><i class="fa-solid fa-headset me-1"></i>Votre gestionnaire de compte dédié — accompagnement et support prioritaire</p>
-                                    {% if account_manager.bio %}<p class="small text-muted mb-0">{{ account_manager.bio }}</p>{% endif %}
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                                {% if account_manager.email %}
-                                <a href="mailto:{{ account_manager.email }}" class="btn btn-sm btn-primary rounded-pill fw-700">
-                                    <i class="fa-solid fa-envelope me-1"></i> Contacter
-                                </a>
-                                {% endif %}
-                                {% if account_manager.phone_number %}
-                                <a href="tel:{{ account_manager.phone_number }}" class="btn btn-sm btn-outline-primary rounded-pill fw-700">
-                                    <i class="fa-solid fa-phone me-1"></i> {{ account_manager.phone_number }}
-                                </a>
-                                {% endif %}
-                                {% if account_manager.whatsapp_available and account_manager.phone_number %}
-                                <a href="https://wa.me/{{ account_manager.phone_number|cut:' '|cut:'+' }}" target="_blank" rel="noopener" class="btn btn-sm fw-700" style="background:#25D366; color:#fff;">
-                                    <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
-                                </a>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
 
             <!-- Stats Grid Premium -->
             <div class="row g-4 mb-5">
@@ -181,6 +194,33 @@
                 </div>
             </div>
 
+            <!-- ═══ ACTIONS EN ATTENTE ═══ -->
+            {% if pending_actions %}
+            <div class="card border-0 shadow-sm p-4 rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid rgba(245, 158, 11, 0.2) !important;">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.05)); display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 1rem; flex-shrink: 0;">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-800 mb-0" style="color: var(--text-main);">Actions en attente</h6>
+                        <div class="small fw-600" style="color: var(--text-dim);">Des éléments nécessitent votre attention</div>
+                    </div>
+                    <span class="badge rounded-pill px-3 py-1 fw-800 ms-auto" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; font-size: 0.75rem;">{{ pending_actions|length }}</span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    {% for action in pending_actions %}
+                    <a href="{{ action.url }}" class="d-flex align-items-center gap-3 p-3 rounded-3 text-decoration-none transition" style="background: var(--bg-body); border: 1px solid var(--glass-border); transition: all 0.2s;" onmouseover="this.style.borderColor='{{ action.color }}'" onmouseout="this.style.borderColor='var(--glass-border)'">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: {{ action.color }}15; display: flex; align-items: center; justify-content: center; color: {{ action.color }}; font-size: 0.85rem; flex-shrink: 0;">
+                            <i class="fa-solid {{ action.icon }}"></i>
+                        </div>
+                        <div class="flex-grow-1 small fw-600" style="color: var(--text-main);">{{ action.label }}</div>
+                        <i class="fa-solid fa-chevron-right small" style="color: var(--text-dim);"></i>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
             <div class="row g-4">
                 <!-- COLONNE GAUCHE : Liste des missions récentes -->
                 <div class="col-lg-8">
@@ -210,20 +250,22 @@
                             <div class="mb-4 mt-3">
                                 <div class="d-flex justify-content-between small mb-2 fw-700 text-muted" style="font-size: 0.75rem;">
                                     <span>Progression</span>
-                                    <span>{% if request.status == 'terminee' %}100%{% elif request.status == 'en_cours' %}65%{% else %}15%{% endif %}</span>
+                                    <span>{% if request.status == 'terminee' %}100%{% elif request.status == 'en_cours' %}{{ request.progress_percent|default:"50" }}%{% elif request.status == 'en_attente' %}25%{% else %}10%{% endif %}</span>
                                 </div>
-                                <div class="progress" style="height: 8px; background-color: rgba(16, 185, 129, 0.08); border-radius: 10px;">
+                                <div class="progress" style="height: 8px; background-color: rgba(59,130,246, 0.08); border-radius: 10px;">
                                     <div class="progress-bar bg-gradient-primary" 
-                                        {% if request.status == 'terminee' %} style="width: 100%; border-radius: 10px; background: var(--gradient-primary);"
-                                        {% elif request.status == 'en_cours' %} style="width: 65%; border-radius: 10px; background: var(--gradient-primary);"
-                                        {% else %} style="width: 15%; border-radius: 10px; background: var(--gradient-primary);"
-                                        {% endif %}>
+                                        {% if request.status == 'terminee' %} data-width="100"
+                                        {% elif request.status == 'en_cours' %} data-width="{{ request.progress_percent|default:"50" }}"
+                                        {% elif request.status == 'en_attente' %} data-width="25"
+                                        {% else %} data-width="10"
+                                        {% endif %}
+                                        style="border-radius: 10px; background: var(--gradient-primary);">
                                     </div>
                                 </div>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center mt-2">
-                                <div class="small fw-800 text-main px-3 py-1 rounded-pill" style="background: rgba(16, 185, 129,0.05); border: 1px solid rgba(16, 185, 129,0.1);">
+                                <div class="small fw-800 text-main px-3 py-1 rounded-pill" style="background: rgba(59,130,246,0.05); border: 1px solid rgba(59,130,246,0.1);">
                                     <i class="fas fa-tag me-1 text-primary"></i> {{ request.budget_fcfa|intcomma }} FCFA
                                 </div>
                                 <a href="{% url 'client_proposals' request.id %}" class="btn btn-sm btn-primary rounded-pill px-4 fw-700 shadow-sm hover-lift">Voir détails</a>
@@ -295,7 +337,7 @@
 
                     <!-- Carte de synthèse de la réputation -->
                     {% if total_reviews_count > 0 %}
-                    <div class="p-3 mb-3 rounded-4 shadow-sm text-center" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 182, 212, 0.05)); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <div class="p-3 mb-3 rounded-4 shadow-sm text-center" style="background: linear-gradient(135deg, rgba(59,130,246, 0.08), rgba(6, 182, 212, 0.05)); border: 1px solid rgba(59,130,246, 0.2);">
                         <div class="d-flex align-items-center justify-content-center gap-2">
                             <span class="display-6 fw-900" style="color: var(--primary);">{{ avg_rating }}</span>
                             <div class="text-start">
@@ -311,7 +353,7 @@
                     {% endif %}
                     
                     {% if hidden_reviews_count > 0 %}
-                    <div class="alert alert-info border-0 shadow-sm p-3 mb-3 rounded-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(16, 185, 129, 0.05)); border-left: 4px solid var(--accent) !important;">
+                    <div class="alert alert-info border-0 shadow-sm p-3 mb-3 rounded-4" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(59,130,246, 0.05)); border-left: 4px solid var(--accent) !important;">
                         <div class="d-flex gap-3">
                             <div class="text-accent fs-4"><i class="fa-solid fa-lock-open"></i></div>
                             <div>
@@ -409,6 +451,32 @@
                 }
             }, stepDuration);
         });
+
+        // ── Auto-refresh AJAX des stats (toutes les 60s) ──
+        setInterval(function() {
+            fetch('{% url "client_dashboard_stats_api" %}')
+                .then(r => r.json())
+                .then(data => {
+                    // Mettre à jour les compteurs
+                    const statVals = document.querySelectorAll('.stat-val');
+                    if (statVals.length >= 4) {
+                        statVals[0].textContent = data.total_requests;
+                        statVals[1].textContent = data.completed_requests;
+                        statVals[2].textContent = data.active_requests;
+                    }
+                    // Mettre à jour la barre de progression
+                    const progressBars = document.querySelectorAll('.progress-bar[data-width]');
+                    progressBars.forEach(bar => {
+                        bar.style.width = data.completion_percentage + '%';
+                    });
+                    // Mettre à jour le taux de complétion
+                    const completionNum = document.querySelector('.animate-num[data-suffix]');
+                    if (completionNum) {
+                        completionNum.textContent = data.completion_percentage + '%';
+                    }
+                })
+                .catch(() => {}); // Silencieux en cas d'erreur
+        }, 60000); // 60 secondes
     });
 </script>
 {% endblock %}

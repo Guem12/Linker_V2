@@ -48,8 +48,8 @@
     }
     .tx-row:hover {
         transform: translateY(-2px);
-        border-color: rgba(16, 185, 129, 0.2);
-        box-shadow: 0 4px 20px rgba(16, 185, 129, 0.05);
+        border-color: rgba(59,130,246, 0.2);
+        box-shadow: 0 4px 20px rgba(59,130,246, 0.05);
     }
     @media (max-width: 576px) {
         .tx-row {
@@ -70,16 +70,16 @@
         font-size: 1.1rem;
         flex-shrink: 0;
     }
-    .tx-icon.subscription { background: rgba(16, 185, 129, 0.1); color: var(--primary); }
-    .tx-icon.project_payment { background: rgba(16, 185, 129, 0.1); color: var(--primary); }
+    .tx-icon.subscription { background: rgba(59,130,246, 0.1); color: var(--primary); }
+    .tx-icon.project_payment { background: rgba(59,130,246, 0.1); color: var(--primary); }
     .tx-icon.withdrawal { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
     .tx-icon.refund { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
 
     .tx-status { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 50px; }
     .tx-status.pending   { background: rgba(245,158,11,0.1); color: #f59e0b; }
-    .tx-status.success   { background: rgba(16,185,129,0.1); color: var(--primary); }
-    .tx-status.escrow    { background: rgba(16, 185, 129,0.1); color: var(--primary); }
-    .tx-status.released  { background: rgba(16,185,129,0.08); color: var(--primary); }
+    .tx-status.success   { background: rgba(59,130,246,0.1); color: var(--primary); }
+    .tx-status.escrow    { background: rgba(59,130,246,0.1); color: var(--primary); }
+    .tx-status.released  { background: rgba(59,130,246,0.08); color: var(--primary); }
     .tx-status.failed    { background: rgba(239,68,68,0.1); color: #ef4444; }
     .tx-status.cancelled { background: rgba(100,116,139,0.1); color: var(--text-muted); }
 

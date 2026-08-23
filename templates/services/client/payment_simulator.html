@@ -67,13 +67,13 @@
                 </div>
 
                 <!-- Dynamic Inputs Section -->
-                <div class="mb-4 p-4 rounded-4" style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.1);">
+                <div class="mb-4 p-4 rounded-4" style="background: rgba(59,130,246, 0.03); border: 1px solid rgba(59,130,246, 0.1);">
                     
                     <!-- Mobile Money Input -->
                     <div id="inputs-mobile" class="payment-inputs active">
                         <label class="form-label fw-800 small mb-2" style="color: var(--text-main);">Numéro de téléphone Mobile Money</label>
                         <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden">
-                            <span class="input-group-text border-0 fw-800" style="background: rgba(16, 185, 129, 0.1); color: var(--primary);">+223</span>
+                            <span class="input-group-text border-0 fw-800" style="background: rgba(59,130,246, 0.1); color: var(--primary);">+223</span>
                             <input type="text" class="form-control border-0 fw-bold text-center" style="background: var(--bg-body); color: var(--text-main);" placeholder="01 02 03 04 05" maxlength="14">
                         </div>
                     </div>
@@ -85,14 +85,14 @@
                     </div>
                 </div>
 
-                <button type="button" id="btn-pay" class="btn btn-lg w-100 py-3 rounded-pill fw-800 shadow text-white" style="background: var(--gradient-success); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 10px 20px rgba(16,185,129,0.2)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow)'">
+                <button type="button" id="btn-pay" class="btn btn-lg w-100 py-3 rounded-pill fw-800 shadow text-white" style="background: var(--gradient-success); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 10px 20px rgba(59,130,246,0.2)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow)'">
                     <span id="btn-text"><i class="fa-solid fa-lock me-2"></i> Confirmer le paiement sécurisé</span>
                     <span id="btn-spinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
                 </button>
             </form>
         </div>
         
-        <div class="card-footer border-0 p-3 text-center" style="background: rgba(16, 185, 129, 0.05);">
+        <div class="card-footer border-0 p-3 text-center" style="background: rgba(59,130,246, 0.05);">
             <small class="fw-600 text-muted"><i class="fa-solid fa-lock text-success me-1"></i> Connexion chiffrée de bout en bout avec LinkerPay</small>
         </div>
     </div>
@@ -106,13 +106,13 @@
         transition: all 0.2s;
     }
     .payment-method-label:hover {
-        background-color: rgba(16, 185, 129, 0.02);
+        background-color: rgba(59,130,246, 0.02);
     }
     .btn-check:checked + .payment-method-label {
-        border-color: #10B981 !important;
-        background-color: rgba(16, 185, 129, 0.05);
+        border-color: #3b82f6 !important;
+        background-color: rgba(59,130,246, 0.05);
         color: var(--text-main);
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+        box-shadow: 0 0 0 4px rgba(59,130,246, 0.1);
     }
     .payment-inputs {
         display: none;

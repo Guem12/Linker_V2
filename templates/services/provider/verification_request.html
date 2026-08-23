@@ -1,0 +1,148 @@
+{% extends 'user_dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Vérification du profil | Linker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pv_verification.css' %}">
+{% endblock %}
+
+{% block user_content %}
+<div class="form-hero">
+    <div class="container text-center position-relative" style="z-index: 2;">
+        <h1 class="display-5 fw-800 mb-2"><i class="fa-solid fa-shield-halved me-2"></i>Vérification du profil</h1>
+        <p class="lead opacity-75">Demandez la vérification de votre profil par notre équipe.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 animate-up">
+            <div class="form-card p-4 p-md-5">
+                <div class="mb-5">
+                    <h4 class="fw-800 text-gradient mb-3"><i class="fa-solid fa-file-shield me-2"></i>Nouvelle demande</h4>
+                    <p class="text-muted mb-0">
+                        Soumettez une demande de vérification de votre profil. Un administrateur examinera
+                        vos informations et vous accordera le badge « Profil Vérifié » si votre profil
+                        remplit toutes les conditions (complétude ≥ 80 %).
+                    </p>
+                </div>
+
+                <div class="mb-4 p-4 rounded-4" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <span class="fs-5 fw-900" style="color: var(--primary);">{{ profile_completeness|default:0 }}%</span>
+                        <div class="flex-grow-1 progress" style="height: 10px; border-radius: 10px; background: rgba(0,0,0,0.08);">
+                            <div class="progress-bar {% if profile_completeness >= 80 %}bg-success{% elif profile_completeness >= 70 %}bg-primary{% elif profile_completeness >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 data-width="{{ profile_completeness|default:0 }}" style="border-radius: 10px;"></div>
+                        </div>
+                    </div>
+                    <div class="small text-muted fw-600 mb-3">Complétude de votre profil — condition unique pour être vérifié.</div>
+
+                    {% if profile_missing_items %}
+                    <div class="small text-muted mb-2 fw-700">Il vous manque :</div>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        {% for item in profile_missing_items %}
+                        <a href="{{ item.url }}" class="btn btn-sm btn-light border fw-700 text-decoration-none" style="font-size: 0.72rem; border-radius: 20px; color: var(--text-muted); background: var(--bg-card); border-color: var(--glass-border) !important;">
+                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, #f59e0b);"></i> {{ item.label }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="fw-700" style="color: var(--primary);"><i class="fa-solid fa-circle-check me-1"></i> Profil complet — vous êtes prêt à être vérifié !</div>
+                    {% endif %}
+                </div>
+
+                {% if profile_completeness >= 80 %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="mb-4 p-3 rounded-4 d-flex gap-3 align-items-start" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                        <div class="form-check mt-1">
+                            {{ form.confirm }}
+                        </div>
+                        <label for="{{ form.confirm.id_for_label }}" class="small fw-600 text-muted" style="cursor: pointer;">
+                            Je certifie que les informations de mon profil sont exactes et à jour.
+                            Je comprends qu'un profil vérifié engage ma réputation sur la plateforme.
+                        </label>
+                    </div>
+                    {% if form.confirm.errors %}
+                    <div class="text-danger small mt-1 mb-3 fw-600">{{ form.confirm.errors|striptags }}</div>
+                    {% endif %}
+
+                    <div class="d-flex gap-3 pt-4 border-top">
+                        <button type="submit" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                            <i class="fa-solid fa-paper-plane me-2"></i>Envoyer la demande
+                        </button>
+                        <a href="{% url 'provider_dashboard' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+                    </div>
+                </form>
+                {% else %}
+                <div class="d-flex gap-3 pt-4 border-top">
+                    <a href="{% url 'profile_edit' %}" class="btn btn-primary px-5 py-3 fw-800 flex-grow-1 shadow">
+                        <i class="fa-solid fa-user-pen me-2"></i>Compléter mon profil
+                    </a>
+                    <a href="{% url 'provider_dashboard' %}" class="btn btn-light rounded-pill px-4 py-3 fw-700 border text-decoration-none text-center" style="background: var(--bg-body); border-color: var(--glass-border) !important; color: var(--text-muted);">Annuler</a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if history %}
+            <div class="history-card p-4 mt-4">
+                <h5 class="fw-800 mb-3"><i class="fa-solid fa-clock-rotate-left me-2"></i>Historique des demandes</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="text-muted small fw-700 text-uppercase">
+                                <th>Date</th>
+                                <th>Demande</th>
+                                <th>Statut</th>
+                                <th>Commentaire</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in history %}
+                            <tr>
+                                <td class="small">{{ req.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    {% if req.document %}
+                                        <span class="badge bg-soft-primary text-primary rounded-pill me-2">{{ req.get_document_type_display }}</span>
+                                        <a class="history-doc-link" href="{{ req.document.url }}" target="_blank" rel="noopener"><i class="fa-solid fa-file me-1"></i>Voir</a>
+                                    {% else %}
+                                        <span class="badge bg-soft-primary text-primary rounded-pill">Sans document</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if req.status == 'pending' %}
+                                        <span class="vstat vstat-pending"><i class="fa-solid fa-hourglass-half me-1"></i> En attente</span>
+                                    {% elif req.status == 'approved' %}
+                                        <span class="vstat vstat-approved"><i class="fa-solid fa-circle-check me-1"></i> Approuvée</span>
+                                    {% else %}
+                                        <span class="vstat vstat-rejected"><i class="fa-solid fa-circle-xmark me-1"></i> Refusée</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ req.admin_comment|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.progress-bar[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+});
+</script>
+{% endblock %}

@@ -64,7 +64,7 @@
 
 .hero-btn {
     background: rgba(255, 255, 255, 0.95);
-    color: var(--primary-dark, #059669) !important;
+    color: var(--primary-dark, #1d4ed8) !important;
     font-weight: 800;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -74,7 +74,7 @@
     transform: translateY(-2px);
     background: #ffffff;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
-    color: var(--primary-dark, #059669) !important;
+    color: var(--primary-dark, #1d4ed8) !important;
 }
 
 /* ── BANNIÈRE MISSIONS À ÉVALUER ── */
@@ -213,20 +213,20 @@
     white-space: nowrap;
 }
 .verified-chip {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.22);
+    background: rgba(59,130,246, 0.1);
+    border: 1px solid rgba(59,130,246, 0.22);
     color: var(--primary);
 }
 
 /* ── ÉTAT VIDE ── */
 .reviews-empty {
     border: 2px dashed var(--glass-border) !important;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.03), rgba(49, 46, 129, 0.03));
+    background: linear-gradient(135deg, rgba(59,130,246, 0.03), rgba(49, 46, 129, 0.03));
     border-radius: 20px;
 }
 .reviews-empty-icon {
     width: 90px; height: 90px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(245, 158, 11, 0.08));
+    background: linear-gradient(135deg, rgba(59,130,246, 0.08), rgba(245, 158, 11, 0.08));
 }
 
 /* ── RESPONSIVE ── */

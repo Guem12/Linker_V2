@@ -1,13 +1,13 @@
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from .mixins import ProviderRequiredMixin
 from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Avg, Count, Case, When, IntegerField
-from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, Invoice, ClientReview, Notification, Conversation, Region, Favorite, Wallet
-from accounts.models import User
-from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, InvoiceForm, ClientReviewForm, ReviewReplyForm
+from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch
+from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, ClientReview, Notification, Conversation, Region, Favorite, Wallet, Message
+from accounts.models import User, Education
+from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, ClientReviewForm, ReviewReplyForm, EducationForm, VerificationRequestForm
 from django.utils import timezone
 import logging
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         # 4. Retours clients (Avis publics uniquement)
         context['recent_reviews'] = Review.objects.filter(
             provider=user, is_public=True
-        ).order_by('-created_at')[:5]
+        ).select_related('client', 'service_request').order_by('-created_at')[:5]
         
         # 4b. Avis en attente de révélation (Blind Review)
         # On cherche les missions terminées où le client a évalué mais pas encore public
@@ -124,7 +124,7 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         
         active_sub = Subscription.objects.filter(
             user=user, is_active=True, end_date__gt=timezone.now()
-        ).select_related('plan', 'managed_by__user').order_by('-start_date').first()
+        ).select_related('plan').order_by('-start_date').first()
         # Valeurs par défaut si pas d'abonnement (Freemium)
         max_proposals = active_sub.plan.max_proposals_per_month if active_sub else 5
         
@@ -135,13 +135,97 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
             'is_unlimited': max_proposals == -1
         }
 
-        # Gestionnaire de compte dédié (plan Business / Entreprise)
-        manager_sub = Subscription.objects.filter(
-            user=user, is_active=True, end_date__gt=timezone.now(), managed_by__isnull=False
-        ).select_related('managed_by__user').order_by('-start_date').first()
-        context['account_manager'] = manager_sub.managed_by if manager_sub else None
+        # 8. Complétude du profil (étape 1 de la grille de vérification)
+        from .utils import compute_provider_profile_completeness
+        completeness, missing_items = compute_provider_profile_completeness(user)
+        context['profile_completeness'] = completeness
+        context['profile_missing_items'] = missing_items
+
+        # 9. Demande de vérification en cours (étape 2)
+        from .models import VerificationRequest
+        context['verification_request'] = user.verification_requests.first()
 
         return context
+
+
+class ProviderVerificationRequestView(ProviderRequiredMixin, View):
+    """
+    Demande de vérification de profil prestataire.
+    Le prestataire soumet une demande qui est ensuite examinée par un administrateur.
+    Le badge « Profil Vérifié » n'est accordé qu'après approbation admin.
+    """
+    template_name = 'services/provider/verification_request.html'
+
+    def _render(self, request, form=None, extra=None):
+        from .models import VerificationRequest
+        from .utils import compute_provider_profile_completeness
+        completeness, missing_items = compute_provider_profile_completeness(request.user)
+        history = request.user.verification_requests.all()[:5]
+        context = {
+            'form': form or VerificationRequestForm(),
+            'history': history,
+            'profile_completeness': completeness,
+            'profile_missing_items': missing_items,
+        }
+        if extra:
+            context.update(extra)
+        return render(request, self.template_name, context)
+
+    def get(self, request, *args, **kwargs):
+        from .models import VerificationRequest
+        if request.user.is_verified_profile:
+            messages.info(request, 'Votre profil est déjà vérifié : le badge est actif.')
+            return redirect('provider_dashboard')
+        pending = request.user.verification_requests.filter(status=VerificationRequest.Status.PENDING).first()
+        if pending:
+            messages.info(request, 'Une demande de vérification est déjà en attente de revue.')
+            return redirect('provider_dashboard')
+        return self._render(request)
+
+    def post(self, request, *args, **kwargs):
+        from .models import VerificationRequest, Notification, ActivityLog
+        from .utils import compute_provider_profile_completeness
+
+        if request.user.is_verified_profile:
+            messages.info(request, 'Votre profil est déjà vérifié : le badge est actif.')
+            return redirect('provider_dashboard')
+
+        pending = request.user.verification_requests.filter(status=VerificationRequest.Status.PENDING).first()
+        if pending:
+            messages.error(request, 'Vous avez déjà une demande en attente de revue.')
+            return redirect('provider_dashboard')
+
+        form = VerificationRequestForm(request.POST)
+        completeness, missing_items = compute_provider_profile_completeness(request.user)
+
+        if not form.is_valid():
+            return self._render(request, form=form)
+
+        if completeness < 80:
+            messages.error(
+                request,
+                'Votre profil doit atteindre 80 % de complétude pour activer la vérification. '
+                'Aucun document n\u2019est requis : complétez simplement votre profil.'
+            )
+            return redirect('provider_verification_request')
+
+        # Demande de vérification soumise à revue admin (même processus que les clients)
+        VerificationRequest.objects.create(
+            user=request.user,
+            document='',
+            status=VerificationRequest.Status.PENDING,
+            admin_comment='Demande de vérification prestataire — revue admin requise.',
+        )
+        ActivityLog.objects.create(
+            user=request.user,
+            action='provider_verification_request',
+            description=f"{request.user.username} a demandé la vérification de son profil prestataire (ID:{request.user.id})",
+        )
+        messages.success(
+            request,
+            'Votre demande de vérification a été envoyée. Un administrateur va l\'examiner sous peu.'
+        )
+        return redirect('provider_dashboard')
 
 
 class ProviderPortfolioListView(ProviderRequiredMixin, ListView):
@@ -197,6 +281,74 @@ class ProviderPortfolioDeleteView(ProviderRequiredMixin, DeleteView):
     
     def delete(self, request, *args, **kwargs):
         messages.success(request, 'Projet supprimé du portfolio.')
+        return super().delete(request, *args, **kwargs)
+
+
+class ProviderEducationListView(ProviderRequiredMixin, ListView):
+    """Liste des formations (diplômes) du prestataire"""
+    model = Education
+    template_name = 'services/provider/education_list.html'
+    context_object_name = 'educations'
+
+    def get_queryset(self):
+        profile = getattr(self.request.user, 'provider_profile', None)
+        if profile:
+            return profile.educations.all().order_by('-annee_obtention')
+        return Education.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        qs = self.get_queryset()
+        context['mention_count'] = qs.exclude(mention='').count()
+        context['latest_year'] = qs.first().annee_obtention if qs.first() else None
+        return context
+
+
+class ProviderEducationCreateView(ProviderRequiredMixin, CreateView):
+    """Ajouter une formation au parcours du prestataire"""
+    model = Education
+    form_class = EducationForm
+    template_name = 'services/provider/education_form.html'
+    success_url = reverse_lazy('provider_educations')
+
+    def form_valid(self, form):
+        form.instance.provider_profile = self.request.user.provider_profile
+        messages.success(self.request, 'Formation ajoutée à votre parcours !')
+        return super().form_valid(form)
+
+
+class ProviderEducationUpdateView(ProviderRequiredMixin, UpdateView):
+    """Modifier une formation existante (réservé aux formations du prestataire)"""
+    model = Education
+    form_class = EducationForm
+    template_name = 'services/provider/education_form.html'
+    success_url = reverse_lazy('provider_educations')
+
+    def get_queryset(self):
+        profile = getattr(self.request.user, 'provider_profile', None)
+        if profile:
+            return profile.educations.all()
+        return Education.objects.none()
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Formation modifiée avec succès !')
+        return super().form_valid(form)
+
+
+class ProviderEducationDeleteView(ProviderRequiredMixin, DeleteView):
+    """Supprimer une formation du parcours"""
+    model = Education
+    template_name = 'services/provider/education_confirm_delete.html'
+    success_url = reverse_lazy('provider_educations')
+
+    def get_queryset(self):
+        profile = getattr(self.request.user, 'provider_profile', None)
+        if profile:
+            return profile.educations.all()
+        return Education.objects.none()
+
+    def delete(self, request, *args, **kwargs):
+        messages.success(request, 'Formation supprimée de votre parcours.')
         return super().delete(request, *args, **kwargs)
 
 
@@ -257,34 +409,6 @@ class ProviderServiceOfferDeleteView(ProviderRequiredMixin, DeleteView):
     def delete(self, request, *args, **kwargs):
         messages.success(request, 'Offre supprimée.')
         return super().delete(request, *args, **kwargs)
-
-
-class ProviderProfileEnrichedView(ProviderRequiredMixin, DetailView):
-    """Vue pour afficher le profil enrichi d'un prestataire"""
-    model = User
-    template_name = 'services/provider/profile_enriched.html'
-    context_object_name = 'provider'
-    
-    def get_queryset(self):
-        return User.objects.filter(role=User.Role.PRESTATAIRE)
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        provider = self.get_object()
-        
-        # Récupérer les avis publics
-        context['reviews'] = Review.objects.filter(
-            provider=provider,
-            is_public=True
-        ).order_by('-created_at')[:10]
-        
-        # Statistiques supplémentaires
-        context['avg_rating'] = Review.objects.filter(
-            provider=provider,
-            is_public=True
-        ).aggregate(avg=Avg('rating'))['avg'] or 0
-        
-        return context
 
 
 class ProviderAvailableRequestsView(ProviderRequiredMixin, ListView):
@@ -546,7 +670,9 @@ class ProviderReviewListView(ProviderRequiredMixin, ListView):
     context_object_name = 'reviews'
     
     def get_queryset(self):
-        return Review.objects.filter(provider=self.request.user).order_by('-created_at')
+        return Review.objects.filter(provider=self.request.user)\
+            .select_related('client', 'service_request')\
+            .order_by('-created_at')
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -562,7 +688,13 @@ class ProviderConversationListView(ProviderRequiredMixin, ListView):
     context_object_name = 'conversations'
 
     def get_queryset(self):
-        return Conversation.objects.filter(provider=self.request.user)
+        # Optimisation N+1 : prefetch des messages (utilises via .last dans le template)
+        # + select_related sur le client et la mission
+        return Conversation.objects.filter(provider=self.request.user)\
+            .select_related('client', 'service_request')\
+            .prefetch_related(
+                Prefetch('messages', queryset=Message.objects.order_by('created_at'))
+            )
 
 
 class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
@@ -571,11 +703,13 @@ class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
     context_object_name = 'conversation'
 
     def get_queryset(self):
-        return Conversation.objects.filter(provider=self.request.user)
+        return Conversation.objects.filter(provider=self.request.user)\
+            .select_related('client', 'service_request')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['chat_messages'] = self.object.messages.all().order_by('created_at')
+        context['chat_messages'] = self.object.messages\
+            .select_related('sender').order_by('created_at')
         
         # Marquer les messages entrants comme lus
         self.object.messages.filter(is_read=False).exclude(sender=self.request.user).update(is_read=True)
@@ -594,12 +728,22 @@ class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
         is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
         if not is_allowed:
             from django.http import JsonResponse
-            from django.contrib import messages
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': msg}, status=403)
             messages.error(request, msg)
             return redirect('provider_conversation_detail', pk=self.get_object().pk)
             
+        # Blocage anti-contournement : aucune coordonnée de contact direct dans les messages
+        from .utils import detect_contact_info, contact_blocked_message
+        contact_types = detect_contact_info(request.POST.get('content', ''))
+        if contact_types:
+            from django.http import JsonResponse
+            warning = contact_blocked_message(contact_types)
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'message': warning}, status=403)
+            messages.error(request, warning)
+            return redirect('provider_conversation_detail', pk=self.get_object().pk)
+
         from .models import Message
         self.object = self.get_object()
         content = request.POST.get('content')
@@ -726,57 +870,6 @@ class ProviderDeliveryCreateView(ProviderRequiredMixin, CreateView):
         return reverse('provider_dashboard')
 
 
-class ProviderInvoiceCreateView(ProviderRequiredMixin, CreateView):
-    """
-    Permet au prestataire de générer une facture (demande de paiement) pour une mission.
-    Définit le montant à payer par le client.
-    """
-    model = Invoice
-    form_class = InvoiceForm
-    template_name = 'services/provider/invoice_form.html'
-
-    def dispatch(self, request, *args, **kwargs):
-        request_id = self.kwargs.get('request_id')
-        service_request = get_object_or_404(
-            ServiceRequest, id=request_id, proposals__provider=self.request.user, proposals__status='accepted'
-        )
-        if service_request.status != 'terminee':
-            messages.error(request, 'La mission doit être terminée avant de pouvoir générer une facture.')
-            return redirect('provider_dashboard')
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        request_id = self.kwargs.get('request_id')
-        context['service_request'] = get_object_or_404(
-            ServiceRequest, id=request_id, proposals__provider=self.request.user, proposals__status='accepted'
-        )
-        return context
-
-    def form_valid(self, form):
-        request_id = self.kwargs.get('request_id')
-        service_request = get_object_or_404(ServiceRequest, id=request_id)
-        
-        form.instance.provider = self.request.user
-        form.instance.service_request = service_request
-        
-        response = super().form_valid(form)
-        
-        # Notification au client pour déclencher le paiement
-        Notification.objects.create(
-            user=service_request.client,
-            type=Notification.NotificationType.INVOICE_GENERATED,
-            title='Nouvelle demande de paiement',
-            message=f'{self.request.user.username} a généré une facture de {form.instance.amount_fcfa} FCFA pour "{service_request.title}"',
-            link=reverse('client_request_invoices', kwargs={'request_id': service_request.id})
-        )
-        
-        messages.success(self.request, 'Demande de paiement envoyée !')
-        return response
-
-    def get_success_url(self):
-        return reverse('provider_dashboard')
-
 
 class ProviderClientReviewCreateView(ProviderRequiredMixin, CreateView):
     """Évaluer un client"""
@@ -862,18 +955,6 @@ class ProviderDeliveryListView(ProviderRequiredMixin, ListView):
             'service_request', 'service_request__client'
         ).order_by('-created_at')
 
-
-class ProviderInvoiceListView(ProviderRequiredMixin, ListView):
-    """Liste de toutes les factures émises par le prestataire connecté."""
-    model = Invoice
-    template_name = 'services/provider/invoice_list.html'
-    context_object_name = 'invoices'
-    paginate_by = 20
-
-    def get_queryset(self):
-        return Invoice.objects.filter(provider=self.request.user).select_related(
-            'service_request', 'service_request__client'
-        ).order_by('-created_at')
 
 
 class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):

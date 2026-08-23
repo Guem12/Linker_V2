@@ -64,7 +64,7 @@
 
                         <div class="flex-shrink-0">
 
-                            <div class="notif-icon {% if notification.type == 'nouvelle_proposition' %}notif-icon-proposal{% elif notification.type == 'message_recu' %}notif-icon-message{% elif notification.type == 'gestionnaire_assigne' %}notif-icon-manager{% else %}notif-icon-default{% endif %}">
+                            <div class="notif-icon {% if notification.type == 'nouvelle_proposition' %}notif-icon-proposal{% elif notification.type == 'message_recu' %}notif-icon-message{% else %}notif-icon-default{% endif %}">
 
                                 {% if notification.type == 'nouvelle_proposition' %}
 
@@ -73,10 +73,6 @@
                                 {% elif notification.type == 'message_recu' %}
 
                                     <i class="fa-solid fa-comment-dots"></i>
-
-                                {% elif notification.type == 'gestionnaire_assigne' %}
-
-                                    <i class="fa-solid fa-user-tie"></i>
 
                                 {% else %}
 
@@ -142,7 +138,7 @@
 
                 <div class="p-5 text-center">
 
-                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style="width: 90px; height: 90px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.06), rgba(245, 158, 11, 0.06));">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style="width: 90px; height: 90px; background: linear-gradient(135deg, rgba(59,130,246, 0.06), rgba(245, 158, 11, 0.06));">
 
                         <i class="fa-solid fa-bell-slash fa-2x" style="color: var(--primary); opacity: 0.5;"></i>
 

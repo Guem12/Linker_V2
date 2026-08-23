@@ -25,7 +25,7 @@
           CLIENT
         </span>
         {% else %}
-        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(16, 185, 129, 0.1); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.2); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
+        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(4, 120, 87, 0.18); color: var(--primary); border: 1px solid rgba(4, 120, 87, 0.35); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
           PRESTATAIRE
         </span>
         {% endif %}
@@ -162,9 +162,7 @@
           <a href="{% url 'provider_deliveries' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_deliveries' %}active{% endif %}">
             <span><i class="fa-solid fa-box-open"></i> <span>Livrables</span></span>
           </a>
-          <a href="{% url 'provider_invoices' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_invoices' %}active{% endif %}">
-            <span><i class="fa-solid fa-file-invoice"></i> <span>Factures</span></span>
-          </a>
+
           <a href="{% url 'dispute_list' %}" class="sb-item {% if request.resolver_match.url_name == 'dispute_list' or request.resolver_match.url_name == 'dispute_detail' %}active{% endif %}">
             <span><i class="fa-solid fa-balance-scale"></i> <span>Mes Litiges</span></span>
           </a>
@@ -177,8 +175,8 @@
           <a href="{% url 'provider_portfolio' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_portfolio' %}active{% endif %}">
             <span><i class="fa-solid fa-images"></i> <span>Mon Portfolio</span></span>
           </a>
-          <a href="{% url 'provider_profile_enriched' user.id %}" class="sb-item {% if request.resolver_match.url_name == 'provider_profile_enriched' %}active{% endif %}">
-            <span><i class="fa-solid fa-id-badge"></i> <span>Mon Profil Public</span></span>
+          <a href="{% url 'provider_educations' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_educations' or request.resolver_match.url_name == 'provider_education_new' or request.resolver_match.url_name == 'provider_education_edit' %}active{% endif %}">
+            <span><i class="fa-solid fa-graduation-cap"></i> <span>Mes Formations</span></span>
           </a>
           <a href="{% url 'subscription_upgrade' %}" class="sb-item {% if request.resolver_match.url_name == 'subscription_upgrade' or request.resolver_match.url_name == 'my_subscription' %}active{% endif %}">
             <span><i class="fa-solid fa-crown"></i> <span>Mon Abonnement</span></span>
@@ -353,20 +351,7 @@
     <i class="fa-solid fa-circle-plus"></i>
     <span>Publier</span>
   </a>
-  <a href="{% if user.role == 'CLIENT' %}{% url 'client_conversation_list' %}{% else %}{% url 'provider_conversation_list' %}{% endif %}" 
-     class="linker-bottom-nav-item position-relative {% if 'conversation' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="fa-solid fa-message"></i>
-    <span>Messages</span>
-    {% if user_unread_count > 0 %}
-    <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-danger" style="font-size:0.55rem; padding: 0.2rem 0.4rem;">
-      {{ user_unread_count }}
-    </span>
-    {% endif %}
-  </a>
-  <a href="{% url 'profile_edit' %}" class="linker-bottom-nav-item {% if 'profile' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="fa-solid fa-user"></i>
-    <span>Profil</span>
-  </a>
+
 </nav>
 
 <script>

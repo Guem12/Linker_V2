@@ -4,7 +4,7 @@
 
 .form-card {
     background: var(--bg-card);
-    border: 1px solid rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(59,130,246, 0.1);
     border-radius: 24px;
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
     padding: 3rem;
@@ -42,7 +42,7 @@
 .custom-form-control:focus {
     border-color: var(--primary) !important;
     background: var(--bg-card) !important;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15) !important;
+    box-shadow: 0 0 0 4px rgba(59,130,246, 0.15) !important;
 }
 
 .btn-submit-offer {
@@ -52,12 +52,12 @@
     padding: 1.2rem;
     font-weight: 800;
     color: white;
-    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 8px 20px rgba(59,130,246, 0.25);
     transition: all 0.3s ease;
 }
 
 .btn-submit-offer:hover {
     transform: translateY(-3px);
-    box-shadow: 0 12px 25px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 12px 25px rgba(59,130,246, 0.35);
     color: white;
 }

@@ -44,9 +44,9 @@
 
         transform: translateY(-6px);
 
-        box-shadow: 0 20px 40px rgba(16, 185, 129, 0.12);
+        box-shadow: 0 20px 40px rgba(59,130,246, 0.12);
 
-        border-color: rgba(16, 185, 129, 0.15);
+        border-color: rgba(59,130,246, 0.15);
 
     }
 
@@ -152,7 +152,7 @@
 
         border-color: var(--primary) !important;
 
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+        box-shadow: 0 0 0 4px rgba(59,130,246, 0.1) !important;
 
         transform: translateY(-1px);
 
@@ -188,7 +188,7 @@
 
         transition: all 0.3s ease;
 
-        box-shadow: 0 10px 20px rgba(16, 185, 129, 0.15);
+        box-shadow: 0 10px 20px rgba(59,130,246, 0.15);
 
     }
 
@@ -262,13 +262,25 @@
 
     }
 
+    /* Favoris : coeur vert en dark mode */
+    body.dark-mode .btn-white {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: rgba(255, 255, 255, 0.15) !important;
+    }
+    body.dark-mode .btn-white:hover {
+        background: rgba(255, 255, 255, 0.15) !important;
+    }
+    body.dark-mode .fa-heart.text-danger,
+    body.dark-mode .fa-heart.text-success {
+        color: #3b82f6 !important;
+    }
 
 
     .btn-filter-primary:hover {
 
         transform: translateY(-2px);
 
-        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        box-shadow: 0 8px 20px rgba(59,130,246, 0.3);
 
         color: white;
 
@@ -348,8 +360,8 @@
 
     ============================================ */
 
-    .bg-primary bg-opacity-10 { background-color: rgba(16, 185, 129, 0.08); color: #059669; }
+    .bg-primary bg-opacity-10 { background-color: rgba(59,130,246, 0.08); color: #1d4ed8; }
 
-    .bg-soft-primary { background-color: rgba(16, 185, 129, 0.1); color: var(--primary); }
+    .bg-soft-primary { background-color: rgba(59,130,246, 0.1); color: var(--primary); }
 
     .border-dashed { border-style: dashed !important; border-width: 2px !important; }

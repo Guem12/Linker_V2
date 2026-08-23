@@ -18,7 +18,7 @@ from services.models import (
     Category, SubCategory, Competence, Quartier, Region,
     ServiceRequest, Proposal, Review, ClientReview,
     Conversation, Message, Notification, ActivityLog,
-    Invoice, Delivery, Report, IssueReport, ServiceOffer,
+    Delivery, Report, IssueReport, ServiceOffer,
     SupportTicket, SupportMessage, SubscriptionPlan, Subscription,
     Transaction, Wallet, Portfolio,
 )
@@ -28,33 +28,56 @@ from services.models import (
 # ─────────────────────────────────────────────────────────────────────────────
 
 CATEGORIES_DATA = {
+    'Développement Web': [
+        'Frontend', 'Backend', 'Fullstack', 'WordPress', 'CMS',
+    ],
     'Développement & IT': [
         'Développement Web Fullstack', 'Applications Mobiles', 'Sites Web',
         'E-commerce', 'Logiciels SaaS', 'Cybersécurité', 'Blockchain',
         'API & Intégrations', 'DevOps & Cloud',
     ],
-    'Data & Systèmes': [
-        'Analyse de Données', 'Automatisation', 'Big Data',
-        'Data Science', 'Cloud Computing', 'Machine Learning',
+    'Développement Mobile': [
+        'Applications Android', 'Applications iOS', 'Flutter',
+        'React Native', 'Applications hybrides',
     ],
-    'Design & Création': [
-        'Identité Visuelle', 'Logo & Branding', 'UI/UX Mobile/Web',
-        'Illustration 3D', 'Montage Vidéo', 'Motion Design', 'Photographie',
+    'Développement Logiciel': [
+        'Applications de gestion', 'Logiciels métiers', 'ERP (Odoo, Sage)',
+        'Automatisation des processus', 'Systèmes embarqués',
     ],
-    'Marketing & Vente': [
-        'Stratégie SEO', 'Growth Hacking', 'Community Management',
-        'Publicité Ads', "Marketing d'Influence", 'Email Marketing',
+    'Cybersécurité': [
+        "Audit & Test d'intrusion (Pentest)", 'Sécurité des systèmes & réseaux',
+        'Analyse des menaces (Forensic)', 'Sensibilisation & Formation sécurité',
     ],
-    'Rédaction & Langues': [
-        'Copywriting', 'Traduction Pro', 'Rédaction SEO',
-        'Transcription', 'Corrections', 'Ghostwriting',
+    'Base de données': [
+        'Administration (DBA)', 'Modélisation & Conception',
+        'SQL / NoSQL', 'Optimisation & Performance', 'Migration de données',
     ],
-    'Business & Conseil': [
-        'Gestion de Projet', 'Business Plan', 'Conseil Juridique',
-        'Comptabilité', 'Recrutement', 'Formation',
+    'Data & Intelligence Artificielle': [
+        'Data Analysis', 'Data Science', 'Machine Learning / Deep Learning',
+        'Business Intelligence (Power BI, Tableau)', 'Chatbots & IA générative',
     ],
-    'Événementiel & Audiovisuel': [
-        'Photographie', 'Captation Vidéo', 'Son & Podcast', 'Organisation Event',
+    'Business & Conseil IT': [
+        'Conseil IT', 'Support Technique', 'CRM/ERP',
+        'Maintenance Informatique', 'Formation IT',
+    ],
+    'Support & Maintenance Informatique': [
+        'Support Helpdesk', 'Maintenance du parc informatique',
+        'Installation & Configuration', 'Dépannage à distance',
+    ],
+    'UI/UX Design': [
+        "Design d'interfaces (UI)", 'Expérience utilisateur (UX)',
+        'Prototypage (Figma)', 'Design System',
+    ],
+    'Designer Graphique': [
+        'Logo & Identité visuelle', 'Charte graphique & Branding',
+        'Illustration numérique', 'Flyers, affiches & supports print',
+        'Motion Design & Animation', 'Packaging & PLV',
+    ],
+    'Réseau Informatique': [
+        'Administration Réseau', 'Télécoms', 'Sécurité Réseau',
+    ],
+    'Cloud & DevOps': [
+        'Docker', 'Kubernetes', 'CI/CD', 'AWS/Azure/GCP',
     ],
 }
 
@@ -67,13 +90,11 @@ COMPETENCES_DATA = [
     ('AWS', 'developpement_tech'), ('PostgreSQL', 'developpement_tech'),
     ('MongoDB', 'developpement_tech'), ('Blockchain', 'developpement_tech'),
     ('Cybersécurité', 'securite'), ('Penetration Testing', 'securite'),
-    ('Photoshop', 'design_creatif'),
-    ('Illustrator', 'design_creatif'), ('After Effects', 'design_creatif'),
-    ('Premiere Pro', 'design_creatif'), ('Marketing Digital', 'business_support'),
-    ('SEO', 'business_support'), ('Copywriting', 'business_support'),
-    ('Gestion de Projet', 'business_support'), ('Comptabilité', 'business_support'),
     ('Data Science', 'data_ia'), ('Machine Learning', 'data_ia'),
     ('TensorFlow', 'data_ia'), ('Tableau', 'data_ia'),
+    ('CRM (Salesforce/Odoo)', 'business_support'), ('ERP (SAP/Odoo)', 'business_support'),
+    ('Help Desk / Support', 'business_support'), ('Maintenance Informatique', 'business_support'),
+    ('Consulting IT', 'business_support'),
 ]
 
 REGIONS_DATA = [
@@ -328,7 +349,7 @@ class Command(BaseCommand):
         models_to_flush = [
             SupportMessage, SupportTicket, Report, IssueReport,
             ActivityLog, Notification, Message, Conversation,
-            ClientReview, Review, Invoice, Delivery,
+            ClientReview, Review, Delivery,
             Proposal, ServiceRequest, ServiceOffer,
             Subscription, Transaction, Wallet, Portfolio,
             ProviderProfile, ClientProfile,
@@ -456,7 +477,7 @@ class Command(BaseCommand):
                     'country': 'Mali',
                     'is_active': True,
                     'email_verified': True,
-                    'is_verified_profile': random.random() > 0.3,
+                    'is_verified_profile': False,  # Les clients doivent faire une demande de vérification
                     'password': make_password('password123'),
                     'bio': 'Client actif sur la plateforme Linker Mali.',
                 }
@@ -516,11 +537,10 @@ class Command(BaseCommand):
                     'country': 'Mali',
                     'is_active': True,
                     'email_verified': True,
-                    'is_verified_profile': random.random() > 0.2,
+                    'is_verified_profile': False,  # Les prestataires doivent faire une demande de vérification
                     'password': make_password('password123'),
                     'bio': f'{random.choice(TITRES_PRESTATAIRES)} passionné basé à Bamako. '
                            f'Disponible pour vos projets.',
-                    'whatsapp_available': random.random() > 0.4,
                 }
             )
             if created:
@@ -678,24 +698,12 @@ class Command(BaseCommand):
 
     def _seed_completed_missions(self, clients, providers, missions):
         completed = [m for m in missions if m.status == 'terminee']
-        review_count = invoice_count = 0
+        review_count = 0
         used_review = set()
         used_client_review = set()
 
         for mission in completed:
             provider = random.choice(providers)
-
-            # Facture
-            if not Invoice.objects.filter(service_request=mission).exists():
-                Invoice.objects.create(
-                    service_request=mission,
-                    provider=provider,
-                    amount_fcfa=mission.budget_fcfa,
-                    description=f'Facturation pour : {mission.title}',
-                    status='paid',
-                    paid_at=mission.completed_at,
-                )
-                invoice_count += 1
 
             # Avis client → prestataire
             key = (mission.client.id, provider.id, mission.id)
@@ -737,7 +745,7 @@ class Command(BaseCommand):
                 except Exception:
                     pass
 
-        self._ok(f'{review_count} avis créés, {invoice_count} factures créées')
+        self._ok(f'{review_count} avis créés')
 
     # ─────────────────────────────────────────────────────────────────────
     # CONVERSATIONS & MESSAGES

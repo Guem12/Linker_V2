@@ -101,7 +101,7 @@ body.dark-mode .dash-hero {
 .card:hover .icon { transform: rotate(-10deg) scale(1.1); }
 
 .card-violet .icon { color: var(--p); background: rgba(99,102,241,0.1); }
-.card-emerald .icon { color: var(--success); background: rgba(16,185,129,0.1); }
+.card-emerald .icon { color: var(--success); background: rgba(59,130,246,0.1); }
 .card-amber .icon { color: var(--warning); background: rgba(245,158,11,0.1); }
 .card-rose .icon { color: var(--danger); background: rgba(239,68,68,0.1); }
 
@@ -234,7 +234,7 @@ body.dark-mode .dash-hero {
 }
 
 .legend-dot-completed {
-  background: #059669;
+  background: #1d4ed8;
 }
 
 .section-card-header {
@@ -425,6 +425,19 @@ body.dark-mode .dash-hero {
     </div>
   </div>
 </div>
+
+{% if pending_verifications_count %}
+<!-- Alerte demandes de vérification -->
+<div class="alert d-flex align-items-center justify-content-between flex-wrap gap-2 animate-up" style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:var(--txt);border-radius:16px;">
+  <div class="d-flex align-items-center gap-2">
+    <i class="fa-solid fa-shield-halved" style="color:#f59e0b;"></i>
+    <span class="fw-700 small">{{ pending_verifications_count }} demande{{ pending_verifications_count|pluralize }} de vérification en attente de revue</span>
+  </div>
+  <a href="{% url 'admin_verifications' %}" class="btn btn-warning btn-sm fw-800 rounded-pill px-3">
+    <i class="fas fa-arrow-right me-1"></i>Traiter
+  </a>
+</div>
+{% endif %}
 
 <!-- Stat Cards -->
 <div class="row g-3 mb-3 animate-up stat-cards-row">
@@ -684,13 +697,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const ctx = document.getElementById('activityChart').getContext('2d');
   const g1 = ctx.createLinearGradient(0,0,0,300); g1.addColorStop(0,'rgba(99,102,241,.3)'); g1.addColorStop(1,'rgba(99,102,241,0)');
-  const g2 = ctx.createLinearGradient(0,0,0,300); g2.addColorStop(0,'rgba(16,185,129,.3)'); g2.addColorStop(1,'rgba(16,185,129,0)');
+  const g2 = ctx.createLinearGradient(0,0,0,300); g2.addColorStop(0,'rgba(59,130,246,.3)'); g2.addColorStop(1,'rgba(59,130,246,0)');
 
   new Chart(ctx, {
     type:'line',
     data:{ labels, datasets:[
       { label:'Inscriptions', data:uData, borderColor:'#6366f1', backgroundColor:g1, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 },
-      { label:'Demandes', data:rData, borderColor:'#10b981', backgroundColor:g2, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 }
+      { label:'Demandes', data:rData, borderColor:'#3b82f6', backgroundColor:g2, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 }
     ]},
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{display:false}, tooltip:{mode:'index',intersect:false,padding:10,cornerRadius:10} },
@@ -711,7 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
       labels:['Ouvertes','En cours','Terminées'],
       datasets:[{ 
         data: statusData,
-        backgroundColor:['#6366f1','#d97706','#059669'],
+        backgroundColor:['#6366f1','#d97706','#1d4ed8'],
         borderWidth:0, 
         hoverOffset:6
       }]

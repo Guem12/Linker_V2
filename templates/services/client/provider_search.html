@@ -26,6 +26,10 @@
     <div class="quick-filters-bar">
         <form method="get" class="d-none d-md-flex gap-2 align-items-center flex-wrap" id="filter-form-quick">
             <div class="filter-chip-wrap flex-grow-1">
+                <span class="filter-chip-label"><i class="fa-solid fa-code"></i> Domaine</span>
+                {{ filter.form.competence_categorie }}
+            </div>
+            <div class="filter-chip-wrap flex-grow-1">
                 <span class="filter-chip-label"><i class="fa-solid fa-star"></i> Note</span>
                 {{ filter.form.rating }}
             </div>
@@ -61,6 +65,10 @@
                     {{ filter.form.quartier }}
                 </div>
                 <div class="filter-group">
+                    <label class="filter-label"><i class="fa-solid fa-code"></i> Domaine IT</label>
+                    {{ filter.form.competence_categorie }}
+                </div>
+                <div class="filter-group">
                     <label class="filter-label"><i class="fa-solid fa-briefcase"></i> Profil & Compétences</label>
                     {{ filter.form.competences }}
                     {{ filter.form.niveau_competence }}
@@ -71,13 +79,6 @@
                     <label class="filter-label"><i class="fa-solid fa-chart-line"></i> Performances</label>
                     {{ filter.form.taux_succes_min }}
                     {{ filter.form.missions_min }}
-                </div>
-                <div class="filter-group">
-                    <label class="filter-label"><i class="fa-brands fa-whatsapp"></i> Contact</label>
-                    <div class="form-check form-switch ps-0" style="min-height: auto;">
-                        {{ filter.form.whatsapp_available }}
-                        <label class="filter-label mb-0" for="{{ filter.form.whatsapp_available.id_for_label }}">Disponible sur WhatsApp</label>
-                    </div>
                 </div>
                 <button type="submit" class="btn-apply-filter"><i class="fa-solid fa-check"></i> Appliquer les filtres</button>
                 <a href="{% url 'client_provider_search' %}" class="btn-reset-filter">Réinitialiser les filtres</a>

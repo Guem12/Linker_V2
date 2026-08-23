@@ -84,13 +84,12 @@
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
           <ul class="sb-sub">
-            <li><a href="{% url 'admin_users' %}" class="sb-sub-link"><i class="fa-solid fa-user-group"></i> <span data-i18n="nav.clients">Clients</span></a></li>
-            <li><a href="{% url 'admin_providers' %}" class="sb-sub-link"><i class="fa-solid fa-tools"></i> <span data-i18n="nav.providers">Prestataires</span></a></li>
-            {% if request.user.is_superuser %}
-            <li><a href="{% url 'admin_admins' %}" class="sb-sub-link"><i class="fa-solid fa-crown"></i> <span data-i18n="nav.adminteam">Équipe Admin</span></a></li>
-            {% endif %}
-            <li><a href="{% url 'admin_users_suspended' %}" class="sb-sub-link"><i class="fa-solid fa-user-slash"></i> <span>Comptes Suspendus</span></a></li>
-            <li><a href="{% url 'admin_users_deleted' %}" class="sb-sub-link"><i class="fa-solid fa-trash-alt"></i> <span>Comptes Supprimés</span></a></li>
+            <li><a href="{% url 'admin_users' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users' %}active{% elif user_obj and user_obj.role == 'CLIENT' %}active{% endif %}"><i class="fa-solid fa-user-group"></i> <span data-i18n="nav.clients">Clients</span></a></li>
+            <li><a href="{% url 'admin_providers' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_providers' %}active{% elif user_obj and user_obj.role == 'PRESTATAIRE' %}active{% endif %}"><i class="fa-solid fa-tools"></i> <span data-i18n="nav.providers">Prestataires</span></a></li>
+            <li><a href="{% url 'admin_admins' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_admins' %}active{% elif user_obj and user_obj.role == 'ADMIN' %}active{% endif %}"><i class="fa-solid fa-crown"></i> <span>Admins</span></a></li>
+            <li><a href="{% url 'admin_users_suspended' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users_suspended' %}active{% endif %}"><i class="fa-solid fa-user-slash"></i> <span>Comptes Suspendus</span></a></li>
+            <li><a href="{% url 'admin_users_deleted' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users_deleted' %}active{% endif %}"><i class="fa-solid fa-trash-alt"></i> <span>Comptes Supprimés</span></a></li>
+            <li><a href="{% url 'admin_verifications' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_verifications' %}active{% endif %}"><i class="fa-solid fa-shield-halved"></i> <span>Vérifications</span></a></li>
           </ul>
 
           <!-- GESTION -->
@@ -100,14 +99,14 @@
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
           <ul class="sb-sub">
-            <li><a href="{% url 'admin_requests' %}" class="sb-sub-link"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
-            <li><a href="{% url 'admin_invoices' %}" class="sb-sub-link"><i class="fa-solid fa-receipt"></i> <span data-i18n="nav.invoices">Factures</span></a></li>
-            <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
-            <li><a href="{% url 'admin_withdrawals' %}" class="sb-sub-link"><i class="fa-solid fa-money-bill-transfer"></i> <span>Demandes de Retrait</span></a></li>
+            <li><a href="{% url 'admin_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_requests' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
+
+            <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
+            <li><a href="{% url 'admin_withdrawals' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_withdrawals' %}active{% endif %}"><i class="fa-solid fa-money-bill-transfer"></i> <span>Demandes de Retrait</span></a></li>
             {% if request.user.is_superuser %}
-            <li><a href="{% url 'admin_subscription_plans' %}" class="sb-sub-link"><i class="fa-solid fa-gem"></i> <span>Abonnements</span></a></li>
-            <li><a href="{% url 'admin_account_managers' %}" class="sb-sub-link"><i class="fa-solid fa-user-tie"></i> <span>Gestionnaires</span></a></li>
+            <li><a href="{% url 'admin_subscription_plans' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_subscription_plans' %}active{% endif %}"><i class="fa-solid fa-gem"></i> <span>Abonnements</span></a></li>
             {% endif %}
+            <li><a href="{% url 'admin_accounting' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_accounting' %}active{% endif %}"><i class="fa-solid fa-calculator"></i> <span>Comptabilité &amp; Commissions</span></a></li>
           </ul>
 
           <!-- SÉCURITÉ -->
@@ -117,14 +116,14 @@
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
           <ul class="sb-sub">
-            <li><a href="{% url 'admin_reports' %}" class="sb-sub-link"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
-            <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
-            <li><a href="{% url 'admin_conversations' %}" class="sb-sub-link"><i class="fa-solid fa-comments"></i> <span>Conversations</span></a></li>
-            <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
-            <li><a href="{% url 'admin_support_tickets' %}" class="sb-sub-link"><i class="fa-solid fa-headset"></i> <span data-i18n="nav.support">Tickets Support</span></a></li>
-            <li><a href="{% url 'admin_sla_performance' %}" class="sb-sub-link"><i class="fa-solid fa-stopwatch"></i> <span>Performance SLA</span></a></li>
+            <li><a href="{% url 'admin_reports' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
+            <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_dispute_list' %}active{% endif %}"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
+            <li><a href="{% url 'admin_conversations' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_conversations' %}active{% endif %}"><i class="fa-solid fa-comments"></i> <span>Conversations</span></a></li>
+            <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_fraud' %}active{% endif %}"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
+            <li><a href="{% url 'admin_support_tickets' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_support_tickets' %}active{% endif %}"><i class="fa-solid fa-headset"></i> <span data-i18n="nav.support">Tickets Support</span></a></li>
+            <li><a href="{% url 'admin_sla_performance' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_sla_performance' %}active{% endif %}"><i class="fa-solid fa-stopwatch"></i> <span>Performance SLA</span></a></li>
             {% if request.user.is_superuser %}
-            <li><a href="{% url 'admin_logs' %}" class="sb-sub-link"><i class="fa-solid fa-scroll"></i> <span data-i18n="nav.logs">Audit Logs</span></a></li>
+            <li><a href="{% url 'admin_logs' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_logs' %}active{% endif %}"><i class="fa-solid fa-scroll"></i> <span data-i18n="nav.logs">Audit Logs</span></a></li>
             {% endif %}
           </ul>
         </nav>
@@ -350,14 +349,6 @@
       if (!sub || !sub.classList.contains('sb-sub')) return;
 
       const isOpen = sub.classList.contains('open');
-      
-      // Close others (Accordion)
-      document.querySelectorAll('.sb-sub.open').forEach(s => {
-        if (s !== sub) {
-          s.classList.remove('open');
-          if (s.previousElementSibling) s.previousElementSibling.classList.remove('open');
-        }
-      });
 
       if (isOpen) {
         sub.classList.remove('open');
@@ -366,7 +357,34 @@
         sub.classList.add('open');
         el.classList.add('open');
       }
+
+      // Persister l'état dans localStorage
+      var openSections = [];
+      document.querySelectorAll('.sb-sub.open').forEach(function(s) {
+        var idx = Array.from(s.parentElement.children).indexOf(s);
+        openSections.push(idx);
+      });
+      localStorage.setItem('linker_sidebar_open', JSON.stringify(openSections));
     };
+
+    /**
+     * Restaurer les menus ouverts depuis localStorage
+     */
+    function restoreSidebarState() {
+      try {
+        var stored = localStorage.getItem('linker_sidebar_open');
+        if (!stored) return;
+        var openSections = JSON.parse(stored);
+        var allSubs = document.querySelectorAll('.sb-sub');
+        openSections.forEach(function(idx) {
+          if (allSubs[idx]) {
+            allSubs[idx].classList.add('open');
+            var trigger = allSubs[idx].previousElementSibling;
+            if (trigger) trigger.classList.add('open');
+          }
+        });
+      } catch(e) {}
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
       // Attacher le bouton hamburger dans la navbar
@@ -408,17 +426,16 @@
         });
       }
 
-      // Auto-activation of links
+      // Restaurer les menus ouverts
+      restoreSidebarState();
+
+      // Auto-activation of links (ouvre toujours le menu parent de l'active)
       var currentPath = window.location.pathname;
       document.querySelectorAll('.sb-sub-link').forEach(link => {
         var href = link.getAttribute('href');
         
-        // Custom logic for detail pages where URL structure doesn't perfectly match
         var isActive = false;
         if (href && currentPath.includes(href) && href !== '/services/' && href !== '/') {
-            isActive = true;
-        } else if (currentPath.includes('/admin-panel/users/') && href.includes('/admin-panel/clients/')) {
-            // Failsafe for user detail page (defaulting to clients menu for users)
             isActive = true;
         }
 
@@ -432,6 +449,12 @@
           }
         }
       });
+      // Re-persister après activation
+      var openAfterActive = [];
+      document.querySelectorAll('.sb-sub.open').forEach(function(s) {
+        openAfterActive.push(Array.from(s.parentElement.children).indexOf(s));
+      });
+      localStorage.setItem('linker_sidebar_open', JSON.stringify(openAfterActive));
 
       // Restore and save sidebar scroll position
       var sidebarNav = document.querySelector('.sb-nav'); // Scroll is usually on nav or sidebar itself
