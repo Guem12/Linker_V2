@@ -120,7 +120,7 @@ class ProfileForm(forms.ModelForm):
         fields = [
             'title', 'flat_rate_fcfa', 'quartier', 'region_obj',
             'adresse_complete', 'disponibilite', 'horaires_preferes', 
-            'experience_years'
+            'experience_years', 'cv_file', 'identity_document',
         ]
         labels = {
             'flat_rate_fcfa': 'Tarif Forfaitaire (par mission) (FCFA)',
@@ -128,7 +128,7 @@ class ProfileForm(forms.ModelForm):
             'adresse_complete': 'Adresse exacte / Point de repère',
             'disponibilite': 'Disponibilité',
             'horaires_preferes': 'Horaires préférés',
-            'experience_years': "Années d'expérience"
+            'experience_years': "Années d'expérience",
         }
         widgets = {
             'flat_rate_fcfa': forms.NumberInput(attrs={'step': 1000, 'placeholder': 'Tarif indicatif en FCFA'}),
@@ -240,14 +240,22 @@ class UserUpdateForm(forms.ModelForm):
 
 
 class ClientProfileForm(forms.ModelForm):
-    """Formulaire pour le profil client"""
+    """Formulaire pour le profil client — documents d'identité séparés."""
     class Meta:
         model = ClientProfile
-        fields = ['budget_avg', 'quartier', 'region_obj']
+        fields = [
+            'budget_avg', 'quartier', 'region_obj',
+            'identity_document_passeport',
+            'identity_document_permis',
+            'identity_document_autre',
+        ]
         labels = {
             'budget_avg': 'Budget moyen par mission',
             'quartier': 'Quartier',
-            'region_obj': 'Région'
+            'region_obj': 'Région',
+            'identity_document_passeport': 'Passeport',
+            'identity_document_permis': 'Permis de conduire',
+            'identity_document_autre': 'Autre document officiel',
         }
         help_texts = {
             'budget_avg': 'Indiquez votre budget habituel par mission. Ex : 50 000, 150 000...'
@@ -259,7 +267,22 @@ class ClientProfileForm(forms.ModelForm):
                 'placeholder': 'Ex : 50000',
             }),
             'quartier': forms.Select(attrs={'class': 'form-select'}),
-            'region_obj': forms.Select(attrs={'class': 'form-select'})
+            'region_obj': forms.Select(attrs={'class': 'form-select'}),
+            'identity_document_passeport': forms.FileInput(attrs={
+                'class': 'form-control custom-form-control d-none',
+                'accept': 'image/*',
+                'id': 'id_doc_passeport',
+            }),
+            'identity_document_permis': forms.FileInput(attrs={
+                'class': 'form-control custom-form-control d-none',
+                'accept': 'image/*',
+                'id': 'id_doc_permis',
+            }),
+            'identity_document_autre': forms.FileInput(attrs={
+                'class': 'form-control custom-form-control d-none',
+                'accept': 'image/*,.pdf',
+                'id': 'id_doc_autre',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -267,11 +290,40 @@ class ClientProfileForm(forms.ModelForm):
         for field in self.fields.values():
             field.required = False
 
+    def _validate_doc_file(self, field_name, file_obj, allow_pdf=False):
+        """Valide un fichier document : taille max 5 Mo, type autorisé."""
+        if not file_obj:
+            return
+        # Ignorer la validation pour les FieldFile (fichiers déjà uploadés)
+        from django.core.files.base import ContentFile
+        if not hasattr(file_obj, 'content_type'):
+            # C'est un FieldFile existant, pas un nouveau upload
+            return
+        max_size_mb = 5
+        if file_obj.size > max_size_mb * 1024 * 1024:
+            self.add_error(field_name, f'Le fichier dépasse la taille maximale de {max_size_mb} Mo.')
+            return
+        file_type = file_obj.content_type or ''
+        allowed_image = ['image/jpeg', 'image/png', 'image/jpg']
+        allowed_pdf = ['application/pdf']
+        if allow_pdf:
+            if file_type not in allowed_image and file_type not in allowed_pdf:
+                self.add_error(field_name, 'Le fichier doit être une image (JPG, PNG) ou un PDF.')
+        else:
+            if file_type not in allowed_image:
+                self.add_error(field_name, 'Le fichier doit être une image (JPG ou PNG).')
+
     def clean(self):
         cleaned_data = super().clean()
         quartier = cleaned_data.get('quartier')
         region_obj = cleaned_data.get('region_obj')
-        
+
         if quartier and region_obj:
             raise forms.ValidationError("Vous ne pouvez pas sélectionner à la fois un Quartier et une Région. L'utilisateur ne peut être dans deux endroits.")
+
+        # Validation des documents d'identité
+        self._validate_doc_file('identity_document_passeport', cleaned_data.get('identity_document_passeport'))
+        self._validate_doc_file('identity_document_permis', cleaned_data.get('identity_document_permis'))
+        self._validate_doc_file('identity_document_autre', cleaned_data.get('identity_document_autre'), allow_pdf=True)
+
         return cleaned_data

@@ -61,6 +61,11 @@ class SwitchRoleView(LoginRequiredMixin, View):
                 messages.error(request, "Accès refusé. Seuls les prestataires peuvent basculer de mode.")
                 return redirect('client_dashboard')
 
+            # Sécurité : Un prestataire ne peut pas basculer en compte client
+            if new_role == 'CLIENT':
+                messages.error(request, "Un compte prestataire ne peut pas être basculé en compte client.")
+                return redirect('provider_dashboard')
+
             request.user.role = new_role
             request.user.save()
             messages.success(request, f"Vous êtes passé en Mode {new_role.capitalize()}.")
@@ -103,7 +108,7 @@ class SignupView(CreateView):
         if plan_id:
             selected_plan = SubscriptionPlan.objects.filter(id=plan_id).first()
 
-        # Inscription avec une formule payante (Pro / Entreprise) : on envoie
+        # Inscription avec une formule payante (Premium / Business) : on envoie
         # l'utilisateur vers la page d'abonnement pour finaliser le paiement.
         # Aucun abonnement Gratuit n'est créé dans ce cas.
         if selected_plan and selected_plan.price_fcfa > 0:
@@ -230,7 +235,7 @@ class ProfileUpdateView(LoginRequiredMixin, TemplateView):
 
         elif request.user.role == 'CLIENT':
             profile_obj, created = ClientProfile.objects.get_or_create(user=request.user)
-            c_form = ClientProfileForm(request.POST, instance=profile_obj)
+            c_form = ClientProfileForm(request.POST, request.FILES, instance=profile_obj)
 
             if u_form.is_valid() and c_form.is_valid():
                 user = u_form.save(commit=False)

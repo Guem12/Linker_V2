@@ -134,6 +134,170 @@ def calculate_response_time(provider_user):
     return 0.0
 
 
+def compute_verification_eligibility(user):
+    """
+    Vérifie si un utilisateur remplit les conditions minimales pour que
+    l'admin puisse lui attribuer le badge « Profil Vérifié ».
+
+    Retourne un dict :
+        {
+            'eligible': bool,       # True si TOUTES les conditions sont remplies
+            'conditions': [
+                {'label': str, 'ok': bool, 'icon': str},
+                ...
+            ]
+        }
+
+    Les conditions diffèrent selon le rôle :
+        - PRESTATAIRE : conditions strictes (profil professionnel complet ≥ 80 %)
+        - CLIENT       : conditions légères (identité & contact de base)
+    """
+    conditions = []
+
+    def check(label, ok, icon):
+        conditions.append({'label': label, 'ok': ok, 'icon': icon})
+
+    if user.role == 'PRESTATAIRE':
+        # ---- Conditions PRESTATAIRE ----
+        check('Numéro de téléphone renseigné', bool(user.phone_number), 'fa-phone')
+        check('Photo de profil (avatar)', bool(user.avatar), 'fa-image')
+        check('Nom complet (prénom + nom)', bool(user.first_name and user.last_name), 'fa-user')
+        check('Biographie rédigée', bool(user.bio), 'fa-align-left')
+        check('Ville renseignée', bool(user.city), 'fa-location-dot')
+
+        profile = getattr(user, 'provider_profile', None)
+        check('Titre professionnel renseigné', bool(profile and profile.title), 'fa-briefcase')
+        check('Compétence principale définie', bool(profile and profile.competence_principale_id), 'fa-star')
+        check('Au moins 3 compétences', bool(profile and profile.competences.count() >= 3), 'fa-list-check')
+        check('Tarif forfaitaire défini', bool(profile and profile.flat_rate_fcfa), 'fa-coins')
+
+        # Score de complétude ≥ 80 %
+        score, _ = compute_provider_profile_completeness(user)
+        check('Score de complétude du profil >= 80%', score >= 80, 'fa-chart-bar')
+
+    else:
+        # ---- Conditions CLIENT ----
+        check('Numéro de téléphone renseigné', bool(user.phone_number), 'fa-phone')
+        check('Photo de profil (avatar)', bool(user.avatar), 'fa-image')
+
+        client_profile = getattr(user, 'client_profile', None)
+        if client_profile:
+            check(
+                "Carte d'identité uploadée",
+                bool(client_profile.identity_document_cni),
+                'fa-id-card',
+            )
+            check(
+                'Budget moyen par mission renseigné',
+                bool(client_profile.budget_avg),
+                'fa-coins',
+            )
+        else:
+            check("Carte d'identité uploadée", False, 'fa-id-card')
+            check('Budget moyen par mission renseigné', False, 'fa-coins')
+
+    eligible = all(c['ok'] for c in conditions)
+    return {'eligible': eligible, 'conditions': conditions}
+
+
+def compute_provider_profile_completeness(user):
+    """
+    Score de complétude du profil prestataire (0-100), étape 1 de la grille de
+    vérification. Retourne (score, missing_items) où missing_items est une
+    liste de dicts {label, url, icon} pour afficher la checklist sur le dashboard.
+    """
+    from .models import PortfolioItem
+
+    score = 0
+    missing = []
+    profile = getattr(user, 'provider_profile', None)
+
+    def add_missing(label, url, icon):
+        missing.append({'label': label, 'url': url, 'icon': icon})
+
+    # --- Compte & identité (35 pts) ---
+    # Email toujours vérifié (plus de vérification nécessaire)
+    score += 10
+
+    if user.phone_number:
+        score += 5
+    else:
+        add_missing('Ajouter votre numéro de téléphone', '/services/profile/edit/', 'fa-phone')
+
+    if user.first_name and user.last_name:
+        score += 5
+    else:
+        add_missing('Renseigner votre nom complet', '/services/profile/edit/', 'fa-user')
+
+    if user.avatar:
+        score += 5
+    else:
+        add_missing('Ajouter une photo de profil', '/services/profile/edit/', 'fa-image')
+
+    if user.bio:
+        score += 5
+    else:
+        add_missing('Rédiger votre biographie', '/services/profile/edit/', 'fa-align-left')
+
+    if user.city:
+        score += 5
+    else:
+        add_missing('Indiquer votre ville', '/services/profile/edit/', 'fa-location-dot')
+
+    # --- Profil professionnel (50 pts) ---
+    if profile:
+        if profile.title:
+            score += 10
+        else:
+            add_missing('Ajouter votre titre professionnel', '/services/profile/edit/', 'fa-briefcase')
+
+        if profile.competence_principale:
+            score += 10
+        else:
+            add_missing('Choisir votre compétence principale', '/services/profile/edit/', 'fa-star')
+
+        if profile.competences.count() >= 3:
+            score += 10
+        else:
+            add_missing('Ajouter au moins 3 compétences', '/services/profile/edit/', 'fa-list-check')
+
+        if profile.experience_years:
+            score += 5
+        else:
+            add_missing('Indiquer vos années d\'expérience', '/services/profile/edit/', 'fa-calendar')
+
+        if profile.flat_rate_fcfa:
+            score += 10
+        else:
+            add_missing('Définir votre tarif forfaitaire', '/services/profile/edit/', 'fa-coins')
+
+        if profile.cv_file:
+            score += 5
+        else:
+            add_missing('Ajouter votre CV', '/services/profile/edit/', 'fa-file-pdf')
+
+        if profile.disponibilite:
+            score += 5
+        else:
+            add_missing('Préciser votre disponibilité', '/services/profile/edit/', 'fa-clock')
+    else:
+        score += 0
+        add_missing('Compléter votre profil professionnel', '/services/profile/edit/', 'fa-briefcase')
+
+    # --- Preuves de compétence (15 pts) ---
+    if profile and profile.educations.exists():
+        score += 5
+    else:
+        add_missing('Ajouter vos formations / diplômes', '/services/provider/educations/', 'fa-graduation-cap')
+
+    if PortfolioItem.objects.filter(provider=user).exists():
+        score += 10
+    else:
+        add_missing('Ajouter au moins un projet à votre portfolio', '/services/provider/portfolio/', 'fa-folder-open')
+
+    return min(score, 100), missing
+
+
 def _upgrade_limit_message(user, limit_type, limit_value, unit_label):
     """
     Message HTML bloquant, invitant à passer au plan supérieur.
@@ -195,7 +359,7 @@ def check_user_subscription_limits(user, limit_type='proposals'):
     """
     Vérifie si l'utilisateur a atteint les limites de son abonnement pour le mois
     en cours. Seul un quota configuré à -1 signifie « illimité » : les limites
-    des plans payants (Pro/Entreprise) sont réellement appliquées.
+    des plans payants (Premium/Business) sont réellement appliquées.
     Retourne (True, "OK") si l'action est autorisée, sinon (False, message HTML)
     avec un lien vers le plan supérieur.
     """
@@ -269,37 +433,102 @@ def check_user_subscription_limits(user, limit_type='proposals'):
     return True, "OK"
 
 
+# ============================================================
+# Protection anti-contournement de la plateforme (messagerie)
+# ============================================================
+
+# 1. Adresses e-mail (normales et obfusquées, français inclus) :
+#    user@example.com | user [at] example [dot] com | user(at)example(dot)com
+#    user at gmail dot com | user arobase gmail point com | user chez gmail POINT com
+# Séparateurs "@" acceptés : @, [at], (at), {at}, arobase, chez, at (mot)
+# + point/dot (l'email peut être écrit sans @ : "user point gmail point com")
+# Séparateurs de domaine acceptés : ., [dot], (dot), {dot}, point, dot (mot)
+EMAIL_PATTERN = re.compile(
+    r'\b[A-Za-z0-9._%+-]+'  # partie locale
+    r'\s*(?:@|\[\s*at\s*\]|\(\s*at\s*\)|\{\s*at\s*\}|arobase|chez|\bat\b|point|dot)\s*'  # @
+    r'[A-Za-z0-9-]+'  # domaine
+    r'(?:\s*(?:\.|\[\s*dot\s*\]|\(\s*dot\s*\)|\{\s*dot\s*\}|point|dot)\s*[A-Za-z0-9-]+)+'  # .tld
+    r'\b',
+    flags=re.IGNORECASE
+)
+
+# 2. Numéros de téléphone (locaux, internationaux avec espaces/points/tirets/parenthèses)
+# Détecte les séquences de 8 à 15 chiffres pouvant contenir des séparateurs
+# (+33 6 12 34 56 78, 06.12.34.56.78, 0022507080910, 07-08-09-10-11, (70) 00 00 00)
+PHONE_PATTERN = re.compile(
+    r'(?:\+?\d{1,4}[\s.-]*)?(?:\(?\d{2,4}\)?[\s.-]*)?\d{2,4}[\s.-]*\d{2,4}[\s.-]*\d{2,4}(?:[\s.-]*\d{1,4})?'
+)
+
+# 3. Applications / pseudos externes (WhatsApp, Telegram, Skype, Viber)
+SOCIAL_PATTERN = re.compile(
+    r'\b(whatsapp|wa\.me|telegram|t\.me|viber|skype)\s*[:=-]?\s*([+a-zA-Z0-9_.-]+)?',
+    flags=re.IGNORECASE
+)
+
+CONTACT_LABELS = {
+    'email': 'une adresse email',
+    'telephone': 'un numéro de téléphone',
+    'social': 'une application externe (WhatsApp, Telegram, Skype, Viber…)',
+}
+
+
+def _is_phone_like(match) -> bool:
+    """Vrai si la séquence comporte 8 à 15 chiffres (évite les années, prix courts…)."""
+    digits_only = re.sub(r'\D', '', match.group(0))
+    return 8 <= len(digits_only) <= 15
+
+
+def detect_contact_info(content) -> list:
+    """
+    Détecte les coordonnées de contact direct (email, téléphone, application externe)
+    dans un texte. Retourne la liste des types trouvés : ['email'], ['telephone'],
+    ['social'], ['email', 'telephone'], … (liste vide si aucun).
+    Utilisé pour BLOQUER l'envoi d'un message contenant des coordonnées.
+    """
+    if not content:
+        return []
+
+    found = []
+    if EMAIL_PATTERN.search(content):
+        found.append('email')
+    if any(_is_phone_like(m) for m in PHONE_PATTERN.finditer(content)):
+        found.append('telephone')
+    if SOCIAL_PATTERN.search(content):
+        found.append('social')
+    return found
+
+
+def contact_blocked_message(found_types) -> str:
+    """Message d'avertissement affiché à l'expéditeur quand l'envoi est bloqué."""
+    labels = [CONTACT_LABELS[t] for t in found_types]
+    detail = " et ".join(labels)
+    return (
+        f"⚠️ Envoi bloqué : votre message contient {detail}. "
+        "Les coordonnées de contact direct sont interdites sur Linker pour "
+        "protéger les deux parties. Toutes les communications passent par la "
+        "messagerie sécurisée de la plateforme."
+    )
+
+
 def sanitize_message_content(content: str) -> str:
     """
-    Filtre et masque les coordonnées de contact externes (email, téléphone, réseaux sociaux)
-    dans le contenu d'un message pour éviter le contournement de la plateforme.
+    Filet de sécurité : masque toute coordonnée qui aurait échappé au blocage
+    (appliqué dans Message.save() sur tous les canaux d'envoi).
     """
     if not content:
         return content
 
     replacement = "[coordonnée masquée par la plateforme]"
 
-    # 1. Regex pour les adresses e-mail (y compris obfusquées comme user [at] domain.com)
-    email_pattern = r'\b[A-Za-z0-9._%+-]+(?:\s*\[\s*at\s*\]\s*|\s*@\s*|\s*\(at\)\s*)[A-Za-z0-9.-]+(?:\s*\[\s*dot\s*\]\s*|\s*\.\s*|\s*\(dot\)\s*)[A-Za-z]{2,}\b'
-    content = re.sub(email_pattern, replacement, content, flags=re.IGNORECASE)
+    content = EMAIL_PATTERN.sub(replacement, content)
 
-    # 2. Regex pour les numéros de téléphone (locaux, internationaux avec espaces/points/tirets)
-    # Détecte les séquences de 8 à 15 chiffres pouvant contenir des séparateurs (+33 6 12 34 56 78, 06.12.34.56.78, 0022507080910, 07-08-09-10-11)
-    phone_pattern = r'(?:\+?\d{1,4}[\s.-]*)?(?:\(?\d{2,4}\)?[\s.-]*)?\d{2,4}[\s.-]*\d{2,4}[\s.-]*\d{2,4}(?:[\s.-]*\d{1,4})?'
-    
     def replace_phone(match):
-        matched_str = match.group(0)
-        digits_only = re.sub(r'\D', '', matched_str)
-        # Ne masquer que si le nombre de chiffres est compris entre 8 et 15 (évite les années 2026 ou petits nombres)
-        if 8 <= len(digits_only) <= 15:
+        if _is_phone_like(match):
             return replacement
-        return matched_str
+        return match.group(0)
 
-    content = re.sub(phone_pattern, replace_phone, content)
-
-    # 3. Détection des applications/pseudos externes (WhatsApp, Telegram, Skype, Viber)
-    social_pattern = r'\b(whatsapp|wa\.me|telegram|t\.me|viber|skype)\s*[:=-]?\s*([+a-zA-Z0-9_.-]+)?'
-    content = re.sub(social_pattern, f"{replacement}", content, flags=re.IGNORECASE)
+    content = PHONE_PATTERN.sub(replace_phone, content)
+    content = SOCIAL_PATTERN.sub(replacement, content)
 
     return content
 

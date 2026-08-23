@@ -5,6 +5,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
 from .models import Message, Conversation, Notification
+from .utils import detect_contact_info, contact_blocked_message
 
 
 PRESENCE_COUNT_KEY = "presence_count_{}"
@@ -34,6 +35,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.client_id = conversation['client_id']
         self.provider_id = conversation['provider_id']
         
+        # SECURITE : seuls les deux participants de la conversation peuvent s'y connecter
+        user = self.scope.get("user")
+        if not user.is_authenticated or (
+            user.id != self.client_id and user.id != self.provider_id
+        ):
+            await self.close()
+            return
+        
         # Rejoindre le groupe de conversation
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -58,9 +67,36 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         """Réception d'un message du WebSocket"""
         text_data_json = json.loads(text_data)
-        message_content = text_data_json['message']
-        sender_id = text_data_json.get('sender_id')
+        message_content = (text_data_json.get('message') or '').strip()
         
+        # SECURITE : l'expéditeur est toujours l'utilisateur authentifié (jamais un id client fourni)
+        user = self.scope.get("user")
+        if not user.is_authenticated:
+            return
+        sender_id = user.id
+        
+        if not message_content:
+            return
+        
+        # Quota d'abonnement : même règle que le POST HTTP (limite messagerie)
+        from .utils import check_user_subscription_limits
+        is_allowed, msg = await self.check_messaging_limit(user)
+        if not is_allowed:
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'message': msg,
+            }))
+            return
+
+        # Blocage anti-contournement : aucune coordonnée de contact direct
+        contact_types = detect_contact_info(message_content)
+        if contact_types:
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'message': contact_blocked_message(contact_types),
+            }))
+            return
+
         # Sauvegarder le message en base de données (Optimisé : 1 seule requête)
         message_data = await self.save_message_optimized(
             self.room_name,
@@ -105,6 +141,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
         """Envoi d'un message au WebSocket"""
         # Envoyer le message au client
         await self.send(text_data=json.dumps(event))
+
+    @database_sync_to_async
+    def check_messaging_limit(self, user):
+        """Vérifie le quota de messagerie de l'abonnement (même règle que le POST HTTP)."""
+        from .utils import check_user_subscription_limits
+        return check_user_subscription_limits(user, 'messaging')
 
     @database_sync_to_async
     def get_conversation_data(self, conversation_id):

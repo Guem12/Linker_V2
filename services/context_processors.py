@@ -1,4 +1,6 @@
 from .models import Report
+from django.core.cache import cache
+
 
 def admin_stats(request):
     """
@@ -8,8 +10,16 @@ def admin_stats(request):
     if request.user.is_authenticated and (request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'):
         from .models import Notification, AdminPreferences
         prefs, _ = AdminPreferences.objects.get_or_create(user=request.user)
+        # Cache 60s pour les stats admin (non critique)
+        cache_key = 'admin_stats_global'
+        cached = cache.get(cache_key)
+        if cached is None:
+            cached = {
+                'unresolved_reports': Report.objects.filter(status__in=['en_attente', 'en_cours_examen']).count(),
+            }
+            cache.set(cache_key, cached, 60)
         return {
-            'unresolved_reports': Report.objects.filter(status__in=['en_attente', 'en_cours_examen']).count(),
+            'unresolved_reports': cached['unresolved_reports'],
             'unread_admin_notifications': Notification.objects.filter(user=request.user, is_read=False).count(),
             'prefs': prefs,
         }
@@ -23,7 +33,12 @@ def user_notifications(request):
     """
     if request.user.is_authenticated:
         from .models import Notification
-        count = Notification.objects.filter(user=request.user, is_read=False).count()
+        # Cache par utilisateur, 30 secondes
+        cache_key = f'notif_count_{request.user.id}'
+        count = cache.get(cache_key)
+        if count is None:
+            count = Notification.objects.filter(user=request.user, is_read=False).count()
+            cache.set(cache_key, count, 30)
         return {'user_unread_count': count}
     return {'user_unread_count': 0}
 

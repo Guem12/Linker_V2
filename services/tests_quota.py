@@ -25,8 +25,8 @@ class QuotaBaseTest(TestCase):
     def setUp(self):
         self.plans = {p.name: p for p in ensure_default_subscription_plans()}
         self.free = self.plans['Gratuit']
-        self.pro = self.plans['Pro']
-        self.ent = self.plans['Entreprise']
+        self.pro = self.plans['Premium']
+        self.ent = self.plans['Business']
 
     _seq = 0
 
@@ -167,7 +167,7 @@ class QuotaUpgradeMessageTest(QuotaBaseTest):
         self._make_requests(client, 3)
         allowed, message = check_user_subscription_limits(client, 'requests')
         self.assertFalse(allowed)
-        self.assertIn('Pro', message)
+        self.assertIn('Premium', message)
         self.assertIn(reverse('subscription_upgrade'), message)
         self.assertIn('alert-link', message)
 
@@ -177,14 +177,14 @@ class QuotaUpgradeMessageTest(QuotaBaseTest):
         self._make_requests(client, 15)
         allowed, message = check_user_subscription_limits(client, 'requests')
         self.assertFalse(allowed)
-        self.assertIn('Entreprise', message)
+        self.assertIn('Business', message)
 
     def test_message_for_service_offers_suggests_next_plan(self):
         provider = self._user('PRESTATAIRE')
         self._subscribe(provider, self.free)
         allowed, message = check_user_subscription_limits(provider, 'service_offers')
         self.assertFalse(allowed)
-        self.assertIn('Pro', message)
+        self.assertIn('Premium', message)
         self.assertIn(reverse('subscription_upgrade'), message)
 
 

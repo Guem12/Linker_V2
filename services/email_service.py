@@ -6,6 +6,7 @@ from celery import shared_task
 import logging
 import functools
 import threading
+import sys
 from django.db import close_old_connections, transaction as db_transaction
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,10 @@ def async_if_eager(task_func):
     @functools.wraps(task_func)
     def wrapper(*args, **kwargs):
         if getattr(settings, 'CELERY_TASK_ALWAYS_EAGER', False):
+            # En test, exécution synchrone : les assertions sur mail.outbox
+            # doivent voir l'email immédiatement (pas de course avec le thread).
+            if 'test' in sys.argv:
+                return task_func(*args, **kwargs)
             def thread_target():
                 try:
                     task_func(*args, **kwargs)
@@ -287,51 +292,41 @@ def send_digest_email(user, notifications):
     except Exception as e:
         logger.error(f"Erreur lors de l'envoi de l'email digest: {e}")
 
+
 @shared_task
 @async_if_eager
-def send_account_manager_assigned_email(subscription_id, manager_id):
+def send_daily_digests():
     """
-    Envoyer un email au client quand un gestionnaire de compte dédié lui est
-    assigné, avec ses coordonnées complètes.
+    Tâche planifiée (Celery Beat) : envoie chaque jour un email récapitulatif
+    aux utilisateurs ayant des notifications non lues.
     """
-    from .models import Subscription, AccountManager
+    from .models import Notification
+    from django.contrib.auth import get_user_model
+    from django.db.models import Count
     try:
-        subscription = Subscription.objects.select_related('user', 'plan').filter(id=subscription_id).first()
-        manager = AccountManager.objects.select_related('user').filter(id=manager_id).first()
-        if not subscription or not manager:
-            logger.warning(
-                f"Email gestionnaire non envoyé : subscription={subscription_id}, manager={manager_id}"
-            )
-            return
-
-        role = getattr(subscription.user, 'role', None)
-        dashboard_name = 'provider_dashboard' if role == 'PRESTATAIRE' else 'client_dashboard'
-        from django.urls import reverse
-        dashboard_url = f"{settings.SITE_URL}{reverse(dashboard_name)}"
-
-        subject = "👋 Votre gestionnaire de compte dédié Linker"
-        context = {
-            'user': subscription.user,
-            'manager': manager,
-            'plan': subscription.plan,
-            'site_url': settings.SITE_URL,
-            'dashboard_url': dashboard_url,
-        }
-
-        html_message = render_to_string('services/emails/account_manager_assigned.html', context)
-        plain_message = strip_tags(html_message)
-
-        send_mail(
-            subject=subject,
-            message=plain_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[subscription.user.email],
-            html_message=html_message,
-            fail_silently=False
+        User = get_user_model()
+        user_ids = list(
+            Notification.objects.filter(is_read=False)
+            .values('user_id')
+            .annotate(total=Count('id'))
+            .filter(total__gt=0)
+            .values_list('user_id', flat=True)
         )
-        logger.info(f"Email gestionnaire de compte envoyé à {subscription.user.email}")
+        sent = 0
+        for user_id in user_ids:
+            user = User.objects.filter(id=user_id).first()
+            if not user or not user.email:
+                continue
+            notifications = list(
+                Notification.objects.filter(user_id=user_id, is_read=False)
+                .order_by('-created_at')[:20]
+            )
+            if notifications:
+                send_digest_email(user, notifications)
+                sent += 1
+        logger.info(f"Digest quotidien : {sent} email(s) envoyé(s).")
     except Exception as e:
-        logger.error(f"Erreur lors de l'envoi de l'email gestionnaire de compte : {e}")
+        logger.error(f"Erreur lors de l'envoi des digests : {e}")
 
 
 @shared_task

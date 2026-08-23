@@ -14,16 +14,21 @@ class SubscriptionPlanSeedTest(TestCase):
         self.assertGreaterEqual(len(plans), 3)
         plans_by_name = {plan.name: plan for plan in plans}
         self.assertIn('Gratuit', plans_by_name)
-        self.assertIn('Pro', plans_by_name)
-        self.assertIn('Entreprise', plans_by_name)
+        self.assertIn('Premium', plans_by_name)
+        self.assertIn('Business', plans_by_name)
 
         self.assertEqual(plans_by_name['Gratuit'].max_service_offers_per_month, 0)
-        self.assertEqual(plans_by_name['Pro'].max_service_offers_per_month, 15)
-        self.assertEqual(plans_by_name['Entreprise'].max_service_offers_per_month, -1)
-        self.assertIn('Créer une Offre de Service', plans_by_name['Pro'].service_offers[0])
+        self.assertEqual(plans_by_name['Premium'].max_service_offers_per_month, 15)
+        self.assertEqual(plans_by_name['Business'].max_service_offers_per_month, -1)
+        self.assertIn('Créer une Offre de Service', plans_by_name['Premium'].service_offers[0])
 
 
 class MessageSanitizationTest(TestCase):
+    """
+    Protection anti-contournement de la messagerie : aucun email, téléphone
+    ou pseudo d'application externe ne doit survivre dans un message, quel
+    que soit le format (normal ou obfusqué, y compris en français).
+    """
 
     def test_sanitize_email(self):
         text = "Contacte-moi à test@example.com pour la suite."
@@ -37,28 +42,187 @@ class MessageSanitizationTest(TestCase):
         self.assertNotIn("mon.nom", cleaned)
         self.assertIn("[coordonnée masquée par la plateforme]", cleaned)
 
+    def test_sanitize_obfuscated_email_francais(self):
+        """Obfuscations françaises courantes : arobase, point, chez, at/dot sans crochets."""
+        textes = [
+            "mon mail : user arobase gmail point com",
+            "ecrivez a user point gmail point com",
+            "mail: user CHEZ gmail POINT com",
+            "contactez user at gmail dot com",
+            "user@example dot com",
+            "user{at}gmail{dot}com",
+        ]
+        for texte in textes:
+            cleaned = sanitize_message_content(texte)
+            self.assertNotEqual(
+                cleaned, texte, f"L'email obfusqué n'a pas été masqué : {texte!r}"
+            )
+            self.assertIn("[coordonnée masquée par la plateforme]", cleaned, texte)
+
     def test_sanitize_phone_numbers(self):
         phones = [
             "Appelle au 0612345678 stp",
             "Mon num: +33 6 12 34 56 78",
             "WhatsApp: 002250708091011",
-            "Joins moi au 07-08-09-10-11"
+            "Joins moi au 07-08-09-10-11",
+            "Appelez au +223 70 00 00 00",
+            "tel 70 00 00 00",
+            "70000000",
+            "(70) 00 00 00",
         ]
         for phone_text in phones:
             cleaned = sanitize_message_content(phone_text)
             self.assertIn("[coordonnée masquée par la plateforme]", cleaned, f"Échec pour: {phone_text}")
 
     def test_regular_text_not_masked(self):
-        text = "Bonjour, j'ai une question sur le projet 2026. Le budget est de 50000 FCFA."
-        cleaned = sanitize_message_content(text)
-        self.assertEqual(text, cleaned)
+        textes = [
+            "Bonjour, j'ai une question sur le projet 2026. Le budget est de 50000 FCFA.",
+            "Je suis at home maintenant",
+            "C est le point com de la reunion",
+        ]
+        for texte in textes:
+            cleaned = sanitize_message_content(texte)
+            self.assertEqual(texte, cleaned, f"Texte légitime modifié : {texte!r}")
+
+    def test_no_contact_info_survives(self):
+        import re
+        messages = [
+            "user@example.com", "user arobase gmail point com",
+            "+223 70 00 00 00", "70-00-00-00", "whatsapp : 70000000",
+        ]
+        for texte in messages:
+            cleaned = sanitize_message_content(texte)
+            self.assertFalse(re.search(r'\d{8,}', cleaned), f"Chiffres restants : {cleaned!r}")
+            self.assertFalse(
+                re.search(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', cleaned),
+                f"Email restant : {cleaned!r}",
+            )
+
+
+class ContactDetectionTest(TestCase):
+    """Tests unitaires de la détection utilisée pour BLOQUER les envois."""
+
+    def test_detect_email(self):
+        from services.utils import detect_contact_info
+        self.assertIn('email', detect_contact_info("mon mail user@gmail.com"))
+        self.assertIn('email', detect_contact_info("user arobase gmail point com"))
+
+    def test_detect_telephone(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("appelez au +223 70 00 00 00"))
+        self.assertIn('telephone', detect_contact_info("tel 70000000"))
+
+    def test_detect_social(self):
+        from services.utils import detect_contact_info
+        self.assertIn('social', detect_contact_info("mon whatsapp : monpseudo"))
+        self.assertIn('social', detect_contact_info("telegram @pseudo"))
+
+    def test_detect_multiple_types(self):
+        from services.utils import detect_contact_info
+        found = detect_contact_info("mail user@gmail.com et tel +223 70 00 00 00")
+        self.assertIn('email', found)
+        self.assertIn('telephone', found)
+
+    def test_no_detection_on_legit_text(self):
+        from services.utils import detect_contact_info
+        self.assertEqual(detect_contact_info("Voici le livrable de la mission."), [])
+        self.assertEqual(detect_contact_info("Le budget est de 50000 FCFA en 2024"), [])
+
+    def test_blocked_message_text(self):
+        from services.utils import contact_blocked_message
+        msg = contact_blocked_message(['email'])
+        self.assertIn('Envoi bloqué', msg)
+        self.assertIn('adresse email', msg)
+
+
+class MessageSanitizationIntegrationTest(TestCase):
+    """
+    Le blocage anti-contournement s'applique sur les vrais canaux d'envoi,
+    pour les DEUX parties : le message n'est PAS créé et un avertissement est
+    renvoyé à l'expéditeur.
+    """
+
+    def setUp(self):
+        from django.utils import timezone
+        from accounts.models import User
+        from services.models import Conversation, Subscription, ensure_default_subscription_plans
+
+        plans = {p.name: p for p in ensure_default_subscription_plans()}
+        free = plans['Gratuit']
+        self.client_user = User.objects.create_user(
+            username='client_msg_test', email='client_msg_test@example.com',
+            password='pass12345!', first_name='Client', last_name='Test',
+            role=User.Role.CLIENT,
+        )
+        self.provider_user = User.objects.create_user(
+            username='provider_msg_test', email='provider_msg_test@example.com',
+            password='pass12345!', first_name='Presta', last_name='Test',
+            role=User.Role.PRESTATAIRE,
+        )
+        for user in (self.client_user, self.provider_user):
+            Subscription.objects.create(
+                user=user, plan=free, is_active=True,
+                end_date=timezone.now() + timezone.timedelta(days=30),
+            )
+        self.conversation = Conversation.objects.create(
+            client=self.client_user, provider=self.provider_user,
+        )
+
+    def _post(self, user, path, content):
+        from django.test import Client
+        c = Client()
+        c.force_login(user)
+        return c.post(path, {'content': content})
+
+    def _messages(self, resp):
+        from django.contrib.messages import get_messages
+        return [str(m) for m in get_messages(resp.wsgi_request)]
+
+    def test_envoi_client_avec_coordonnees_bloque(self):
+        from services.models import Message
+        url = f'/services/client/conversation/{self.conversation.pk}/'
+        resp = self._post(self.client_user, url, "Mon tel : +223 70 00 00 00, mail user@gmail.com")
+        self.assertEqual(resp.status_code, 302)
+        # Aucun message créé : l'envoi est bloqué
+        self.assertFalse(Message.objects.filter(conversation=self.conversation, sender=self.client_user).exists())
+        self.assertTrue(any('Envoi bloqué' in m for m in self._messages(resp)), self._messages(resp))
+
+    def test_envoi_prestataire_avec_coordonnees_bloque(self):
+        from services.models import Message
+        url = f'/services/provider/conversation/{self.conversation.pk}/'
+        resp = self._post(self.provider_user, url, "Ma boîte mail : presta arobase outlook point fr")
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(Message.objects.filter(conversation=self.conversation, sender=self.provider_user).exists())
+        self.assertTrue(any('Envoi bloqué' in m for m in self._messages(resp)), self._messages(resp))
+
+    def test_envoi_ajax_avec_coordonnees_bloque(self):
+        from django.test import Client
+        from services.models import Message
+        c = Client()
+        c.force_login(self.client_user)
+        url = f'/services/client/conversation/{self.conversation.pk}/'
+        resp = c.post(url, {'content': 'contactez user@gmail.com'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp.status_code, 403)
+        data = resp.json()
+        self.assertEqual(data['status'], 'error')
+        self.assertIn('Envoi bloqué', data['message'])
+        self.assertFalse(Message.objects.filter(conversation=self.conversation, sender=self.client_user).exists())
+
+    def test_message_legitime_envoye(self):
+        from services.models import Message
+        url = f'/services/client/conversation/{self.conversation.pk}/'
+        texte = "Voici le livrable de la mission, bonne réception !"
+        self._post(self.client_user, url, texte)
+        msg = Message.objects.filter(conversation=self.conversation, sender=self.client_user).first()
+        self.assertIsNotNone(msg)
+        self.assertEqual(msg.content, texte)
 
 
 class SignupDefaultFreePlanTest(TestCase):
     """
     À l'inscription (client ou prestataire), un abonnement Gratuit actif est
     créé par défaut — sauf si l'utilisateur s'inscrit via un plan payant
-    (Pro / Entreprise), auquel cas il est redirigé vers l'upgrade.
+    (Premium / Business), auquel cas il est redirigé vers l'upgrade.
     """
 
     def setUp(self):
@@ -112,18 +276,18 @@ class SignupDefaultFreePlanTest(TestCase):
 
     def test_signup_with_pro_plan_redirects_to_upgrade_without_free_sub(self):
         from accounts.models import User
-        client, resp = self._signup('CLIENT', plan_id=self.plans['Pro'].id)
+        client, resp = self._signup('CLIENT', plan_id=self.plans['Premium'].id)
         self.assertEqual(resp.status_code, 302)
         self.assertIn('subscription/upgrade', resp.url)
-        self.assertIn(f'auto_plan={self.plans["Pro"].id}', resp.url)
+        self.assertIn(f'auto_plan={self.plans["Premium"].id}', resp.url)
         user = User.objects.get(email='signuptest@example.com')
         self.assertIsNone(self._active_sub(user))
 
     def test_signup_with_enterprise_plan_redirects_to_upgrade_without_free_sub(self):
         from accounts.models import User
-        client, resp = self._signup('PRESTATAIRE', plan_id=self.plans['Entreprise'].id)
+        client, resp = self._signup('PRESTATAIRE', plan_id=self.plans['Business'].id)
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(f'auto_plan={self.plans["Entreprise"].id}', resp.url)
+        self.assertIn(f'auto_plan={self.plans["Business"].id}', resp.url)
         user = User.objects.get(email='signuptest@example.com')
         self.assertIsNone(self._active_sub(user))
 
@@ -143,7 +307,7 @@ class SignupDefaultFreePlanTest(TestCase):
         from django.urls import reverse
         from accounts.models import User
         client = Client()
-        url = reverse('signup') + f'?plan={self.plans["Pro"].id}'
+        url = reverse('signup') + f'?plan={self.plans["Premium"].id}'
         data = {
             'first_name': 'Test',
             'last_name': 'User',
@@ -155,7 +319,7 @@ class SignupDefaultFreePlanTest(TestCase):
         }
         resp = client.post(url, data)
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(f'auto_plan={self.plans["Pro"].id}', resp.url)
+        self.assertIn(f'auto_plan={self.plans["Premium"].id}', resp.url)
         user = User.objects.get(email='signuptest@example.com')
         self.assertIsNone(self._active_sub(user))
 

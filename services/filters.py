@@ -1,7 +1,7 @@
 import django_filters
 from django import forms
 from django.db.models import Avg
-from .models import ServiceRequest, Quartier, Competence, Region
+from .models import ServiceRequest, Quartier, Competence, Region, Category
 from accounts.models import User, ProviderProfile
 
 class ServiceRequestFilter(django_filters.FilterSet):
@@ -111,12 +111,20 @@ class ProviderFilter(django_filters.FilterSet):
         empty_label="Tous les quartiers"
     )
     
+    # Filtre par domaine / catégorie IT
+    competence_categorie = django_filters.ChoiceFilter(
+        choices=Competence.CATEGORIES,
+        field_name='provider_profile__competences__categorie',
+        label="Domaine IT",
+        empty_label="Tous les domaines"
+    )
+
     # Filtre par compétences (texte libre)
     competences = django_filters.CharFilter(
         field_name='provider_profile__competences__nom',
         lookup_expr='icontains',
         label="Compétences (recherche)",
-        widget=forms.TextInput(attrs={'placeholder': 'Ex: Plomberie, Design...', 'class': 'form-control'})
+        widget=forms.TextInput(attrs={'placeholder': 'Ex: Python, React, DevOps...', 'class': 'form-control'})
     )
     
     # Filtre par niveau de compétence
@@ -172,12 +180,6 @@ class ProviderFilter(django_filters.FilterSet):
         field_name='provider_profile__nombre_missions_realisees',
         lookup_expr='gte',
         label="Missions réalisées minimum"
-    )
-    
-    # Filtre par disponibilité WhatsApp
-    whatsapp_available = django_filters.BooleanFilter(
-        field_name='whatsapp_available',
-        label="Disponible sur WhatsApp"
     )
     
     # Filtre par note moyenne (3+, 4+, 4.5+ étoiles)
