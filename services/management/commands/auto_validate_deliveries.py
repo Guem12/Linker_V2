@@ -58,10 +58,23 @@ class Command(BaseCommand):
                             if accepted_proposal:
                                 wallet = accepted_proposal.provider.wallet
                                 
-                                commission_rate = Decimal('0.10')
-                                commission = txn.amount * commission_rate
+                                from services.models import PlatformConfig
+                                rate = PlatformConfig.get_commission_rate()
+                                commission = txn.amount * rate
                                 net_amount = txn.amount - commission
-                                
+
+                                # Enregistrer la commission sur la transaction
+                                txn.commission_rate = rate
+                                txn.commission_fcfa = commission
+                                txn.save(update_fields=['commission_rate', 'commission_fcfa'])
+
+                                # Créditer le wallet de la plateforme
+                                from services.models import PlatformWallet
+                                platform_wallet = PlatformWallet.get_wallet()
+                                platform_wallet.balance += commission
+                                platform_wallet.total_earned += commission
+                                platform_wallet.save(update_fields=['balance', 'total_earned'])
+
                                 wallet.pending_balance -= txn.amount
                                 wallet.balance += net_amount
                                 wallet.save()

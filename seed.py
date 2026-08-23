@@ -21,11 +21,11 @@ print(f"Added {c3} competences.")
 
 print("Seeding Categories...")
 categories = [
-    ('Développement & Tech', 'Services de développement web, mobile, et tech en général'),
-    ('Design & Créatif', 'Design graphique, UI/UX, vidéo, et photo'),
-    ('Business & Support', 'Assistance virtuelle, traduction, rédaction, marketing'),
-    ('Data & IA', 'Analyse de données, intelligence artificielle, machine learning'),
-    ('Sécurité', 'Cybersécurité, audit, réseaux sécurisés'),
+    ('Développement Web', 'Services de développement web'),
+    ('Développement & IT', 'Services de développement logiciel, applications, et IT'),
+    ('Business & Conseil IT', 'Conseil IT, support technique, maintenance, CRM/ERP'),
+    ('Réseau Informatique', 'Administration réseau, télécoms'),
+    ('Cloud & DevOps', 'Infrastructure cloud, conteneurisation, CI/CD'),
 ]
 for cat_name, desc in categories:
     Category.objects.get_or_create(name=cat_name, defaults={'description': desc})

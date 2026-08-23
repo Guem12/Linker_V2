@@ -19,7 +19,7 @@ def seed_plans():
             "is_featured": False
         },
         {
-            "name": "Pro",
+            "name": "Premium",
             "price_fcfa": 5000,
             "duration_days": 30,
             "max_proposals_per_month": 20,
@@ -29,7 +29,7 @@ def seed_plans():
             "is_featured": True
         },
         {
-            "name": "Entreprise",
+            "name": "Business",
             "price_fcfa": 15000,
             "duration_days": 30,
             "max_proposals_per_month": -1,

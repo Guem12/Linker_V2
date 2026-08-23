@@ -6,13 +6,19 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         data = {
+            'Développement Web': ['Frontend', 'Backend', 'Fullstack', 'WordPress', 'CMS'],
             'Développement & IT': ['Développement Web Fullstack', 'Applications Mobiles', 'Sites Web', 'E-commerce', 'Logiciels SaaS', 'Cybersécurité', 'Blockchain'],
-            'Data & Systèmes': ['Analyse de Données', 'Automatisation', 'Big Data', 'Data Science', 'Cloud Computing'],
-            'Design & Création': ['Identité Visuelle', 'Logo & Branding', 'UI/UX Mobile/Web', 'Illustration 3D', 'Montage Vidéo', 'Motion Design'],
-            'Marketing & Vente': ['Stratégie SEO', 'Growth Hacking', 'Community Management', 'Publicité Ads', 'Marketing d\'Influence'],
-            'Rédaction & Langues': ['Copywriting', 'Traduction Pro', 'Rédaction SEO', 'Transcription', 'Corrections'],
-            'Business & Conseil': ['Gestion de Projet', 'Business Plan', 'Conseil Juridique', 'Comptabilité', 'Recrutement'],
-            'Événementiel & Audiovisuel': ['Photographie', 'Captation Vidéo', 'Son & Podcast', 'Organisation Event'],
+            'Développement Mobile': ['Applications Android', 'Applications iOS', 'Flutter', 'React Native', 'Applications hybrides'],
+            'Développement Logiciel': ['Applications de gestion', 'Logiciels métiers', 'ERP (Odoo, Sage)', 'Automatisation des processus', 'Systèmes embarqués'],
+            'Cybersécurité': ["Audit & Test d'intrusion (Pentest)", 'Sécurité des systèmes & réseaux', 'Analyse des menaces (Forensic)', 'Sensibilisation & Formation sécurité'],
+            'Base de données': ['Administration (DBA)', 'Modélisation & Conception', 'SQL / NoSQL', 'Optimisation & Performance', 'Migration de données'],
+            'Data & Intelligence Artificielle': ['Data Analysis', 'Data Science', 'Machine Learning / Deep Learning', 'Business Intelligence (Power BI, Tableau)', 'Chatbots & IA générative'],
+            'Business & Conseil IT': ['Conseil IT', 'Support Technique', 'CRM/ERP', 'Maintenance Informatique', 'Formation IT'],
+            'Support & Maintenance Informatique': ['Support Helpdesk', 'Maintenance du parc informatique', 'Installation & Configuration', 'Dépannage à distance'],
+            'UI/UX Design': ["Design d'interfaces (UI)", 'Expérience utilisateur (UX)', 'Prototypage (Figma)', 'Design System'],
+            'Designer Graphique': ['Logo & Identité visuelle', 'Charte graphique & Branding', 'Illustration numérique', 'Flyers, affiches & supports print', 'Motion Design & Animation', 'Packaging & PLV'],
+            'Réseau Informatique': ['Administration Réseau', 'Télécoms', 'Sécurité Réseau'],
+            'Cloud & DevOps': ['Docker', 'Kubernetes', 'CI/CD', 'AWS/Azure/GCP'],
         }
 
         for cat_name, subcats in data.items():
