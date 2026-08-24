@@ -76,7 +76,7 @@
     }
 
     .kpi-violet .kpi-icon { background: rgba(59,130,246, 0.1); color: var(--primary); }
-    .kpi-emerald .kpi-icon { background: rgba(59,130,246, 0.1); color: var(--primary); }
+    .kpi-blue .kpi-icon { background: rgba(59,130,246, 0.1); color: var(--primary); }
     .kpi-rose .kpi-icon { background: rgba(49, 46, 129, 0.1); color: var(--secondary); }
     
     .kpi-gradient {

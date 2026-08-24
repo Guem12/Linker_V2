@@ -65,7 +65,7 @@ body.dark-mode {
   --p-dark: #4338ca;     /* indigo-700 au lieu de 600 */
   --accent: #6366f1;
   --accent-glow: rgba(79, 70, 229, 0.18);
-  --success: #2563eb;    /* emerald-700 au lieu de 500 */
+  --success: #2563eb;    /* bleu */
   --warning: #d97706;    /* amber-600 au lieu de 500 */
   --danger: #dc2626;     /* red-600 au lieu de 500 */
   --info: #2563eb;       /* blue-700 au lieu de 500 */

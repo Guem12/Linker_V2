@@ -12,6 +12,9 @@
    LINKER — PAGE CONNEXION | Design System Phase 5 | Modern Auth Flow
    ═══════════════════════════════════════════════════════════════════ */
 
+/* Masquer le bouton mode sombre */
+.theme-toggle { display: none !important; }
+
 :root {
     /* Variables héritées du design system (base.html) qui s'adaptent au mode sombre.
        On ne redéfinit que les compléments locaux, mappés sur le design system. */
@@ -335,11 +338,8 @@ body {
         <div class="auth-form-wrapper">
             <!-- Header -->
             <div class="auth-header">
-                <a href="{% url 'home' %}" class="logo-button">
-                    <i class="fa-solid fa-link"></i>
-                </a>
-                <h1>Connexion</h1>
-                <p>Accédez à votre compte Linker</p>
+                <h1 style="font-size: 2.2rem; font-weight: 900; margin-bottom: 0.5rem;">Connexion</h1>
+                <p style="font-size: 1rem; color: #64748b;">Accédez à votre compte Linker</p>
             </div>
 
             <!-- Errors -->

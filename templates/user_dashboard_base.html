@@ -17,17 +17,13 @@
   <!-- SIDEBAR -->
   <aside id="sidebar">
     <div class="sb-brand">
-      <div class="sb-brand-logo"><i class="fa-solid fa-link"></i></div>
-      <div class="sb-brand-text d-flex align-items-center gap-2">
-        LINKER
+      <div class="sb-brand-logo-collapsed">LK</div>
+      <div class="sb-brand-text">
+        <span class="sb-brand-name">Linker</span>
         {% if user.role == 'CLIENT' %}
-        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(14, 165, 233, 0.1); color: #0ea5e9; border: 1px solid rgba(14, 165, 233, 0.2); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
-          CLIENT
-        </span>
+        <span class="sb-role-badge">CLIENT</span>
         {% else %}
-        <span class="badge rounded-pill fw-bold" style="font-size: 0.65rem; padding: 0.35rem 0.65rem; background: rgba(4, 120, 87, 0.18); color: var(--primary); border: 1px solid rgba(4, 120, 87, 0.35); letter-spacing: 0.5px; font-family: 'Inter', sans-serif;">
-          PRESTATAIRE
-        </span>
+        <span class="sb-role-badge">PRESTATAIRE</span>
         {% endif %}
       </div>
     </div>

@@ -10,6 +10,9 @@
 {% block extra_css %}
 <style>
 
+/* Masquer le bouton mode sombre */
+.theme-toggle { display: none !important; }
+
 :root {
     /* Variables héritées du design system (base.html) qui s'adaptent au mode sombre.
        On ne redéfinit que les compléments locaux, mappés sur le design system. */
@@ -230,54 +233,99 @@ body {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Role Selection */
+/* Role Selection - Style Upwork */
 .role-selection {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
 }
 
 .role-card {
-    border: 1.5px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
+    border: none;
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
     text-align: center;
     cursor: pointer;
-    transition: all 0.3s ease;
-    background: var(--bg-card);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 50%, #dbeafe 100%);
+    display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.role-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.role-card:hover::before {
+    opacity: 1;
 }
 
 .role-card:hover {
-    border-color: var(--primary);
-    background: rgba(59,130,246, 0.02);
-    transform: translateY(-2px);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(59, 130, 246, 0.2);
 }
 
 .role-card.selected {
-    border-color: var(--primary);
-    background: rgba(59,130,246, 0.08);
-    box-shadow: 0 0 0 4px rgba(59,130,246, 0.1);
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border: 2px solid #1e293b;
+    box-shadow: 0 8px 24px rgba(30, 41, 59, 0.2);
+}
+
+.role-card.selected .role-card-icon,
+.role-card.selected .role-card-title,
+.role-card.selected .role-card-arrow {
+    color: #1e293b;
+}
+
+.role-card.selected .role-card-desc {
+    color: #475569;
 }
 
 .role-card-icon {
-    font-size: 2rem;
+    font-size: 3rem;
     color: var(--primary);
+    z-index: 1;
 }
 
 .role-card-title {
-    font-weight: 900;
-    color: var(--text-main);
-    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1e293b;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    z-index: 1;
+}
+
+.role-card-arrow {
+    font-size: 1rem;
+    color: var(--primary);
+    transition: transform 0.3s ease;
+}
+
+.role-card:hover .role-card-arrow {
+    transform: translateX(4px);
 }
 
 .role-card-desc {
     font-size: 0.9rem;
-    color: var(--text-dim);
+    color: #64748b;
     line-height: 1.5;
-    font-weight: 600;
+    font-weight: 500;
+    z-index: 1;
 }
 
 .role-card input[type="radio"] {
@@ -619,11 +667,8 @@ body {
     <main class="auth-form-panel">
         <div class="auth-card">
             <div class="auth-header">
-                <a href="{% url 'home' %}" class="logo-button">
-                    <i class="fa-solid fa-link"></i>
-                </a>
-                <h2>Inscription</h2>
-                <p>Remplissez les informations ci-dessous</p>
+                <h1 style="font-size: 2.5rem; font-weight: 900; margin-bottom: 0.75rem; letter-spacing: -0.02em;">Bienvenue sur Linker</h1>
+                <p style="font-size: 1.1rem; color: #64748b;">Choisissez votre profil pour commencer</p>
             </div>
 
             <form method="post" id="signupForm" novalidate>
@@ -633,14 +678,14 @@ body {
                 <div id="step1" class="signup-step active">
                     <div class="role-selection">
                         <div class="role-card" data-role="CLIENT" tabindex="0" role="button" aria-label="Créer un compte client" onclick="selectRole('CLIENT')">
-                            <div class="role-card-icon"><i class="fa-solid fa-briefcase"></i></div>
-                            <div class="role-card-title">Client</div>
-                            <div class="role-card-desc">Je cherche des prestataires</div>
+                            <div class="role-card-icon"><i class="fa-solid fa-user-tie"></i></div>
+                            <div class="role-card-title">Client <span class="role-card-arrow">→</span></div>
+                            <div class="role-card-desc">Inscrivez-vous pour embaucher des talents</div>
                         </div>
                         <div class="role-card" data-role="PRESTATAIRE" tabindex="0" role="button" aria-label="Créer un compte prestataire" onclick="selectRole('PRESTATAIRE')">
-                            <div class="role-card-icon"><i class="fa-solid fa-laptop-code"></i></div>
-                            <div class="role-card-title">Prestataire</div>
-                            <div class="role-card-desc">Je propose mes services</div>
+                            <div class="role-card-icon"><i class="fa-solid fa-user-gear"></i></div>
+                            <div class="role-card-title">Prestataire <span class="role-card-arrow">→</span></div>
+                            <div class="role-card-desc">Inscrivez-vous pour proposer vos services</div>
                         </div>
                     </div>
 
@@ -723,8 +768,8 @@ body {
                 </div>
             </form>
 
-            <div class="auth-footer">
-                Vous avez déjà un compte ? <a href="{% url 'login' %}">Se connecter</a>
+            <div style="text-align: center; margin-top: 2rem; font-size: 0.95rem; color: #64748b;">
+                Vous avez déjà un compte ? <a href="{% url 'login' %}" style="color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;">Connexion</a>
             </div>
         </div>
     </main>
@@ -755,6 +800,20 @@ function goToStep2() {
     if (!roleInput || !roleInput.value) return;
     if (step1) step1.classList.remove('active');
     if (step2) step2.classList.add('active');
+    
+    // Mettre à jour le titre selon le rôle
+    const header = document.querySelector('.auth-header');
+    if (header) {
+        const h1 = header.querySelector('h1');
+        const p = header.querySelector('p');
+        if (roleInput.value === 'CLIENT') {
+            if (h1) h1.textContent = 'Inscrivez-vous pour embaucher des talents';
+            if (p) p.textContent = 'Créez votre compte client';
+        } else if (roleInput.value === 'PRESTATAIRE') {
+            if (h1) h1.textContent = 'Inscrivez-vous pour proposer vos services';
+            if (p) p.textContent = 'Créez votre compte prestataire';
+        }
+    }
 }
 
 if (btnNextStep) {
@@ -765,6 +824,15 @@ if (btnPrevStep) {
     btnPrevStep.addEventListener('click', function () {
         if (step2) step2.classList.remove('active');
         if (step1) step1.classList.add('active');
+        
+        // Réinitialiser le titre
+        const header = document.querySelector('.auth-header');
+        if (header) {
+            const h1 = header.querySelector('h1');
+            const p = header.querySelector('p');
+            if (h1) h1.textContent = 'Bienvenue sur Linker';
+            if (p) p.textContent = 'Choisissez votre profil pour commencer';
+        }
     });
 }
 

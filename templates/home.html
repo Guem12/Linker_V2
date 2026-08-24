@@ -8,13 +8,17 @@
 {% block meta_description %}Linker connecte entreprises et freelances IT dans les 19 régions du Mali. Trouvez un développeur, designer ou expert cyber en quelques minutes. Simple, rapide, sécurisé.{% endblock %}
 
 {% block extra_css %}
+<style>
+/* Masquer le bouton mode sombre sur la page d'accueil */
+.theme-toggle { display: none !important; }
+</style>
 <link rel="stylesheet" href="{% static 'css/home.css' %}">
 <style>
 /* ══ HOME PAGE — DESIGN SYSTEM PHASE 5 ══ */
 
 /* Hero */
 .linker-hero {
-  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 40%, #f8fafc 100%);
+  background: #f8fafc;
   padding: 4.5rem 0 3.5rem;
   position: relative;
   overflow: hidden;
@@ -173,7 +177,7 @@
   margin-bottom: 10px;
   transition: background 0.2s;
 }
-.mockup-provider-row:hover { background: #f0fdf4; }
+.mockup-provider-row:hover { background: #f0f5ff; }
 .mockup-avatar {
   width: 44px; height: 44px;
   border-radius: 50%;
@@ -241,7 +245,7 @@
   text-align: center;
   padding: 2rem 1rem;
   border-radius: 20px;
-  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  background: linear-gradient(135deg, #f0f5ff, #eff6ff);
   border: 1px solid rgba(59,130,246,0.15);
 }
 .stat-pill-num {
@@ -343,10 +347,145 @@
   font-size: 1.25rem;
 }
 
+/* ── SÉQUESTRE / ESCROW ── */
+.escrow-section {
+  background: #f8fafc;
+  padding: 5rem 0;
+  position: relative;
+  overflow: hidden;
+}
+.escrow-section::before {
+  content: '';
+  position: absolute;
+  top: -80px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 250px;
+  background: radial-gradient(ellipse, rgba(59,130,246,0.10) 0%, transparent 70%);
+  pointer-events: none;
+}
+.escrow-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(59,130,246,0.08);
+  border: 1px solid rgba(59,130,246,0.15);
+  border-radius: 40px;
+  padding: 8px 20px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3b82f6;
+  margin-bottom: 1.25rem;
+  letter-spacing: 0.02em;
+}
+.escrow-badge i { font-size: 0.9rem; }
+
+.escrow-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.escrow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  position: relative;
+  padding-bottom: 1.5rem;
+}
+.escrow-step:last-child { padding-bottom: 0; }
+
+.escrow-step-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 48px;
+}
+.escrow-icon {
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  background: rgba(59,130,246,0.08);
+  color: #3b82f6;
+  border: 1px solid rgba(59,130,246,0.12);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+.escrow-step:not(:last-child) .escrow-line {
+  width: 2px;
+  flex: 1;
+  min-height: 28px;
+  background: linear-gradient(180deg, rgba(59,130,246,0.25) 0%, rgba(59,130,246,0.08) 100%);
+  margin-top: 4px;
+}
+
+.escrow-step-content {
+  padding-top: 0.3rem;
+}
+.escrow-step-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+}
+.escrow-step-desc {
+  font-size: 0.83rem;
+  color: #64748b;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.escrow-trust-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+.escrow-trust-title {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin-bottom: 0.5rem;
+}
+.escrow-trust-sub {
+  font-size: 0.88rem;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 2rem;
+}
+
+.escrow-promise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  margin-top: 1.5rem;
+}
+.escrow-promise i {
+  font-size: 1.4rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+.escrow-promise-text {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.95);
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Mobile escrow */
+@media (max-width: 991.98px) {
+  .escrow-trust-card { padding: 2rem 1.5rem; }
+}
+
 /* ── PRESTATAIRE SPLIT SECTION ── */
 .provider-split-section {
   padding: 5rem 0;
-  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 40%, #f8fafc 100%);
+  background: #f8fafc;
   position: relative;
   overflow: hidden;
 }
@@ -447,31 +586,6 @@
 .feature-title { font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 0.3rem; }
 .feature-desc { font-size: 0.82rem; color: #64748b; line-height: 1.5; }
 
-/* ── TESTIMONIALS ── */
-.testimonials-section { padding: 5rem 0; background: #f8fafc; }
-.testimonial-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 1.75rem;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.testimonial-stars { color: #f59e0b; font-size: 0.8rem; margin-bottom: 0.9rem; }
-.testimonial-quote { color: #334155; font-size: 0.92rem; line-height: 1.7; flex: 1; margin-bottom: 1.25rem; }
-.testimonial-author { display: flex; align-items: center; gap: 12px; }
-.testimonial-avatar {
-  width: 42px; height: 42px;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800;
-  font-size: 0.88rem;
-  color: #fff;
-  flex-shrink: 0;
-}
-.testimonial-name { font-weight: 800; font-size: 0.85rem; color: #0f172a; }
-.testimonial-role { font-size: 0.74rem; color: #94a3b8; font-weight: 600; }
 
 /* ── REGIONS ── */
 .regions-section { padding: 5rem 0; background: #fff; }
@@ -577,18 +691,18 @@
 
 /* ── DARK MODE ── */
 body.dark-mode .linker-hero,
-body.dark-mode .provider-split-section { background: linear-gradient(160deg, #0a1120 0%, #0f172a 50%, #0a1120 100%); }
+body.dark-mode .linker-hero, body.dark-mode .provider-split-section, body.dark-mode .escrow-section { background: #0a1120; }
 body.dark-mode .hero-h1 { color: #f1f5f9; }
 body.dark-mode .hero-badge { color: #cbd5e1; background: rgba(148,163,184,0.1); border-color: rgba(148,163,184,0.25); }
 body.dark-mode .hero-subtitle { color: #cbd5e1; }
 body.dark-mode .hero-search-hint { color: #cbd5e1; }
 body.dark-mode .hero-search-hint b { color: #93c5fd; }
 body.dark-mode .hero-mockup, body.dark-mode .step-card, body.dark-mode .feature-card,
-body.dark-mode .hero-search-card, body.dark-mode .category-card, body.dark-mode .testimonial-card { background: #1e293b; border-color: rgba(255,255,255,0.06); }
+body.dark-mode .hero-search-card, body.dark-mode .category-card { background: #1e293b; border-color: rgba(255,255,255,0.06); }
 body.dark-mode .hero-search-card input, body.dark-mode .hero-search-card select { color: #f1f5f9; }
 body.dark-mode .hero-search-card select { border-left-color: rgba(255,255,255,0.1); }
-body.dark-mode .trust-bar, body.dark-mode .how-section, body.dark-mode .regions-section,
-body.dark-mode .categories-section, body.dark-mode .testimonials-section { background: #0f172a; border-color: rgba(255,255,255,0.06); }
+body.dark-mode .trust-bar, body.dark-mode .how-section, body.dark-mode .regions-section, body.dark-mode .features-section, body.dark-mode .escrow-section,
+body.dark-mode .categories-section { background: #0a1120; border-color: rgba(255,255,255,0.06); }
 body.dark-mode .mockup-provider-row { background: rgba(255,255,255,0.03); }
 body.dark-mode .mockup-provider-row:hover { background: rgba(148,163,184,0.1); }
 body.dark-mode .mockup-name { color: #f1f5f9; }
@@ -600,12 +714,27 @@ body.dark-mode .stat-pill-num { color: #93c5fd; }
 body.dark-mode .stat-pill-lbl { color: #94a3b8; }
 body.dark-mode .trust-item { color: #cbd5e1; }
 body.dark-mode .section-h2 { color: #f1f5f9; }
-body.dark-mode .step-title, body.dark-mode .feature-title, body.dark-mode .category-name,
-body.dark-mode .testimonial-name, body.dark-mode .testimonial-quote { color: #f1f5f9; }
+body.dark-mode .step-title, body.dark-mode .category-name { color: #f1f5f9; }
+body.dark-mode .feature-title { color: #93c5fd; }
+body.dark-mode .feature-desc { color: #cbd5e1; }
+body.dark-mode .step-desc { color: #94a3b8; }
+body.dark-mode .feature-card { background: rgba(30, 41, 59, 0.8); border-color: rgba(255,255,255,0.08); }
 body.dark-mode .provider-split-eyebrow { color: #93c5fd; }
 body.dark-mode .provider-split-section h2 { color: #f1f5f9; }
 body.dark-mode .provider-split-section p.lead-text { color: #cbd5e1; }
 body.dark-mode .provider-perk span { color: #e2e8f0; }
+body.dark-mode .provider-perk i { color: #3b82f6; }
+body.dark-mode .section-eyebrow { color: #93c5fd; }
+body.dark-mode .section-sub { color: #cbd5e1; }
+body.dark-mode .escrow-section { background: #0a1120; }
+body.dark-mode .escrow-trust-card { background: rgba(30, 41, 59, 0.9); border-color: rgba(255,255,255,0.08); }
+body.dark-mode .escrow-badge { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59,130,246,0.3); }
+body.dark-mode .escrow-step-title { color: #f1f5f9; }
+body.dark-mode .escrow-step-desc { color: #94a3b8; }
+body.dark-mode .escrow-icon { background: rgba(59, 130, 246, 0.15); border-color: rgba(59,130,246,0.2); }
+body.dark-mode .escrow-line { background: linear-gradient(180deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%); }
+body.dark-mode h2 { color: #f1f5f9; }
+body.dark-mode p { color: #cbd5e1; }
 body.dark-mode .provider-earnings-card {
     background: rgba(15, 23, 42, 0.85);
     border-color: rgba(255, 255, 255, 0.1);
@@ -621,6 +750,18 @@ body.dark-mode .linker-hero::before,
 body.dark-mode .provider-split-section::before { background: radial-gradient(circle, rgba(148,163,184,0.05) 0%, transparent 70%); }
 body.dark-mode .linker-hero::after,
 body.dark-mode .provider-split-section::after { background: radial-gradient(circle, rgba(148,163,184,0.04) 0%, transparent 70%); }
+/* Boutons mode sombre */
+body.dark-mode .btn-primary { background: var(--gradient-primary); color: #fff; border: none; }
+body.dark-mode .btn-primary:hover { background: var(--primary-hover); color: #fff; }
+body.dark-mode .btn-outline-primary { color: #93c5fd; border-color: #3b82f6; }
+body.dark-mode .btn-outline-primary:hover { background: #3b82f6; color: #fff; }
+body.dark-mode .btn-provider-cta { color: #fff; box-shadow: 0 8px 18px rgba(1, 43, 147, 0.4); }
+body.dark-mode .btn-provider-cta:hover { color: #fff; }
+body.dark-mode a.btn { color: #93c5fd; }
+body.dark-mode a.btn:hover { color: #bfdbfe; }
+body.dark-mode .rounded-pill.btn-primary { color: #fff !important; }
+body.dark-mode .step-card .step-icon { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+body.dark-mode .step-connector { color: #475569; }
 </style>
 {% endblock %}
 
@@ -643,7 +784,7 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
           Informatiques du Mali.
         </h1>
         <p class="hero-subtitle">
-          Linker met en relation entreprises et freelances IT qualifiés à travers les 19 régions du Mali. Simple, rapide et 100% sécurisé.
+          Linker met en relation entreprises et freelances IT qualifiés à travers les 19 régions du Mali. Simple, rapide et pensé pour des transactions sécurisées.
         </p>
 
         <div class="hero-search-hint">
@@ -742,24 +883,19 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
 <div class="trust-bar">
   <div class="container">
     <div class="row g-3 justify-content-center text-center">
-      <div class="col-6 col-md-3">
-        <div class="trust-item justify-content-center">
-          <i class="fa-solid fa-user-check"></i> Profils vérifiés
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="trust-item justify-content-center">
-          <i class="fa-solid fa-lock"></i> Paiement sécurisé
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4">
         <div class="trust-item justify-content-center">
           <i class="fa-solid fa-headset"></i> Support 24/7
         </div>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4">
         <div class="trust-item justify-content-center">
           <i class="fa-solid fa-star"></i> Avis certifiés
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="trust-item justify-content-center">
+          <i class="fa-solid fa-shield-halved"></i> Séquestre garanti
         </div>
       </div>
     </div>
@@ -845,6 +981,86 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
   </div>
 </section>
 
+<!-- ══════════════════════ SÉQUESTRE / ESCROW ══════════════════════ -->
+<section class="escrow-section">
+  <div class="container position-relative" style="z-index:1;">
+    <div class="text-center mb-5">
+      <div class="escrow-badge mx-auto">
+        <i class="fa-solid fa-lock"></i>
+        Paiement sécurisé avec séquestre
+      </div>
+      <h2 style="font-size:1.8rem;font-weight:900;color:#0f172a;margin-bottom:0.75rem;">Vos fonds sont protégés à chaque étape</h2>
+      <p style="font-size:0.92rem;color:#64748b;line-height:1.65;max-width:600px;margin:0 auto;">
+        Linker agit comme <strong>tiers de confiance</strong>. L'argent n'est jamais directement transmis — il est séquestré et ne libéré qu'après validation de la livraison.
+      </p>
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="escrow-trust-card">
+          <div class="escrow-flow">
+            <div class="escrow-step">
+              <div class="escrow-step-left">
+                <div class="escrow-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6;">
+                  <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div class="escrow-line"></div>
+              </div>
+              <div class="escrow-step-content">
+                <div class="escrow-step-title">Le client dépose les fonds</div>
+                <p class="escrow-step-desc">Les fonds sont sécurisés sur Linker. Le prestataire est notifié que la mission est financée.</p>
+              </div>
+            </div>
+
+            <div class="escrow-step">
+              <div class="escrow-step-left">
+                <div class="escrow-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;">
+                  <i class="fa-solid fa-laptop-code"></i>
+                </div>
+                <div class="escrow-line"></div>
+              </div>
+              <div class="escrow-step-content">
+                <div class="escrow-step-title">Le prestataire réalise la mission</div>
+                <p class="escrow-step-desc">Collaborez via la messagerie intégrée. Les fonds restent bloqués en toute sécurité.</p>
+              </div>
+            </div>
+
+            <div class="escrow-step">
+              <div class="escrow-step-left">
+                <div class="escrow-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6;">
+                  <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="escrow-line"></div>
+              </div>
+              <div class="escrow-step-content">
+                <div class="escrow-step-title">Le client valide la livraison</div>
+                <p class="escrow-step-desc">Vous vérifiez le travail livré. Si tout est conforme, vous acceptez la livraison.</p>
+              </div>
+            </div>
+
+            <div class="escrow-step">
+              <div class="escrow-step-left">
+                <div class="escrow-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6;">
+                  <i class="fa-solid fa-money-bill-transfer"></i>
+                </div>
+              </div>
+              <div class="escrow-step-content">
+                <div class="escrow-step-title">Les fonds sont libérés</div>
+                <p class="escrow-step-desc">Le prestataire reçoit son paiement. La commission Linker est prélevée automatiquement.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="escrow-promise">
+            <i class="fa-solid fa-shield-halved"></i>
+            <p class="escrow-promise-text">Zéro risque de paiement fantôme. Si le prestataire ne livre pas, vos fonds vous sont intégralement remboursés.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ══════════════════════ VOUS ÊTES PRESTATAIRE ══════════════════════ -->
 <section class="provider-split-section">
   <div class="container position-relative" style="z-index:1;">
@@ -856,7 +1072,7 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
           Rejoignez plus de {{ total_providers|default:"1 200" }} experts qui trouvent des missions qualifiées, se font payer en toute sécurité et bâtissent leur réputation sur Linker.
         </p>
         <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Accès à des missions vérifiées, publiées par de vraies entreprises</span></div>
-        <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Paiement sécurisé en FCFA, fonds bloqués jusqu'à validation</span></div>
+        <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Paiement en FCFA via Mobile Money ou virement bancaire</span></div>
         <div class="provider-perk"><i class="fa-solid fa-circle-check"></i><span>Un profil vérifié qui inspire confiance dès le premier contact</span></div>
         <a href="{% url 'signup' %}?role=PRESTATAIRE" class="btn-provider-cta mt-3">
           <i class="fa-solid fa-briefcase"></i> Devenir prestataire
@@ -910,15 +1126,6 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
           </div>
         </div>
         <div class="feature-card">
-          <div class="feature-icon" style="background:rgba(245,158,11,0.08);color:#f59e0b;">
-            <i class="fa-solid fa-coins"></i>
-          </div>
-          <div>
-            <div class="feature-title">Paiements adaptés au Mali</div>
-            <p class="feature-desc mb-0">Paiement en FCFA par Mobile Money (Orange Money, Wave) ou virement bancaire. Fonds bloqués jusqu'à validation de la mission.</p>
-          </div>
-        </div>
-        <div class="feature-card">
           <div class="feature-icon" style="background:rgba(59,130,246,0.08);color:#3b82f6;">
             <i class="fa-solid fa-star"></i>
           </div>
@@ -930,67 +1137,6 @@ body.dark-mode .provider-split-section::after { background: radial-gradient(circ
       </div>
     </div>
   </div>
-</section>
-
-<!-- ══════════════════════ TÉMOIGNAGES ══════════════════════ -->
-<section class="testimonials-section">
-  <div class="container">
-    <div class="text-center mb-5">
-      <div class="section-eyebrow">Ils utilisent Linker</div>
-      <h2 class="section-h2 mb-2">Ce que dit la communauté</h2>
-      <p class="section-sub mx-auto">Des entreprises et des experts qui ont trouvé le bon partenaire.</p>
-    </div>
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="testimonial-card">
-          <div class="testimonial-stars">
-            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-          </div>
-          <p class="testimonial-quote">« Nous avons trouvé un développeur pour notre application en moins de 48h. Le paiement séquestré nous a rassurés du début à la fin. »</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar" style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));">OD</div>
-            <div>
-              <div class="testimonial-name">Oumar Diallo</div>
-              <div class="testimonial-role">Fondateur, PME à Bamako</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="testimonial-card">
-          <div class="testimonial-stars">
-            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-          </div>
-          <p class="testimonial-quote">« En tant que freelance, j'ai enfin un canal fiable pour trouver des missions sérieuses sans courir après les paiements. »</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">FC</div>
-            <div>
-              <div class="testimonial-name">Fatoumata Coulibaly</div>
-              <div class="testimonial-role">Développeuse Full-Stack, Sikasso</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="testimonial-card">
-          <div class="testimonial-stars">
-            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-          </div>
-          <p class="testimonial-quote">« Le système d'avis double aveugle donne des retours honnêtes des deux côtés. Ça change vraiment la qualité des collaborations. »</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706);">SK</div>
-            <div>
-              <div class="testimonial-name">Sékou Konaté</div>
-              <div class="testimonial-role">Architecte Cloud, Mopti</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════════════════ REGIONS ══════════════════════ -->
 <section class="regions-section">
   <div class="container">
     <div class="text-center mb-5">

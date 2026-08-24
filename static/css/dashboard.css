@@ -17,15 +17,15 @@
   --sb-txt: #64748b;
   --hd-bg: rgba(255, 255, 255, 0.85);
   /* ══ PALETTE BLEU PROFESSIONNEL ══ */
-  --primary: #2563eb;
+  --primary: #012b93;
   --primary-color: #3b82f6;
-  --primary-hover: #1d4ed8;
+  --primary-hover: #001d6b;
   --primary-light: #dbeafe;
-  --primary-dark: #1e40af;
-  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  --gradient-success: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  --gradient-hero: linear-gradient(135deg, #1e40af, #2563eb);
-  --gradient-accent: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --primary-dark: #001d6b;
+  --gradient-primary: linear-gradient(135deg, #012b93 0%, #002c96 100%);
+  --gradient-success: linear-gradient(135deg, #012b93 0%, #002c96 100%);
+  --gradient-hero: linear-gradient(135deg, #001d6b, #012b93);
+  --gradient-accent: linear-gradient(135deg, #012b93, #002c96);
   --accent: #f59e0b;
   --success: #3b82f6;
   --danger: #ef4444;
@@ -45,20 +45,20 @@ body.dark-mode {
   --text-main: #f8fafc;
   --text-muted: #cbd5e1;
   --text-dim: #94a3b8;
-  /* ══ BLEU ASSOMBRI EN MODE SOMBRE ══ */
-  --primary: #1e40af;
-  --primary-color: #2563eb;
-  --primary-hover: #1e3a8a;
-  --primary-light: rgba(30, 64, 175, 0.2);
-  --primary-dark: #1e3a8a;
-  --gradient-primary: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-  --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
-  --gradient-hero: linear-gradient(135deg, #1e3a8a, #1e40af);
-  --gradient-accent: linear-gradient(135deg, #1e40af, #1e3a8a);
-  --linker-primary: #1e40af;
-  --linker-primary-hover: #1e3a8a;
-  --linker-primary-light: rgba(30, 64, 175, 0.15);
-  --success: #1d4ed8;
+  /* ══ BLEU LOGO ASSOMBRI EN MODE SOMBRE ══ */
+  --primary: #012b93;
+  --primary-color: #3b82f6;
+  --primary-hover: #001d6b;
+  --primary-light: rgba(1, 43, 147, 0.2);
+  --primary-dark: #001d6b;
+  --gradient-primary: linear-gradient(135deg, #012b93 0%, #001d6b 100%);
+  --gradient-success: linear-gradient(135deg, #012b93 0%, #001d6b 100%);
+  --gradient-hero: linear-gradient(135deg, #001d6b, #012b93);
+  --gradient-accent: linear-gradient(135deg, #012b93, #001d6b);
+  --linker-primary: #012b93;
+  --linker-primary-hover: #001d6b;
+  --linker-primary-light: rgba(1, 43, 147, 0.15);
+  --success: #3b82f6;
   --warning: #d97706;
   --danger: #dc2626;
 }
@@ -154,7 +154,7 @@ body.dark-mode table th {
 
 /* Assombrir les couleurs vertes en mode sombre */
 body.dark-mode {
-  --primary-color: #2563eb; /* Vert émeraude assombri */
+  --primary-color: #2563eb; /* Bleu assombri */
 }
 
 body.dark-mode .role-prestataire,
@@ -206,7 +206,7 @@ body {
 
 /* Brand */
 .sb-brand {
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -222,11 +222,41 @@ body {
   color: #fff; font-size: 1rem; font-weight: 900;
   flex-shrink: 0;
 }
+.sb-brand-logo-collapsed {
+  display: none;
+  width: 40px; height: 40px;
+  background: var(--gradient-primary);
+  border-radius: 50%;
+  display: none;
+  align-items: center; justify-content: center;
+  color: #fff; font-size: 0.9rem; font-weight: 900;
+  flex-shrink: 0;
+  letter-spacing: -0.5px;
+}
 .sb-brand-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.sb-brand-name {
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--text-main) !important;
   letter-spacing: -.5px;
+  white-space: nowrap;
+}
+.sb-role-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 /* Nav */
@@ -352,8 +382,10 @@ body {
     padding: 1.1rem .75rem;
     justify-content: center;
   }
-  #sidebar.collapsed .sb-brand-logo { width: 42px; height: 42px; border-radius: 12px; }
   #sidebar.collapsed .sb-brand-text { display: none !important; }
+  #sidebar.collapsed .sb-brand-logo-collapsed {
+    display: flex !important;
+  }
 
   /* Nav : icônes seules, centrées */
   #sidebar.collapsed .sb-nav {
@@ -927,7 +959,7 @@ body.dark-mode .fb-9 {
 /* ══ MODE SOMBRE — ESPACE PRESTATAIRE : AUCUN VERT ══ */
 /* Palette du rôle prestataire → neutre */
 body.dark-mode .role-prestataire {
-  --primary: #1e40af !important;
+  --primary: #012b93 !important;
   --primary-pro: #1e40af !important;
   --primary-hover-pro: #1e3a8a !important;
   --accent-light-pro: rgba(30, 64, 175, 0.2) !important;

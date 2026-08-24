@@ -182,9 +182,15 @@ def compute_verification_eligibility(user):
 
         client_profile = getattr(user, 'client_profile', None)
         if client_profile:
+            has_any_id = (
+                bool(client_profile.identity_document_cni)
+                or bool(client_profile.identity_document_passeport)
+                or bool(client_profile.identity_document_permis)
+                or bool(client_profile.identity_document_autre)
+            )
             check(
-                "Carte d'identité uploadée",
-                bool(client_profile.identity_document_cni),
+                "Document d'identité uploadé",
+                has_any_id,
                 'fa-id-card',
             )
             check(

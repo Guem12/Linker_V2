@@ -8,7 +8,7 @@
 .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
 .kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
 .kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
-.kpi-value.green{color:#3b82f6;}
+.kpi-value.blue-green{color:#3b82f6;}
 .kpi-value.amber{color:#f59e0b;}
 .tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
 .tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
@@ -40,7 +40,7 @@
   <div class="col-md-3">
     <div class="kpi-card animate-up">
       <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Solde disponible</div>
-      <div class="kpi-value green">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
   <div class="col-md-3">

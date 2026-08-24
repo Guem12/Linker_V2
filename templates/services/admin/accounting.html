@@ -11,7 +11,7 @@
 .kpi-card:hover{transform:translateY(-3px);}
 .kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
 .kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
-.kpi-value.green{color:#3b82f6;}
+.kpi-value.blue-green{color:#3b82f6;}
 .kpi-value.amber{color:#f59e0b;}
 .kpi-value.purple{color:var(--p);}
 .settings-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
@@ -41,7 +41,7 @@
   <div class="col-md-3">
     <div class="kpi-card animate-up">
       <div class="kpi-label"><i class="fas fa-coins me-1"></i>Revenu total (libéré)</div>
-      <div class="kpi-value green">{{ total_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green">{{ total_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
   <div class="col-md-3">
@@ -69,7 +69,7 @@
   <div class="col-md-3">
     <div class="kpi-card animate-up">
       <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Revenu ce mois</div>
-      <div class="kpi-value green">{{ month_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green">{{ month_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
       <div class="small fw-600 text-muted mt-1">{{ month_transactions }} transaction(s)</div>
     </div>
   </div>
@@ -88,7 +88,7 @@
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.15s;">
       <div class="kpi-label"><i class="fas fa-file-invoice me-1"></i>Transactions libérées</div>
-      <div class="kpi-value green">{{ total_invoiced|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green">{{ total_invoiced|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
 </div>
@@ -98,7 +98,7 @@
   <div class="col-md-4">
     <div class="kpi-card animate-up">
       <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde wallet plateforme</div>
-      <div class="kpi-value green" style="font-size:2rem;">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green" style="font-size:2rem;">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
       <div class="d-flex justify-content-between small fw-600 text-muted mt-2">
         <span>Total gagné : {{ wallet.total_earned|floatformat:0|intcomma }} F</span>
         <span>Total viré : {{ wallet.total_withdrawn|floatformat:0|intcomma }} F</span>
@@ -112,7 +112,7 @@
     <div class="settings-card animate-up">
       <h6 class="fw-800 mb-3"><i class="fas fa-sliders-h me-2 text-primary"></i>Taux de commission</h6>
       <div class="d-flex align-items-center gap-3 mb-3">
-        <div class="kpi-value green" style="font-size:2rem;">{{ commission_rate|floatformat:1 }}%</div>
+        <div class="kpi-value blue-green" style="font-size:2rem;">{{ commission_rate|floatformat:1 }}%</div>
       </div>
       <form method="POST" action="{% url 'admin_update_commission_rate' %}" class="d-flex gap-2 align-items-end">
         {% csrf_token %}
