@@ -40,7 +40,7 @@
 :root.dark-mode body,
 body.dark-mode {
   --sb-bg: rgba(15, 23, 42, 0.95);
-  --sb-txt: #94a3b8;
+  --sb-txt: #f1f5f9;
   --hd-bg: rgba(15, 23, 42, 0.85);
   --text-main: #f8fafc;
   --text-muted: #cbd5e1;
@@ -798,6 +798,10 @@ body.dark-mode .avatar-frame .avatar-container {
   .top-navbar .fs-4 { font-size: 1rem !important; }
 
   /* --- Tables : toujours scrollables horizontalement --- */
+  .card .table-responsive, .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .card .table, table.table {
     min-width: 500px;   /* force le scroll horizontal si trop étroit */
   }
@@ -934,6 +938,19 @@ body.dark-mode .sb-item.active {
 }
 body.dark-mode .sb-item.active i {
   color: #f1f5f9 !important;
+}
+body.dark-mode .sb-section {
+  color: #94a3b8 !important;
+}
+body.dark-mode .sb-item:hover {
+  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.06);
+}
+body.dark-mode .sb-item:hover i {
+  color: #f1f5f9 !important;
+}
+body.dark-mode .sb-item i {
+  color: #94a3b8 !important;
 }
 
 /* Badge de rôle PRESTATAIRE (vert inline) → neutre en sombre */

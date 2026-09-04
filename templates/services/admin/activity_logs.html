@@ -4,7 +4,7 @@
 {% block extra_css %}{{ block.super }}
 <style>
 .page-hero{background: var(--gradient-primary);border-radius:24px;padding:2.5rem;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);margin-bottom:2rem;border:1px solid rgba(255,255,255,.05);}
-.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:transparentanimation:orb 5s ease-in-out infinite;}
 @keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.2);opacity:1}}
 .log-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:all .3s ease;}
 .log-card:hover{box-shadow:var(--shadow-lg);}

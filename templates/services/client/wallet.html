@@ -1,6 +1,7 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
-{% block title %}Mon Portefeuille | Linker{% endblock %}
+{% load fcfa_filters %}
+{% block title %}Mes paiements | Linker{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -15,8 +16,8 @@
 
 {% block user_content %}
 <div class="dashboard-hero mb-4 rounded-4" style="background: var(--gradient-primary); padding: 2.5rem 2rem; color: #fff;">
-    <h2 class="fw-800 mb-1">Mon Portefeuille</h2>
-    <p class="mb-0 opacity-75">Gérez votre solde et rechargez votre compte pour payer vos missions facilement.</p>
+    <h2 class="fw-800 mb-1" style="color: #ffffff !important;">Mes paiements</h2>
+    <p class="mb-0 opacity-75" style="color: rgba(255,255,255,0.75) !important;">Gérez votre solde et rechargez votre compte pour payer vos missions facilement.</p>
 </div>
 
 <div class="row g-4 mb-4">
@@ -27,7 +28,7 @@
                     <i class="fa-solid fa-wallet"></i>
                 </div>
                 <h6 class="text-muted fw-600 mb-2">Solde Actuel</h6>
-                <h1 class="fw-900 mb-0" style="color: var(--text-main); font-size: 2.5rem;">{{ wallet.balance|floatformat:"0"|intcomma }} <small class="fs-5 text-muted">FCFA</small></h1>
+                <h1 class="fw-900 mb-0" style="color: var(--text-main); font-size: 2.5rem;">{{ wallet.balance|floatformat:"0"|fcfa }} <small class="fs-5 text-muted">FCFA</small></h1>
             </div>
         </div>
     </div>

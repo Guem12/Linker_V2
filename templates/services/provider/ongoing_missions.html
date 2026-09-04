@@ -1,6 +1,7 @@
 {% extends 'user_dashboard_base.html' %}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 
 
@@ -73,7 +74,7 @@
 
                             <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
 
-                            <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|intcomma }} FCFA</span>
+                            <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|fcfa }} FCFA</span>
 
                         </div>
 

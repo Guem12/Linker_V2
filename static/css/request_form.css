@@ -44,7 +44,7 @@
         position: absolute;
         bottom: 0; left: 0; right: 0;
         height: 60px;
-        background: linear-gradient(to top, var(--bg-body), transparent);
+        background: transparent;
         z-index: 2;
     }
 
@@ -186,7 +186,7 @@
 
     /* Buttons */
     .btn-publish {
-        background: linear-gradient(45deg, var(--primary), #06b6d4);
+        background: var(--primary);
         border: none;
         color: white;
         box-shadow: 0 10px 20px rgba(59,130,246, 0.25);
@@ -204,6 +204,7 @@
         z-index: -1;
     }
     .btn-publish:hover {
+        background: var(--primary-dark, #1d4ed8);
         transform: translateY(-4px);
         box-shadow: 0 15px 30px rgba(59,130,246, 0.4);
         color: white;

@@ -121,29 +121,11 @@ class ClientProfile(models.Model):
     budget_avg = models.PositiveIntegerField(null=True, blank=True, verbose_name="Budget moyen (FCFA)")
     quartier = models.ForeignKey('services.Quartier', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Quartier")
     region_obj = models.ForeignKey('services.Region', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Région (Mali)")
-    identity_document = models.FileField(
-        upload_to='client_identities/',
-        blank=True,
-        null=True,
-        verbose_name="Pièce d'identité (CNI / Passeport / Permis / Autre)"
-    )
     identity_document_cni = models.FileField(
         upload_to='client_identities/cni/',
         blank=True,
         null=True,
-        verbose_name="Carte Nationale d'Identité (CNI)"
-    )
-    identity_document_passeport = models.FileField(
-        upload_to='client_identities/passeport/',
-        blank=True,
-        null=True,
-        verbose_name="Passeport"
-    )
-    identity_document_permis = models.FileField(
-        upload_to='client_identities/permis/',
-        blank=True,
-        null=True,
-        verbose_name="Permis de conduire"
+        verbose_name="Carte d'identité"
     )
     identity_document_autre = models.FileField(
         upload_to='client_identities/autre/',
@@ -156,21 +138,15 @@ class ClientProfile(models.Model):
         return f"Client: {self.user.username}"
 
     def get_identity_documents_dict(self):
-        """Retourne un dict des 4 documents d'identité."""
+        """Retourne un dict des documents d'identité."""
         return {
             'cni': self.identity_document_cni,
-            'passeport': self.identity_document_passeport,
-            'permis': self.identity_document_permis,
             'autre': self.identity_document_autre,
         }
 
     def has_all_required_documents(self):
-        """Vérifie si les 3 documents requis (CNI, Passeport, Permis) sont uploadés."""
-        return bool(
-            self.identity_document_cni
-            and self.identity_document_passeport
-            and self.identity_document_permis
-        )
+        """Vérifie si les documents requis (Carte d'identité) sont uploadés."""
+        return bool(self.identity_document_cni)
 
 class ProviderProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='provider_profile')
@@ -227,7 +203,7 @@ class ProviderProfile(models.Model):
     cv_file = models.FileField(upload_to='cvs/', blank=True, null=True, verbose_name="CV (fichier)")
     identity_document = models.ImageField(
         upload_to='provider_identities/',
-        blank=True,
+        blank=False,
         null=True,
         verbose_name="Pièce d'identité (Carte nationale / Passeport)"
     )
@@ -254,11 +230,23 @@ class Education(models.Model):
     etablissement = models.CharField(max_length=200, verbose_name="Établissement")
     annee_obtention = models.PositiveIntegerField(verbose_name="Année d'obtention")
     mention = models.CharField(max_length=100, blank=True, verbose_name="Mention")
+    photo = models.ImageField(
+        upload_to='educations/',
+        blank=True,
+        null=True,
+        verbose_name="Photo du diplôme",
+        help_text="Photo ou scan de votre diplôme (optionnel)"
+    )
 
     class Meta:
         ordering = ['-annee_obtention']
         verbose_name = "Formation"
         verbose_name_plural = "Formations"
+
+    @property
+    def is_pdf(self):
+        """True si la photo est un fichier PDF"""
+        return bool(self.photo and self.photo.name.lower().endswith('.pdf'))
 
     def __str__(self):
         return f"{self.diplome} — {self.etablissement} ({self.annee_obtention})"

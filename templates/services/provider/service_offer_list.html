@@ -3,8 +3,9 @@
 
 
 {% load humanize %}
+{% load fcfa_filters %}
 
-{% block title %}Mes Services | Linker{% endblock %}
+{% block title %}Mes Services d'offres | Linker{% endblock %}
 
 
 
@@ -29,7 +30,7 @@
 
             <h1 class="fw-800 text-gradient mb-1">
 
-                <i class="fa-solid fa-tags me-3 opacity-75"></i>Mes Services
+                <i class="fa-solid fa-tags me-3 opacity-75"></i>Mes Services d'offres
 
             </h1>
 
@@ -119,7 +120,7 @@
 
                                 <small class="d-block small-xs text-uppercase" style="color: var(--text-dim);">PRIX FIXE</small>
 
-                                <span class="fw-800 fs-5 text-gradient">{{ offer.price_fcfa|intcomma }} FCFA</span>
+                                <span class="fw-800 fs-5 text-gradient">{{ offer.price_fcfa|fcfa }} FCFA</span>
 
                             </div>
 

@@ -1,11 +1,12 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Détail Abonnement | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
-.detail-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(99,102,241,.15); }
+.detail-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(55,65,81,.15); }
 body.dark-mode .detail-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
 
 .info-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.5rem; box-shadow: var(--shadow); }
@@ -23,7 +24,7 @@ body.dark-mode .detail-hero { background: var(--gradient-primary); box-shadow: 0
   <div class="position-relative" style="z-index: 1;">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
       <div>
-        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(139,92,246,.2); color: #c4b5fd; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Abonnement</span>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(55,65,81,.1); color: #6b7280; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Abonnement</span>
         <h1 class="admin-title mb-1" style="color: #fff !important; font-size: 2rem;">Détail de l'Abonnement</h1>
         <p class="mb-0" style="color: rgba(199,210,254,.7); font-weight: 500; font-size: .9rem;">Informations détaillées sur l'abonnement de {{ subscription.user.get_full_name|default:subscription.user.display_name }}</p>
       </div>
@@ -62,7 +63,7 @@ body.dark-mode .detail-hero { background: var(--gradient-primary); box-shadow: 0
         <div class="col-md-4">
           <div class="info-label">Plan</div>
           <div class="info-value">{{ subscription.plan.name }}</div>
-          <div class="small" style="color: var(--txt-m);">{{ subscription.plan.price_fcfa|intcomma }} FCFA</div>
+          <div class="small" style="color: var(--txt-m);">{{ subscription.plan.price_fcfa|fcfa }} FCFA</div>
         </div>
         <div class="col-md-4">
           <div class="info-label">Date Début</div>

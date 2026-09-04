@@ -23,8 +23,8 @@
     min-width: 160px;
 }
 .premium-select:focus {
-    border-color: var(--info, #3b82f6);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    border-color: var(--info, #374151);
+    box-shadow: 0 0 0 3px rgba(55, 65, 81, 0.1);
 }
 
 /* Premium Table */
@@ -115,18 +115,18 @@
 .btn-action {
     background-color: var(--bg-card);
     border: 1px solid var(--glass-border);
-    color: var(--info, #3b82f6);
+    color: var(--info, #374151);
     border-radius: 10px;
     font-weight: 600;
     padding: 0.5rem 1.25rem;
     transition: all 0.2s;
 }
 .btn-action:hover {
-    background-color: #eff6ff;
-    border-color: #bfdbfe;
-    color: var(--info, #2563eb);
+    background-color: #f3f4f6;
+    border-color: #d1d5db;
+    color: var(--info, #1f2937);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 /* Empty State */

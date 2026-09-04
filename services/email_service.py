@@ -195,7 +195,8 @@ def send_new_request_email(service_request_id):
         
         providers = ProviderProfile.objects.filter(
             disponibilite='immediate',
-            user__is_active=True
+            user__is_active=True,
+            user__is_deleted=False,
         ).filter(
             Q(competences__in=service_request.competences_requises.all()) |
             Q(categorie_experience=service_request.category.name) if service_request.category else Q()
@@ -484,4 +485,176 @@ def cancel_stale_pending_transactions():
     else:
         logger.info("[Sécurité] Aucune transaction PENDING bloquée détectée.")
 
-    return cancelled_count
+    return cancelled_count
+
+
+@shared_task
+def auto_validate_deliveries():
+    """
+    Valide automatiquement les livraisons en attente depuis plus de 7 jours.
+
+    Cette tâche planifiée (Celery Beat, tous les jours à 2h00) reproduit
+    le comportement décrit dans le cahier des charges : « En l'absence de
+    validation ou de contestation, les fonds sont automatiquement libérés
+    au prestataire après un délai de sept jours. »
+
+    Logique :
+    1. Sélectionne les livraisons non acceptées (is_accepted=False)
+       créées il y a plus de 7 jours.
+    2. Ignore les missions ayant un litige actif (IssueReport non résolu).
+    3. Pour chaque livraison éligible :
+       a. Marque la livraison comme acceptée.
+       b. Libère les fonds ESCROW : déduction de la commission,
+          transfert du net au wallet du prestataire.
+       c. Notifie le prestataire et le client.
+       d. Enregistre un ActivityLog.
+    """
+    from .models import (
+        Delivery, Transaction, ServiceRequest, ActivityLog, Notification,
+        PlatformConfig, PlatformWallet
+    )
+    from django.utils import timezone
+    from datetime import timedelta
+
+    threshold_date = timezone.now() - timedelta(days=7)
+
+    pending_deliveries = Delivery.objects.filter(
+        is_accepted=False,
+        created_at__lte=threshold_date
+    )
+
+    validated_count = 0
+
+    for delivery in pending_deliveries:
+        service_request = delivery.service_request
+
+        # Ignorer les missions avec un litige actif
+        has_active_issue = (
+            service_request.issue_reports
+            .exclude(status='resolu')
+            .exists()
+        )
+        if has_active_issue:
+            logger.info(
+                f"[Auto-Validation] Mission #{service_request.id} ignorée "
+                f"(litige en cours)."
+            )
+            continue
+
+        try:
+            with db_transaction.atomic():
+                # Verrou pessimiste sur la livraison
+                locked_delivery = (
+                    Delivery.objects
+                    .select_for_update()
+                    .filter(id=delivery.id, is_accepted=False)
+                    .first()
+                )
+                if locked_delivery is None:
+                    continue
+
+                locked_delivery.is_accepted = True
+                locked_delivery.save(update_fields=['is_accepted'])
+
+                if service_request.payment_status != 'escrow':
+                    continue
+
+                txn = (
+                    Transaction.objects
+                    .select_for_update()
+                    .filter(
+                        service_request=service_request,
+                        status=Transaction.Status.ESCROW
+                    )
+                    .first()
+                )
+                if txn is None:
+                    continue
+
+                txn.status = Transaction.Status.RELEASED
+                txn.save(update_fields=['status'])
+
+                service_request.payment_status = 'paid'
+                service_request.status = ServiceRequest.Status.COMPLETED
+                service_request.save(
+                    update_fields=['payment_status', 'status']
+                )
+
+                accepted_proposal = (
+                    service_request.proposals
+                    .filter(status='accepted')
+                    .first()
+                )
+                if accepted_proposal:
+                    wallet = accepted_proposal.provider.wallet
+
+                    rate = PlatformConfig.get_commission_rate()
+                    commission = txn.amount * rate
+                    net_amount = txn.amount - commission
+
+                    txn.commission_rate = rate
+                    txn.commission_fcfa = commission
+                    txn.save(
+                        update_fields=['commission_rate', 'commission_fcfa']
+                    )
+
+                    platform_wallet = PlatformWallet.get_wallet()
+                    platform_wallet.balance += commission
+                    platform_wallet.total_earned += commission
+                    platform_wallet.save(
+                        update_fields=['balance', 'total_earned']
+                    )
+
+                    wallet.pending_balance -= txn.amount
+                    wallet.balance += net_amount
+                    wallet.save(
+                        update_fields=['pending_balance', 'balance']
+                    )
+
+                    # Notifications
+                    Notification.objects.create(
+                        user=accepted_proposal.provider,
+                        type=Notification.NotificationType.MISSION_ENDED,
+                        title='Mission terminée automatiquement',
+                        message=f'Les fonds pour {service_request.title} ont été libérés (délai de 7j écoulé).',
+                        link='#'
+                    )
+                    Notification.objects.create(
+                        user=service_request.client,
+                        type=Notification.NotificationType.MISSION_ENDED,
+                        title='Mission validée automatiquement',
+                        message=f'La livraison pour {service_request.title} a été validée automatiquement après 7 jours.',
+                        link='#'
+                    )
+
+                    ActivityLog.objects.create(
+                        user=service_request.client,
+                        action="Validation Automatique",
+                        description=(
+                            f"Validation automatique après 7j pour la "
+                            f"mission #{service_request.id}. "
+                            f"Net: {net_amount} FCFA"
+                        )
+                    )
+
+                validated_count += 1
+                logger.info(
+                    f"[Auto-Validation] Mission #{service_request.id} "
+                    f"validée automatiquement."
+                )
+
+        except Exception as e:
+            logger.error(
+                f"[Auto-Validation] Erreur pour la mission "
+                f"#{service_request.id} : {e}"
+            )
+
+    if validated_count > 0:
+        logger.warning(
+            f"[Auto-Validation] {validated_count} mission(s) validée(s) "
+            f"automatiquement."
+        )
+    else:
+        logger.info("[Auto-Validation] Aucune livraison à valider.")
+
+    return validated_count

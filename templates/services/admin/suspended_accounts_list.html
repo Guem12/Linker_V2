@@ -16,7 +16,7 @@
 }
 .page-hero::before {
   content: ''; position: absolute; top: -60px; right: -60px; width: 260px; height: 260px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+  background:transparent
   animation: orb 8s ease-in-out infinite;
 }
 @keyframes orb { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.3); opacity: 1; } }
@@ -212,7 +212,7 @@
   <div class="table-responsive">
     <table class="table align-middle mb-0 text-nowrap">
       <thead><tr>
-        <th class="ps-4">Client</th><th class="text-center">Localisation</th><th class="text-center">Inscrit le</th><th class="text-center">Statut</th><th class="text-end pe-4">Actions</th>
+        <th class="ps-4">Client</th><th class="text-center">Localisation</th><th class="text-center">Inscrit le</th><th class="text-center">Statut</th><th class="text-center">Actions</th>
       </tr></thead>
       <tbody>
         {% for client in users %}

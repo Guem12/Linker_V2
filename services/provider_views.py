@@ -88,29 +88,47 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
             proposals__provider=user
         ).select_related('category', 'client', 'quartier_mission', 'region_obj')
 
-        if sort_by == 'budget':
-            available_qs = available_qs.order_by('-budget_fcfa', '-created_at')
-        elif sort_by == 'recent':
-            available_qs = available_qs.order_by('-created_at')
+        # Calculer l'expression de matching_skills pour tous les cas
+        if profile and profile.competences.exists():
+            matching_expr = Count('competences_requises', filter=Q(competences_requises__in=profile.competences.all()))
+        elif profile and profile.competence_principale:
+            matching_expr = Case(
+                When(competences_requises=profile.competence_principale, then=1),
+                default=0,
+                output_field=IntegerField(),
+            )
         else:
-            # Tri par pertinence : basé sur la catégorie ou le nombre de compétences correspondantes
+            matching_expr = Count('id')
+
+        if sort_by == 'budget':
+            available_qs = available_qs.annotate(matching_skills=matching_expr).order_by('-budget_fcfa', '-created_at')
+        elif sort_by == 'recent':
+            available_qs = available_qs.annotate(matching_skills=matching_expr).order_by('-created_at')
+        else:
+            # Tri par pertinence : d'abord les missions correspondantes, puis les autres
             if profile and profile.competences.exists():
                 available_qs = available_qs.annotate(
                     matching_skills=Count('competences_requises', filter=Q(competences_requises__in=profile.competences.all()))
                 ).order_by('-matching_skills', '-created_at')
             elif profile and profile.competence_principale:
                 available_qs = available_qs.annotate(
-                    is_relevant=Case(
+                    matching_skills=Case(
                         When(competences_requises=profile.competence_principale, then=1),
                         default=0,
                         output_field=IntegerField(),
                     )
-                ).order_by('-is_relevant', '-created_at')
+                ).order_by('-matching_skills', '-created_at')
             else:
-                available_qs = available_qs.order_by('-created_at')
+                available_qs = available_qs.annotate(matching_skills=Count('id')).order_by('-created_at')
+
+        # Vérifier si au moins une mission correspond aux compétences
+        has_matching = False
+        if profile and profile.competences.exists():
+            has_matching = available_qs.filter(matching_skills__gt=0).exists()
 
         context['available_missions'] = available_qs[:6] # 6 pour une grille 3 colonnes parfaite
         context['current_sort'] = sort_by
+        context['has_matching_missions'] = has_matching
 
         # 7. Portefeuille et Quotas d'Abonnement
         wallet, _ = Wallet.objects.get_or_create(user=user)
@@ -967,8 +985,9 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
     success_url = reverse_lazy('provider_transaction_history')
 
     def form_valid(self, form):
-        from .models import ActivityLog, Notification
+        from .models import ActivityLog, Notification, WithdrawalRequest
         from django.contrib import messages
+        from django.utils import timezone
         
         wallet = self.request.user.wallet
         amount = form.cleaned_data['amount']
@@ -983,9 +1002,21 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
 
         form.instance.provider = self.request.user
         
+        # Mode hybride : auto-approuver si < 50,000 FCFA
+        if amount < WithdrawalRequest.AUTO_APPROVAL_THRESHOLD:
+            form.instance.status = WithdrawalRequest.Status.AUTO_APPROVED
+            form.instance.is_auto_approved = True
+            form.instance.processed_at = timezone.now()
+            msg = f"Votre retrait de {amount} FCFA a été approuvé automatiquement et sera traité sous 24h."
+            action_log = "Retrait auto-approuvé"
+        else:
+            form.instance.status = WithdrawalRequest.Status.PENDING
+            msg = f"Votre demande de retrait de {amount} FCFA est en attente d'approbation par l'administrateur."
+            action_log = "Demande de retrait"
+        
         ActivityLog.objects.create(
             user=self.request.user,
-            action="Demande de retrait",
+            action=action_log,
             description=f"A demandé un retrait de {amount} FCFA via {form.instance.get_payment_method_display()}."
         )
 
@@ -993,11 +1024,11 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
             user=self.request.user,
             type=Notification.NotificationType.PAYMENT_RECEIVED,
             title="Demande de retrait enregistrée",
-            message=f"Votre demande de retrait de {amount} FCFA a été enregistrée avec succès.",
+            message=msg,
             link="/services/provider/transactions/"
         )
         
-        messages.success(self.request, "Votre demande de retrait a été soumise avec succès.")
+        messages.success(self.request, msg)
         return super().form_valid(form)
 
 

@@ -3,6 +3,7 @@
 {% load widget_tweaks %}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 
 
@@ -77,7 +78,7 @@
 
                         <small class="fw-800 text-uppercase ls-1 d-block mb-1" style="color: var(--text-dim); font-size: 0.6rem;">Budget Client</small>
 
-                        <span class="h4 fw-800 text-gradient">{{ service_request.budget_fcfa|intcomma }} FCFA</span>
+                        <span class="h4 fw-800 text-gradient">{{ service_request.budget_fcfa|fcfa }} FCFA</span>
 
                     </div>
 
@@ -123,6 +124,14 @@
 
                             <i class="fa-solid fa-coins me-1"></i> <span class="formatted-amount"></span> FCFA
 
+                        </div>
+
+                        <!-- Commission Info -->
+                        <div class="mt-2 p-2 rounded-3" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.15);">
+                            <div class="d-flex align-items-center">
+                                <i class="fa-solid fa-info-circle text-success me-2" style="font-size: 0.75rem;"></i>
+                                <span class="small fw-600" style="color: #10b981;">Commission Linker : 10% — Vous recevrez 90% du montant</span>
+                            </div>
                         </div>
 
                         {% if form.price_fcfa.errors %}<div class="text-danger small mt-1 fw-600">{{ form.price_fcfa.errors|striptags }}</div>{% endif %}

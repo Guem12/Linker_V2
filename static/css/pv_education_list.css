@@ -101,6 +101,19 @@
     margin-bottom: 1rem;
 }
 
+.edu-card-photo {
+    margin: -1.5rem -1.5rem 1rem -1.5rem;
+    overflow: hidden;
+}
+
+.edu-card-photo img {
+    transition: transform 0.3s ease;
+}
+
+.edu-card:hover .edu-card-photo img {
+    transform: scale(1.05);
+}
+
 .edu-card-body {
     padding-right: 3rem;
 }

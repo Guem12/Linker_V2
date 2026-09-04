@@ -103,6 +103,15 @@ class CustomUserCreationForm(UserCreationForm):
         if not self.data.get('role') and not self.initial.get('role'):
             self.initial['role'] = User.Role.CLIENT
 
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if email and User.objects.filter(email=email).exists():
+            raise ValidationError(
+                "Un compte avec cette adresse email existe déjà. "
+                "Connectez-vous ou réinitialisez votre mot de passe."
+            )
+        return email
+
     def clean_role(self):
         return self.cleaned_data.get('role') or User.Role.CLIENT
 
@@ -139,6 +148,8 @@ class ProfileForm(forms.ModelForm):
             'disponibilite': forms.Select(attrs={'class': 'form-select'}),
             'horaires_preferes': forms.Select(attrs={'class': 'form-select'}),
             'experience_years': forms.NumberInput(attrs={'min': 0, 'class': 'form-control'}),
+            'cv_file': forms.FileInput(attrs={'accept': '.pdf,.doc,.docx'}),
+            'identity_document': forms.FileInput(attrs={'accept': 'image/jpeg,image/png'}),
         }
     
     # Champs personnalisés pour les compétences (Convertis en champs de saisie libre)
@@ -160,6 +171,9 @@ class ProfileForm(forms.ModelForm):
         # Rendre la plupart des champs facultatifs pour faciliter l'onboarding
         for field in self.fields.values():
             field.required = False
+        
+        # La pièce d'identité est obligatoire
+        self.fields['identity_document'].required = True
             
         # Remplir les champs avec les données existantes si modification
         if kwargs.get('instance') and kwargs['instance'].pk:
@@ -167,7 +181,26 @@ class ProfileForm(forms.ModelForm):
             self.initial['competences'] = ', '.join([c.nom for c in profile.competences.all()])
             if profile.competence_principale:
                 self.initial['competence_principale'] = profile.competence_principale.nom
-        
+            # Si un document existe déjà, ne pas le requérir à nouveau
+            if profile.identity_document:
+                self.fields['identity_document'].required = False
+
+    def _validate_identity_document(self, file_obj):
+        """Valide que la pièce d'identité est une image JPG ou PNG (max 5 Mo)."""
+        if not file_obj:
+            return
+        from django.core.files.base import ContentFile
+        if not hasattr(file_obj, 'content_type'):
+            return
+        max_size_mb = 5
+        if file_obj.size > max_size_mb * 1024 * 1024:
+            self.add_error('identity_document', f'Le fichier dépasse la taille maximale de {max_size_mb} Mo.')
+            return
+        allowed = ['image/jpeg', 'image/png', 'image/jpg']
+        file_type = file_obj.content_type or ''
+        if file_type not in allowed:
+            self.add_error('identity_document', 'La pièce d\'identité doit être une image JPG ou PNG.')
+
     def clean(self):
         cleaned_data = super().clean()
         quartier = cleaned_data.get('quartier')
@@ -175,6 +208,10 @@ class ProfileForm(forms.ModelForm):
         
         if quartier and region_obj:
             raise forms.ValidationError("Vous ne pouvez pas sélectionner à la fois un Quartier et une Région. L'utilisateur ne peut être dans deux endroits.")
+
+        # Validation de la pièce d'identité
+        self._validate_identity_document(cleaned_data.get('identity_document'))
+
         return cleaned_data
 
     def save(self, commit=True):
@@ -245,16 +282,14 @@ class ClientProfileForm(forms.ModelForm):
         model = ClientProfile
         fields = [
             'budget_avg', 'quartier', 'region_obj',
-            'identity_document_passeport',
-            'identity_document_permis',
+            'identity_document_cni',
             'identity_document_autre',
         ]
         labels = {
             'budget_avg': 'Budget moyen par mission',
             'quartier': 'Quartier',
             'region_obj': 'Région',
-            'identity_document_passeport': 'Passeport',
-            'identity_document_permis': 'Permis de conduire',
+            'identity_document_cni': 'Carte d\'identité',
             'identity_document_autre': 'Autre document officiel',
         }
         help_texts = {
@@ -268,15 +303,10 @@ class ClientProfileForm(forms.ModelForm):
             }),
             'quartier': forms.Select(attrs={'class': 'form-select'}),
             'region_obj': forms.Select(attrs={'class': 'form-select'}),
-            'identity_document_passeport': forms.FileInput(attrs={
+            'identity_document_cni': forms.FileInput(attrs={
                 'class': 'form-control custom-form-control d-none',
                 'accept': 'image/*',
-                'id': 'id_doc_passeport',
-            }),
-            'identity_document_permis': forms.FileInput(attrs={
-                'class': 'form-control custom-form-control d-none',
-                'accept': 'image/*',
-                'id': 'id_doc_permis',
+                'id': 'id_doc_cni',
             }),
             'identity_document_autre': forms.FileInput(attrs={
                 'class': 'form-control custom-form-control d-none',
@@ -322,8 +352,7 @@ class ClientProfileForm(forms.ModelForm):
             raise forms.ValidationError("Vous ne pouvez pas sélectionner à la fois un Quartier et une Région. L'utilisateur ne peut être dans deux endroits.")
 
         # Validation des documents d'identité
-        self._validate_doc_file('identity_document_passeport', cleaned_data.get('identity_document_passeport'))
-        self._validate_doc_file('identity_document_permis', cleaned_data.get('identity_document_permis'))
+        self._validate_doc_file('identity_document_cni', cleaned_data.get('identity_document_cni'))
         self._validate_doc_file('identity_document_autre', cleaned_data.get('identity_document_autre'), allow_pdf=True)
 
         return cleaned_data

@@ -17,7 +17,7 @@
 }
 .page-hero::before {
   content: ''; position: absolute; top: -80px; right: -80px; width: 260px; height: 260px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+  background:transparent
 }
 .hero-stat { background: rgba(255,255,255,.08); border-radius: 18px; padding: 1rem; }
 .hero-stat .val { font-size: 1.75rem; font-weight: 900; color: #fff; }
@@ -27,10 +27,20 @@
 .table-card { background: var(--card); border:1px solid var(--border); border-radius:var(--radius);  box-shadow:var(--shadow-premium); }
 .table-card thead th { background: var(--gradient-primary); color: rgba(199,210,254,.9); border:0; font-size:.75rem; letter-spacing:.12em; padding:0.75rem 1rem; text-transform:uppercase; }
 .table-card tbody tr:hover { background: var(--p-glow); }
-.index-pill { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(99,102,241,.1); color:#4f46e5; font-weight:900; }
+.index-pill { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(55,65,81,.1); color:#1f2937; font-weight:900; }
 .stat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.75rem; margin-bottom:0.75rem; }
-.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 0.75rem 1rem; color: var(--txt); box-shadow: var(--shadow); }
-.stat-value { font-size: 2rem; font-weight: 900; margin-bottom: .5rem; color: var(--txt); }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 0.75rem 1rem; color: var(--txt); box-shadow: var(--shadow); transition: all 0.3s; }
+.stat-card:hover { transform: translateY(-5px); }
+.stat-card:nth-child(1) { border-left: 4px solid #8b5cf6; }
+.stat-card:nth-child(2) { border-left: 4px solid #3b82f6; }
+.stat-card:nth-child(3) { border-left: 4px solid #f59e0b; }
+.stat-card:nth-child(1):hover { box-shadow: 0 10px 30px -10px rgba(139,92,246,.3); border-color: #8b5cf6; }
+.stat-card:nth-child(2):hover { box-shadow: 0 10px 30px -10px rgba(59,130,246,.3); border-color: #3b82f6; }
+.stat-card:nth-child(3):hover { box-shadow: 0 10px 30px -10px rgba(245,158,11,.3); border-color: #f59e0b; }
+.stat-value { font-size: 2rem; font-weight: 900; margin-bottom: .5rem; }
+.stat-card:nth-child(1) .stat-value { color: #8b5cf6; }
+.stat-card:nth-child(2) .stat-value { color: #3b82f6; }
+.stat-card:nth-child(3) .stat-value { color: #f59e0b; }
 .stat-label { font-size: .85rem; letter-spacing: .08em; color: var(--txt-m); text-transform: uppercase; }
 </style>
 {% endblock %}
@@ -39,7 +49,7 @@
 <div class="page-hero animate-up">
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-3" style="position:relative;z-index:1;">
     <div>
-      <span class="badge rounded-pill px-3 py-2 mb-3 fw-800" style="background:rgba(167,139,250,.15);color:#c4b5fd;font-size:.7rem;letter-spacing:.1em;">PRESTATAIRES INFLUENTS</span>
+      <span class="badge rounded-pill px-3 py-2 mb-3 fw-800" style="background:rgba(167,139,250,.15);color:#fff;font-size:.7rem;letter-spacing:.1em;">PRESTATAIRES INFLUENTS</span>
       <h1 class="admin-title mb-2" style="color:#fff!important;font-size:2.2rem;">Prestataires Influents</h1>
       <p class="mb-0" style="color:rgba(199,210,254,.75);font-size:.95rem;">Tableau de bord dédié aux meilleurs prestataires, avec leurs indicateurs d’influence.</p>
     </div>
@@ -91,7 +101,7 @@
           <th>Prestataire</th>
           <th class="text-center">Propositions</th>
           <th class="text-center">Inscrit le</th>
-          <th class="text-end pe-4">Actions</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
       <tbody>

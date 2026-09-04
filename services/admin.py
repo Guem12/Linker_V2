@@ -9,7 +9,7 @@ from .models import (
 class EducationInline(admin.TabularInline):
     model = Education
     extra = 0
-    fields = ('diplome', 'etablissement', 'annee_obtention', 'mention')
+    fields = ('diplome', 'etablissement', 'annee_obtention', 'mention', 'photo')
 
 @admin.register(ProviderProfile)
 class ProviderProfileAdmin(admin.ModelAdmin):

@@ -1,5 +1,6 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Mon Abonnement | Linker{% endblock %}
 
@@ -91,7 +92,7 @@
                 <div class="price-period">Pour toujours</div>
                 {% else %}
                 <div>
-                    <span class="price-value">{{ plan.price_fcfa|intcomma }}</span>
+                    <span class="price-value">{{ plan.price_fcfa|fcfa }}</span>
                     <span class="price-currency">FCFA</span>
                 </div>
                 <div class="price-period">

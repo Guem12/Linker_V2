@@ -1,6 +1,7 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load static %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Plans d'Abonnement | Linker Admin{% endblock %}
 
@@ -29,7 +30,7 @@
       
       <div class="text-center mb-4">
         <h5 class="fw-800 mb-2" style="color: var(--txt);">{{ plan.name }}</h5>
-        <div class="plan-price">{{ plan.price_fcfa|intcomma }}</div>
+        <div class="plan-price">{{ plan.price_fcfa|fcfa }}</div>
         <div class="small" style="color: var(--txt-m);">
           FCFA / 
           {% if plan.duration_days == 30 %}

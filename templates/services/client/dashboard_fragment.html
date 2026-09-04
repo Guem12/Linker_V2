@@ -1,6 +1,7 @@
 {# Fragment du tableau de bord Client #}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 
 
@@ -169,7 +170,7 @@
 
                             </td>
 
-                            <td><span class="fw-800">{{ req.budget_fcfa|intcomma }}</span> <small class="text-muted">FCFA</small></td>
+                            <td><span class="fw-800">{{ req.budget_fcfa|fcfa }}</span> <small class="text-muted">FCFA</small></td>
 
                             <td>
 

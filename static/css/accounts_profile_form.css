@@ -65,6 +65,33 @@
         transition: all 0.3s ease !important;
     }
     
+    /* Gestion du débordement pour les inputs file */
+    input[type="file"].custom-form-control,
+    input[type="file"].form-control {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    input[type="file"].custom-form-control::file-selector-button,
+    input[type="file"].form-control::file-selector-button {
+        max-width: 45%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .form-text {
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+        word-break: break-word;
+    }
+    
+    /* Conteneur parent pour éviter le débordement */
+    .p-3.rounded-4.border {
+        overflow: hidden;
+    }
+    
     .d-block {
         display: block !important;
     }

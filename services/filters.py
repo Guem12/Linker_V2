@@ -237,5 +237,9 @@ class ProviderFilter(django_filters.FilterSet):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Filtrer uniquement les prestataires
-        self.queryset = self.queryset.filter(role=User.Role.PRESTATAIRE)
+        # Filtrer uniquement les prestataires actifs et non supprimés
+        self.queryset = self.queryset.filter(
+            role=User.Role.PRESTATAIRE,
+            is_deleted=False,
+            is_active_account=True,
+        )

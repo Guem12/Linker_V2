@@ -15,6 +15,7 @@ Chaque modèle représente une table en base de données.
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from decimal import Decimal
 
 class Quartier(models.Model):
     """Modèle pour les quartiers de Bamako (69 quartiers)"""
@@ -425,6 +426,11 @@ class Transaction(models.Model):
     def net_amount(self):
         """Montant net versé au prestataire après commission."""
         return self.amount - self.commission_fcfa
+
+    @property
+    def commission_rate_percentage(self):
+        """Taux de commission en pourcentage (0.10 → '10.0%')."""
+        return f'{self.commission_rate * 100:.1f}'
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} - {self.amount} FCFA ({self.status})"
@@ -1517,12 +1523,21 @@ class AdminPreferences(models.Model):
 class WithdrawalRequest(models.Model):
     """
     Demande de retrait de fonds (du wallet vers le compte bancaire / mobile money du prestataire)
+
+    Mode hybride :
+    - Montant < AUTO_APPROVAL_THRESHOLD → Approuvé automatiquement
+    - Montant >= AUTO_APPROVAL_THRESHOLD → Approbation admin requise
     """
+
+    # Seuil d'auto-approbation (en FCFA)
+    AUTO_APPROVAL_THRESHOLD = 50000
+
     class Status(models.TextChoices):
         PENDING = 'pending', 'En attente'
         APPROVED = 'approved', 'Approuvée'
         PROCESSED = 'processed', 'Traitée'
         REJECTED = 'rejected', 'Rejetée'
+        AUTO_APPROVED = 'auto_approved', 'Approuvée automatiquement'
 
     class PaymentMethod(models.TextChoices):
         ORANGE_MONEY = 'orange_money', 'Orange Money'
@@ -1535,6 +1550,7 @@ class WithdrawalRequest(models.Model):
     payment_details = models.CharField(max_length=255, verbose_name="Détails (Numéro/IBAN)")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     admin_notes = models.TextField(blank=True, verbose_name="Notes de l'administrateur")
+    is_auto_approved = models.BooleanField(default=False, verbose_name="Auto-approuvé")
     
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
@@ -1546,6 +1562,11 @@ class WithdrawalRequest(models.Model):
 
     def __str__(self):
         return f"Retrait de {self.amount} FCFA par {self.provider.username} ({self.get_status_display()})"
+
+    @property
+    def can_auto_approve(self):
+        """Vérifie si ce retrait peut être approuvé automatiquement."""
+        return self.amount < self.AUTO_APPROVAL_THRESHOLD
 
 
 class VerificationRequest(models.Model):

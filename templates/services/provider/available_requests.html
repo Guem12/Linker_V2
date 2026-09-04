@@ -11,6 +11,7 @@
 {% block extra_css %}
 
 {% load static %}
+{% load fcfa_filters %}
 <link rel="stylesheet" href="{% static 'css/pv_available_requests.css' %}">
 
 {% endblock %}
@@ -316,7 +317,7 @@
 
                             <i class="fa-solid fa-sack-xmark me-1" style="color: var(--accent-warm);"></i> 
 
-                            {{ service_request.budget_fcfa|intcomma }} FCFA
+                            {{ service_request.budget_fcfa|fcfa }} FCFA
 
                         </span>
 

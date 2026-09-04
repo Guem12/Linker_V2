@@ -324,18 +324,20 @@ class EducationForm(forms.ModelForm):
     """Formulaire pour ajouter / modifier une formation (diplôme) d'un prestataire"""
     class Meta:
         model = Education
-        fields = ['diplome', 'etablissement', 'annee_obtention', 'mention']
+        fields = ['diplome', 'etablissement', 'annee_obtention', 'mention', 'photo']
         widgets = {
             'diplome': forms.TextInput(attrs={'placeholder': 'Ex: Master en Réseaux & Télécommunications'}),
             'etablissement': forms.TextInput(attrs={'placeholder': 'Ex: Université de Bamako (FST)'}),
             'annee_obtention': forms.NumberInput(attrs={'placeholder': 'Ex: 2022', 'min': 1950, 'max': 2100}),
             'mention': forms.TextInput(attrs={'placeholder': 'Ex: Très Bien (facultatif)'}),
+            'photo': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
         labels = {
             'diplome': 'Diplôme / Formation',
             'etablissement': 'Établissement',
             'annee_obtention': "Année d'obtention",
             'mention': 'Mention (facultatif)',
+            'photo': 'Photo du diplôme (optionnel)',
         }
 
 

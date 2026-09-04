@@ -12,7 +12,7 @@
     border-radius: 0 0 24px 24px;
     position: relative;
     overflow: hidden;
-    margin: -1rem -1rem 0;
+    margin: 0 0 -30px;
 }
 .profile-cover::before {
     content: '';
@@ -69,14 +69,15 @@
 }
 .profile-verified-badge {
     position: absolute;
-    bottom: 2px; right: 2px;
-    background: var(--bg-card);
+    bottom: 0; right: 0;
+    background: #10b981;
     border-radius: 50%;
-    padding: 1px;
+    padding: 3px;
     line-height: 1;
-    font-size: 1.25rem;
-    color: #3b82f6;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    font-size: 1.5rem;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(16,185,129,0.4);
+    border: 3px solid #fff;
 }
 
 /* Name & title */
@@ -519,6 +520,7 @@
 }
 @media (max-width: 991.98px) {
     .sticky-profile-cta { display: block; }
+    .container-fluid { padding-bottom: 100px !important; }
 }
 @media (min-width: 992px) {
     .sticky-profile-cta { display: none; }
@@ -569,7 +571,7 @@ body.dark-mode .profile-avatar-ring img,
 body.dark-mode .profile-avatar-ring .avatar-fallback-xl {
     background: linear-gradient(135deg, #3b82f6, #6366f1);
 }
-body.dark-mode .profile-verified-badge { color: #60a5fa; }
+body.dark-mode .profile-verified-badge { color: #fff; background: #10b981; border-color: #1f2937; }
 
 /* Titre, stats, performances : textes verts → blancs */
 body.dark-mode .profile-job-title,
@@ -577,7 +579,11 @@ body.dark-mode .profile-stat-val,
 body.dark-mode .perf-val { color: #f1f5f9; }
 
 /* Badges vérifié / disponible : neutres */
-body.dark-mode .profile-badge-verified,
+body.dark-mode .profile-badge-verified {
+    background: rgba(16,185,129,0.15);
+    border-color: rgba(16,185,129,0.3);
+    color: #34d399;
+}
 body.dark-mode .profile-badge-avail {
     background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);

@@ -1,11 +1,12 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 {% load static %}
 
 {% block title %}{{ provider_user.get_full_name|default:provider_user.display_name }} | Profil Prestataire | Linker{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cl_pv_profile.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/cl_pv_profile.css' %}?v=3">
 {% endblock %}
 
 {% block user_content %}
@@ -19,20 +20,18 @@
   <div class="profile-header-card text-center mb-4">
 
     <!-- Avatar -->
-    <div class="profile-avatar-wrap">
-      <div class="profile-avatar-ring">
-        {% if provider_user.avatar and 'default' not in provider_user.avatar.url|lower %}
-          <img src="{{ provider_user.avatar.url }}" alt="{{ provider_user.get_full_name }}">
-        {% else %}
-          <div class="avatar-fallback-xl">
-            {{ provider_user.first_name|first|default:provider_user.display_name|first|upper }}
-          </div>
-        {% endif %}
-        {% if provider_user.is_verified_profile %}
-          <span class="profile-verified-badge" title="Profil Vérifié">
-            <i class="fa-solid fa-circle-check"></i>
-          </span>
-        {% endif %}
+    <div class="profile-avatar-wrap">        <div class="profile-avatar-ring" style="background: var(--primary, #3b82f6);">
+          {% if provider_user.avatar %}
+            <img src="{{ provider_user.avatar.url }}" alt="{{ provider_user.get_full_name }}" loading="eager" style="width:100%;height:100%;object-fit:cover;">
+          {% else %}
+            <div class="avatar-fallback-xl text-white" style="font-weight: 800;">
+              {% if provider_user.first_name and provider_user.last_name %}
+                {{ provider_user.first_name|slice:":1"|upper }}{{ provider_user.last_name|slice:":1"|upper }}
+              {% else %}
+                {{ provider_user.display_name|slice:":2"|upper }}
+              {% endif %}
+            </div>
+          {% endif %}
       </div>
     </div>
 
@@ -47,7 +46,7 @@
     <!-- Badges -->
     <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
       {% if provider_user.is_verified_profile %}
-        <span class="profile-badge-verified"><i class="fa-solid fa-shield-check"></i> Identité Vérifiée</span>
+        <span class="profile-badge-verified" style="background: rgba(16,185,129,0.12); color: #059669; border-color: rgba(16,185,129,0.3);"><i class="fa-solid fa-circle-check"></i> Profil Vérifié</span>
       {% endif %}
       {% with provider_user.user_subscriptions.all as subs %}
         {% for sub in subs %}{% if sub.is_active and sub.plan.is_featured %}
@@ -84,8 +83,8 @@
       </div>
     </div>
 
-    <!-- Actions (desktop visible) -->
-    <div class="d-none d-lg-flex gap-2 justify-content-center">
+    <!-- Actions (visible on all devices) -->
+    <div class="d-flex gap-2 justify-content-center">
       {% if active_request %}
         <button class="btn-profile-contact btn-contact-provider" style="max-width:260px;"
                 data-provider-id="{{ provider_user.id }}"
@@ -135,7 +134,7 @@
             <div class="info-icon" style="background:rgba(245,158,11,0.08);color:#d97706;"><i class="fa-solid fa-coins"></i></div>
             <div>
               <span class="info-label">Tarif forfaitaire</span>
-              <span class="info-value" style="color:#d97706;">{{ profile.flat_rate_fcfa|intcomma }} FCFA <small style="font-weight:500;color:var(--linker-text-muted);">/ mission</small></span>
+              <span class="info-value" style="color:#d97706;">{{ profile.flat_rate_fcfa|fcfa }} FCFA <small style="font-weight:500;color:var(--linker-text-muted);">/ mission</small></span>
             </div>
           </li>
           {% endif %}
@@ -158,7 +157,7 @@
             <div class="info-icon"><i class="fa-solid fa-bolt"></i></div>
             <div>
               <span class="info-label">Temps de réponse</span>
-              <span class="info-value">≈ {{ profile.temps_reponse_moyen }}h</span>
+              <span class="info-value">≈ {{ profile.temps_reponse_moyen|floatformat:0 }}h</span>
             </div>
           </li>
           {% endif %}
@@ -280,9 +279,21 @@
           <div class="pro-card-title"><i class="fa-solid fa-graduation-cap"></i> Formations</div>
           {% for edu in educations %}
           <div class="d-flex gap-3 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" style="border-color: var(--glass-border) !important;">
+            {% if edu.photo %}
+            {% if edu.is_pdf %}
+            <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Ouvrir le PDF" style="width:56px;height:56px;border-radius:12px;overflow:hidden;flex-shrink:0;border:2px solid var(--glass-border);display:flex;align-items:center;justify-content:center;background:rgba(239,68,68,0.08);text-decoration:none;">
+              <i class="fa-solid fa-file-pdf" style="font-size:1.4rem;color:#ef4444;"></i>
+            </a>
+            {% else %}
+            <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Voir la photo du diplôme" style="width:56px;height:56px;border-radius:12px;overflow:hidden;flex-shrink:0;border:2px solid var(--glass-border);display:block;text-decoration:none;cursor:pointer;">
+              <img src="{{ edu.photo.url }}" alt="Photo de {{ edu.diplome }}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">
+            </a>
+            {% endif %}
+            {% else %}
             <div class="info-icon" style="width:46px;height:46px;font-size:1rem;flex-shrink:0;">
               <i class="fa-solid fa-graduation-cap"></i>
             </div>
+            {% endif %}
             <div>
               <div class="info-value" style="font-size:0.92rem;">{{ edu.diplome }}</div>
               <div class="info-label">{{ edu.etablissement }} · {{ edu.annee_obtention }}{% if edu.mention %} · {{ edu.mention }}{% endif %}</div>
@@ -303,7 +314,7 @@
               <div class="service-card-title mb-1">{{ service.title }}</div>
               <p class="service-card-desc mb-3">{{ service.description|truncatewords:20 }}</p>
               <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                <span class="service-card-price">{{ service.price_fcfa|intcomma }} FCFA</span>
+                <span class="service-card-price">{{ service.price_fcfa|fcfa }} FCFA</span>
                 <button class="btn-profile-secondary" style="width:auto;padding:0.45rem 0.85rem;font-size:0.78rem;">
                   Choisir
                 </button>
@@ -329,7 +340,7 @@
           <div class="col-md-6">
             <div class="portfolio-card">
               {% if item.image %}
-                <img src="{{ item.image.url }}" class="portfolio-img" alt="{{ item.title }}">
+                <img src="{{ item.image.url }}" class="portfolio-img" alt="{{ item.title }}" loading="lazy">
               {% else %}
                 <div class="portfolio-img-placeholder">
                   <i class="fa-regular fa-image"></i>

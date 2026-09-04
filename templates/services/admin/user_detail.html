@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Détail Utilisateur | {{ user_obj.display_name }} | Linker{% endblock %}
 
@@ -97,7 +98,7 @@
                     {# Bouton vérifier / retirer #}
                     {% if user_obj.is_verified_profile %}
                         {# Retrait toujours autorisé #}
-                        <form action="{% url 'admin_user_verify' user_obj.id %}" method="post">
+                        <form class="verify-profile-form" action="{% url 'admin_user_verify' user_obj.id %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-outline-warning w-100 rounded-pill btn-sm fw-700">
                                 <i class="fas fa-times-circle me-2"></i>Retirer la vérification
@@ -105,7 +106,7 @@
                         </form>
                     {% elif elig.eligible %}
                         {# Toutes les conditions remplies #}
-                        <form action="{% url 'admin_user_verify' user_obj.id %}" method="post">
+                        <form class="verify-profile-form" action="{% url 'admin_user_verify' user_obj.id %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-success w-100 rounded-pill btn-sm fw-700">
                                 <i class="fas fa-check-circle me-2"></i>Vérifier le profil
@@ -243,34 +244,65 @@
                         </div>
                     </div>
                     <div class="col-md-12">
-                        <div class="p-3 rounded-4 bg-light">
-                            <div class="small text-muted mb-2 fw-700">Documents d'identité (vérification admin)</div>
+                        <div class="p-3 rounded-4 bg-soft-indigo">
+                            <div class="fw-800 mb-3 text-primary" style="font-size: 0.85rem;"><i class="fas fa-file-contract me-2"></i> Vérification des Documents</div>
                             {% if user_obj.client_profile %}
-                            <div class="row g-2">
-                                {% with cp=user_obj.client_profile %}
-                                {% for doc_key, doc_label, doc_icon in document_types %}
-                                <div class="col-6 col-md-3">
-                                    <div class="p-2 rounded-3 border text-center" style="background: rgba(255,255,255,0.5);">
-                                        <div class="small fw-700 mb-1"><i class="fas {{ doc_icon }} me-1"></i>{{ doc_label }}</div>
-                                        {% if doc_key == 'cni' and cp.identity_document_cni %}
-                                        <a href="{{ cp.identity_document_cni.url }}" target="_blank"><img src="{{ cp.identity_document_cni.url }}" class="rounded-2 border" style="width: 80px; height: 56px; object-fit: cover;"></a>
-                                        <div class="mt-1"><a href="{{ cp.identity_document_cni.url }}" target="_blank" class="small text-primary text-decoration-none"><i class="fas fa-eye"></i> Voir</a></div>
-                                        {% elif doc_key == 'passeport' and cp.identity_document_passeport %}
-                                        <a href="{{ cp.identity_document_passeport.url }}" target="_blank"><img src="{{ cp.identity_document_passeport.url }}" class="rounded-2 border" style="width: 80px; height: 56px; object-fit: cover;"></a>
-                                        <div class="mt-1"><a href="{{ cp.identity_document_passeport.url }}" target="_blank" class="small text-primary text-decoration-none"><i class="fas fa-eye"></i> Voir</a></div>
-                                        {% elif doc_key == 'permis' and cp.identity_document_permis %}
-                                        <a href="{{ cp.identity_document_permis.url }}" target="_blank"><img src="{{ cp.identity_document_permis.url }}" class="rounded-2 border" style="width: 80px; height: 56px; object-fit: cover;"></a>
-                                        <div class="mt-1"><a href="{{ cp.identity_document_permis.url }}" target="_blank" class="small text-primary text-decoration-none"><i class="fas fa-eye"></i> Voir</a></div>
-                                        {% elif doc_key == 'autre' and cp.identity_document_autre %}
-                                        <a href="{{ cp.identity_document_autre.url }}" target="_blank"><img src="{{ cp.identity_document_autre.url }}" class="rounded-2 border" style="width: 80px; height: 56px; object-fit: cover;"></a>
-                                        <div class="mt-1"><a href="{{ cp.identity_document_autre.url }}" target="_blank" class="small text-primary text-decoration-none"><i class="fas fa-eye"></i> Voir</a></div>
-                                        {% else %}
-                                        <div class="small text-muted"><i class="fas fa-times-circle text-danger"></i> Non fourni</div>
-                                        {% endif %}
-                                    </div>
+                            {% if docs_uploaded_count is not None %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-700 {% if docs_percent == 100 %}text-success{% elif docs_percent >= 50 %}text-primary{% else %}text-danger{% endif %}">
+                                        {{ docs_uploaded_count }}/{{ docs_total_count }} document(s)
+                                    </span>
+                                    <span class="small fw-800 {% if docs_percent == 100 %}text-success{% elif docs_percent >= 50 %}text-primary{% else %}text-danger{% endif %}">{{ docs_percent }}%</span>
                                 </div>
-                                {% endfor %}
-                                {% endwith %}
+                                <div class="progress" style="height: 6px; border-radius: 10px; background: var(--glass-border);">
+                                    <div class="progress-bar {% if docs_percent == 100 %}bg-success{% elif docs_percent >= 50 %}bg-primary{% else %}bg-danger{% endif %}" style="border-radius: 10px;" data-width="{{ docs_percent }}%"></div>
+                                </div>
+                                <div class="d-flex gap-2 mt-2 flex-wrap">
+                                    {% for doc_name, doc_ok in docs_status %}
+                                    <span class="small fw-700 {% if doc_ok %}text-success{% else %}text-danger{% endif %}">
+                                        <i class="fas fa-{% if doc_ok %}check-circle{% else %}times-circle{% endif %} me-1" style="font-size: 0.7rem;"></i>{{ doc_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-700 text-dark">Carte d'identité</div>
+                                    <div class="small text-muted">Pièce d'identité officielle du client.</div>
+                                </div>
+                                {% if doc_cni_url %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="{{ doc_cni_url }}" target="_blank" rel="noopener">
+                                        <img src="{{ doc_cni_url }}" class="rounded-3 border" style="width: 80px; height: 54px; object-fit: cover;" alt="Carte d'identité de {{ user_obj.display_name }}">
+                                    </a>
+                                    <a href="{{ doc_cni_url }}" target="_blank" rel="noopener" class="btn btn-primary rounded-pill px-4">
+                                        <i class="fas fa-eye me-2"></i> Consulter
+                                    </a>
+                                </div>
+                                {% else %}
+                                <span class="text-danger small fw-700">Aucune pièce déposée</span>
+                                {% endif %}
+                            </div>
+                            <hr class="my-1">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-700 text-dark">Autre document officiel</div>
+                                    <div class="small text-muted">Document complémentaire fourni par le client.</div>
+                                </div>
+                                {% if doc_autre_url %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="{{ doc_autre_url }}" target="_blank" rel="noopener">
+                                        <img src="{{ doc_autre_url }}" class="rounded-3 border" style="width: 80px; height: 54px; object-fit: cover;" alt="Autre document de {{ user_obj.display_name }}">
+                                    </a>
+                                    <a href="{{ doc_autre_url }}" target="_blank" rel="noopener" class="btn btn-primary rounded-pill px-4">
+                                        <i class="fas fa-eye me-2"></i> Consulter
+                                    </a>
+                                </div>
+                                {% else %}
+                                <span class="text-danger small fw-700">Aucun document déposé</span>
+                                {% endif %}
                             </div>
                             {% else %}
                             <div class="fw-700 small text-muted"><i class="fas fa-id-card me-1"></i>Aucune pièce d'identité fournie</div>
@@ -301,7 +333,7 @@
                             <tr>
                                 <td class="fw-800 small">{{ req.title }}</td>
                                 <td class="text-muted small">{{ req.created_at|date:"d/m/Y" }}</td>
-                                <td class="fw-700 small text-primary">{{ req.budget_fcfa|intcomma }} FCFA</td>
+                                <td class="fw-700 small text-primary">{{ req.budget_fcfa|fcfa }} FCFA</td>
                                 <td>
                                     <span class="badge {% if req.status == 'terminee' %}bg-success{% elif req.status == 'en_cours' %}bg-primary{% elif req.status == 'annulee' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill small" style="font-size: 0.6rem;">
                                         {{ req.get_status_display|upper }}
@@ -393,7 +425,7 @@
                 <div class="col-md-4">
                     <div class="admin-card p-4 text-center border-0 shadow-sm">
                         <div class="text-success mb-2 fs-3">
-                            <i class="fas fa-wallet"></i> {{ provider_profile.total_earned_fcfa|intcomma }}
+                            <i class="fas fa-wallet"></i> {{ provider_profile.total_earned_fcfa|fcfa }}
                         </div>
                         <div class="small text-muted fw-700">Revenus (FCFA)</div>
                     </div>
@@ -429,7 +461,7 @@
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="small text-muted fw-700 d-block mb-1">Tarification</label>
-                            <span class="fw-800 text-primary">{{ provider_profile.flat_rate_fcfa|default:0|intcomma }} FCFA / mission</span>
+                            <span class="fw-800 text-primary">{{ provider_profile.flat_rate_fcfa|default:0|fcfa }} FCFA / mission</span>
                         </div>
                         <div class="mb-3">
                             <label class="small text-muted fw-700 d-block mb-1">Disponibilité</label>
@@ -460,7 +492,7 @@
                         <div class="p-3 rounded-4 border border-light bg-light bg-opacity-50">
                             <div class="fw-800 text-dark mb-1">{{ offer.title }}</div>
                             <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-primary fw-700 small">{{ offer.price_fcfa|intcomma }} FCFA</span>
+                                <span class="text-primary fw-700 small">{{ offer.price_fcfa|fcfa }} FCFA</span>
                                 <span class="text-muted small">Livré en {{ offer.delivery_days }}j</span>
                             </div>
                         </div>
@@ -477,13 +509,13 @@
                 <div class="d-flex flex-column gap-3">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <div>
-                            <div class="fw-700 text-dark">Pièce d'identité</div>
-                            <div class="small text-muted">Carte nationale ou passeport du prestataire.</div>
+                            <div class="fw-700 text-dark">Carte d'identité</div>
+                            <div class="small text-muted">Pièce d'identité officielle du prestataire.</div>
                         </div>
                         {% if provider_profile.identity_document %}
                         <div class="d-flex align-items-center gap-2">
                             <a href="{{ provider_profile.identity_document.url }}" target="_blank" rel="noopener">
-                                <img src="{{ provider_profile.identity_document.url }}" class="rounded-3 border" style="width: 80px; height: 54px; object-fit: cover;" alt="Pièce d'identité de {{ user_obj.display_name }}">
+                                <img src="{{ provider_profile.identity_document.url }}" class="rounded-3 border" style="width: 80px; height: 54px; object-fit: cover;" alt="Carte d'identité de {{ user_obj.display_name }}">
                             </a>
                             <a href="{{ provider_profile.identity_document.url }}" target="_blank" rel="noopener" class="btn btn-primary rounded-pill px-4">
                                 <i class="fas fa-eye me-2"></i> Consulter
@@ -689,11 +721,16 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <script>
-// Initialiser les tooltips Bootstrap sur tous les éléments [data-bs-toggle="tooltip"]
+// Initialiser les tooltips Bootstrap et configurer la largeur des barres de progression
 document.addEventListener('DOMContentLoaded', function () {
     var tooltipEls = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipEls.forEach(function (el) {
         new bootstrap.Tooltip(el);
+    });
+
+    var progressBars = [].slice.call(document.querySelectorAll('.progress-bar[data-width]'));
+    progressBars.forEach(function (bar) {
+        bar.style.width = bar.getAttribute('data-width');
     });
 });
 </script>

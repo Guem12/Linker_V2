@@ -1,6 +1,7 @@
 {% extends 'user_dashboard_base.html' %}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 
 
@@ -150,7 +151,7 @@
 
                                     <h6 class="fw-800 line-clamp-2 mb-2" style="color: var(--text-main);">{{ other.title }}</h6>
 
-                                    <div class="fw-900 small" style="color: var(--primary);">{{ other.price_fcfa|intcomma }} FCFA</div>
+                                    <div class="fw-900 small" style="color: var(--primary);">{{ other.price_fcfa|fcfa }} FCFA</div>
 
                                 </div>
 
@@ -179,7 +180,7 @@
                     <div class="pricing-card mb-4">
 
                         <div class="text-center mb-4 text-white">
-                            <h2 class="fw-900 mb-0 text-white">{{ offer.price_fcfa|intcomma }} <small class="fs-5 opacity-75 text-white">FCFA</small></h2>
+                            <h2 class="fw-900 mb-0 text-white">{{ offer.price_fcfa|fcfa }} <small class="fs-5 opacity-75 text-white">FCFA</small></h2>
                             <p class="small opacity-75 text-white">Tarif tout compris</p>
                         </div>
 

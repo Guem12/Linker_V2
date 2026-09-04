@@ -7,7 +7,7 @@
 <!-- Choices.js CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/accounts_profile_form.css' %}">
+<link rel="stylesheet" href="{% static 'css/accounts_profile_form.css' %}?v=2">
 {% endblock %}
 
 {% block user_content %}
@@ -77,9 +77,9 @@
                                         PROFIL VÉRIFIÉ
                                     </span>
                                 {% else %}
-                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-800 small">
-                                        <i class="fa-solid fa-shield-check me-1"></i>
-                                        COMPTE VÉRIFIÉ
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-2 fw-800 small">
+                                        <i class="fa-solid fa-circle-xmark me-1"></i>
+                                        PROFIL NON VÉRIFIÉ
                                     </span>
                                 {% endif %}
                             </div>
@@ -176,10 +176,10 @@
                             <div class="col-12 mb-3">
                                 <label class="input-label">
                                     <i class="fas fa-id-card me-1 text-primary"></i>
-                                    Pièce d'identité <span class="badge bg-soft-amber text-amber small fw-700 ms-1">Optionnel</span>
+                                    Pièce d'identité / Passeport <span class="badge bg-danger bg-opacity-10 text-danger small fw-700 ms-1">Obligatoire</span>
                                 </label>
-                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important;">
-                                    {% render_field p_form.identity_document class="form-control custom-form-control" accept="image/*" %}
+                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important; overflow: hidden;">
+                                    {% render_field p_form.identity_document class="form-control custom-form-control" accept="image/jpeg,image/png" %}
                                     {% if request.user.provider_profile.identity_document %}
                                     <div class="mt-2 d-flex align-items-center gap-2">
                                         <i class="fas fa-check-circle text-success"></i>
@@ -191,7 +191,7 @@
                                     {% endif %}
                                     <div class="form-text small mt-2 fw-600 text-muted">
                                         <i class="fas fa-info-circle me-1 text-primary"></i>
-                                        Carte nationale d'identité ou passeport (JPG, PNG). Facultative : la vérification instantanée ne requiert aucun document.
+                                        Carte nationale d'identité ou passeport (JPG, PNG). Max 5 Mo.
                                     </div>
                                 </div>
                             </div>
@@ -201,7 +201,7 @@
                                     <i class="fas fa-file-pdf me-1 text-primary"></i>
                                     CV <span class="badge bg-soft-amber text-amber small fw-700 ms-1">Recommandé — augmente la complétude</span>
                                 </label>
-                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important;">
+                                <div class="p-3 rounded-4 border" style="border-style: dashed !important; border-color: var(--border) !important; overflow: hidden;">
                                     {% render_field p_form.cv_file class="form-control custom-form-control" accept=".pdf,.doc,.docx" %}
                                     {% if request.user.provider_profile.cv_file %}
                                     <div class="mt-2 d-flex align-items-center gap-2">
@@ -231,7 +231,7 @@
                         </h3>
                         <div class="row g-3">
                             {% for field in c_form %}
-                            {% if field.name != 'quartier' and field.name != 'region_obj' and field.name != 'identity_document' and field.name != 'identity_document_passeport' and field.name != 'identity_document_permis' and field.name != 'identity_document_autre' %}
+                            {% if field.name != 'quartier' and field.name != 'region_obj' and field.name != 'identity_document' and field.name != 'identity_document_cni' and field.name != 'identity_document_autre' %}
                             <div class="col-12 mb-3">
                                 <label class="input-label">{{ field.label }}</label>
                                 {% if field.name == 'budget_avg' %}
@@ -274,19 +274,19 @@
                                                     <div class="text-muted" style="font-size: 0.7rem;">JPG ou PNG — Max 5 Mo — <span class="text-danger fw-700">Requis</span></div>
                                                 </div>
                                             </div>
-                                            {% if profile.identity_document_passeport %}
+                                            {% if profile.identity_document_cni %}
                                             <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background: rgba(59,130,246,0.06);">
                                                 <i class="fas fa-check-circle text-success"></i>
                                                 <span class="small text-success fw-700">Document déjà uploadé</span>
-                                                <a href="{{ profile.identity_document_passeport.url }}" target="_blank" class="small text-primary ms-auto"><i class="fas fa-eye me-1"></i>Voir</a>
+                                                <a href="{{ profile.identity_document_cni.url }}" target="_blank" class="small text-primary ms-auto"><i class="fas fa-eye me-1"></i>Voir</a>
                                             </div>
                                             {% endif %}
-                                            <div class="doc-drop-zone text-center p-3 rounded-3 mt-2" onclick="document.getElementById('id_doc_passeport').click()" style="background: rgba(59,130,246,0.04); border: 2px dashed rgba(59,130,246,0.3); cursor: pointer; transition: all 0.3s;">
+                                            <div class="doc-drop-zone text-center p-3 rounded-3 mt-2" onclick="document.getElementById('id_doc_cni').click()" style="background: rgba(59,130,246,0.04); border: 2px dashed rgba(59,130,246,0.3); cursor: pointer; transition: all 0.3s;">
                                                 <i class="fas fa-cloud-arrow-up mb-1" style="color: #3b82f6; font-size: 1.5rem;"></i>
                                                 <p class="mb-0 fw-700 small">Cliquez ou glissez votre Carte d'identité ici</p>
                                             </div>
-                                            {% render_field c_form.identity_document_passeport class="d-none" accept="image/*" %}
-                                            {% if c_form.identity_document_passeport.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.identity_document_passeport.errors|striptags }}</div>{% endif %}
+                                            {% render_field c_form.identity_document_cni class="d-none" accept="image/*" %}
+                                            {% if c_form.identity_document_cni.errors %}<div class="text-danger small mt-1 fw-600">{{ c_form.identity_document_cni.errors|striptags }}</div>{% endif %}
                                         </div>
                                     </div>
 

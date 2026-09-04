@@ -37,18 +37,14 @@
 
                 <div class="avatar-wrapper">
 
-                    <div class="avatar-container avatar-md" style="border: 2px solid var(--glass-border);">
-                        {% if conversation.provider.avatar %}
-                            <img src="{{ conversation.provider.avatar.url }}" class="avatar-img">
-                        {% else %}
-                            <div class="avatar-fallback">
-                                {% if conversation.provider.first_name and conversation.provider.last_name %}
-                                    {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
-                                {% else %}
-                                    {{ conversation.provider.display_name|slice:":2"|upper }}
-                                {% endif %}
-                            </div>
-                        {% endif %}
+                    <div class="avatar-container avatar-md" style="border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                        <div class="avatar-fallback text-white" style="font-weight: 800;">
+                            {% if conversation.provider.first_name and conversation.provider.last_name %}
+                                {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
+                            {% else %}
+                                {{ conversation.provider.display_name|slice:":2"|upper }}
+                            {% endif %}
+                        </div>
                     </div>
 
                     <div class="status-indicator {% if not conversation.provider.is_online %}d-none{% endif %}" data-presence-user="{{ conversation.provider.id }}" data-presence-type="dot"></div>

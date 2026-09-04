@@ -216,8 +216,7 @@ class ProfileUpdateView(LoginRequiredMixin, TemplateView):
                     op = getattr(exc, 'operation_name', 'Upload')
                     messages.error(
                         request,
-                        "Erreur lors de l upload de la photo ({}). "
-                        "Verifiez la configuration Supabase sur Render. "
+                        "Erreur lors de l'upload de la photo ({}). "
                         "Les autres informations ont ete sauvegardees.".format(op)
                     )
                     # Sauvegarder sans le fichier problematique
@@ -254,10 +253,9 @@ class ProfileUpdateView(LoginRequiredMixin, TemplateView):
                     return redirect('profile_edit')
                 except S3ClientError as exc:
                     op = getattr(exc, 'operation_name', 'Upload')
-                    messages.error(
-                        request,
-                        "Erreur lors de l upload de la photo ({}). "
-                        "Verifiez la configuration Supabase sur Render.".format(op)
+                    messages.error(request,
+                        "Erreur lors de l'upload de la photo ({}). "
+                        "Reessayez.".format(op)
                     )
             else:
                 messages.error(request, "Une erreur est survenue. Verifiez les champs.")
@@ -447,6 +445,12 @@ class SubscriptionPlanListView(LoginRequiredMixin, ListView):
                 payment_id=f"SIMULATED_{uuid.uuid4().hex[:8].upper()}",
                 subscription_ref=subscription
             )
+            # Créditer le wallet plateforme (100% = pas de commission sur abonnement)
+            from .models import PlatformWallet
+            platform_wallet = PlatformWallet.get_wallet()
+            platform_wallet.balance += final_price
+            platform_wallet.total_earned += final_price
+            platform_wallet.save(update_fields=['balance', 'total_earned'])
         
         method_names = {
             'orange_money': 'Orange Money',

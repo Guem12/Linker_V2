@@ -5,7 +5,7 @@
 
 /* ── HERO BANNER ──────────────────────────────────────────── */
 .search-hero {
-    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+    background: var(--primary);
     border-radius: 28px;
     padding: 2.75rem 2.25rem 2.25rem;
     color: #fff;
@@ -19,20 +19,18 @@
     position: absolute;
     top: -80px; right: -80px;
     width: 300px; height: 300px;
-    background: rgba(255,255,255,0.08);
+    background: transparent;
     border-radius: 50%;
     pointer-events: none;
-    animation: heroPulse 8s ease-in-out infinite;
 }
 .search-hero::after {
     content: '';
     position: absolute;
     bottom: -100px; left: -60px;
     width: 320px; height: 320px;
-    background: rgba(255,255,255,0.05);
+    background: transparent;
     border-radius: 50%;
     pointer-events: none;
-    animation: heroPulse 10s ease-in-out infinite reverse;
 }
 @keyframes heroPulse {
     0%, 100% { transform: scale(1); opacity: 0.6; }
@@ -172,7 +170,7 @@
     cursor: pointer;
 }
 .btn-apply-quick {
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     color: #fff;
     border: none;
     border-radius: 14px;
@@ -233,7 +231,7 @@
     box-shadow: 0 4px 18px rgba(59,130,246,0.35);
 }
 .btn-mobile-filters {
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     color: #fff;
     border: none;
     border-radius: 16px;
@@ -363,7 +361,7 @@
     justify-content: center;
     gap: 10px;
     width: 100%;
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     color: #fff;
     border: none;
     border-radius: 16px;
@@ -456,7 +454,7 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 4px;
-    background: linear-gradient(90deg, var(--primary), var(--primary-light), #93c5fd);
+    background: var(--primary);
     opacity: 0;
     transition: opacity 0.35s ease;
     border-radius: 22px 22px 0 0;
@@ -564,11 +562,11 @@
     font-weight: 900;
     border-radius: 50%;
 }
-.fb-0, .fb-5 { background: linear-gradient(135deg,#3b82f6,#6366f1); }
-.fb-1, .fb-6 { background: linear-gradient(135deg,#8b5cf6,#ec4899); }
-.fb-2, .fb-7 { background: linear-gradient(135deg,#ec4899,#f43f5e); }
-.fb-3, .fb-8 { background: linear-gradient(135deg,#f59e0b,#f97316); }
-.fb-4, .fb-9 { background: linear-gradient(135deg,var(--primary),var(--primary-dark)); }
+.fb-0, .fb-5 { background: #3b82f6; }
+.fb-1, .fb-6 { background: #8b5cf6; }
+.fb-2, .fb-7 { background: #ec4899; }
+.fb-3, .fb-8 { background: #f59e0b; }
+.fb-4, .fb-9 { background: var(--primary); }
 .online-dot {
     position: absolute;
     bottom: 5px; right: 5px;
@@ -744,7 +742,7 @@
 }
 .btn-contact {
     width: 100%;
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     color: #fff;
     border: none;
     border-radius: 14px;
@@ -787,7 +785,7 @@
 }
 .btn-compare-go {
     width: 100%;
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     color: #fff;
     border: none;
     border-radius: 16px;
@@ -840,7 +838,7 @@
     box-shadow: 0 6px 20px rgba(59,130,246,0.35);
 }
 .page-btn.active {
-    background: linear-gradient(135deg, var(--primary, #3b82f6), var(--primary-light, #93c5fd));
+    background: var(--primary, #3b82f6);
     border-color: var(--linker-primary, #3b82f6);
     color: #fff;
     box-shadow: 0 6px 20px rgba(59,130,246,0.35);
@@ -929,7 +927,7 @@
 :root.dark-mode .btn-apply-filter,
 :root.dark-mode .btn-contact,
 :root.dark-mode .btn-compare-go {
-    background: linear-gradient(135deg, #3b82f6, #93c5fd) !important;
+    background: #3b82f6 !important;
     color: #ffffff !important;
     border-color: #3b82f6 !important;
     box-shadow: 0 4px 20px rgba(59,130,246, 0.4);
@@ -939,7 +937,7 @@
 :root.dark-mode .btn-compare-go:not(:disabled):hover,
 :root.dark-mode .btn-apply-quick:hover,
 :root.dark-mode .btn-apply-filter:hover {
-    background: linear-gradient(135deg, #1d4ed8, #3b82f6) !important;
+    background: #1d4ed8 !important;
     border-color: #1d4ed8 !important;
     color: #ffffff !important;
     transform: translateY(-3px);
@@ -1055,7 +1053,7 @@
     border-color: rgba(59,130,246, 0.45) !important;
 }
 :root.dark-mode .provider-card::before {
-    background: linear-gradient(90deg, #3b82f6, #93c5fd, #93c5fd) !important;
+    background: var(--primary) !important;
 }
 
 /* Case à cocher Comparer */
@@ -1069,7 +1067,7 @@
 }
 :root.dark-mode .page-btn:hover,
 :root.dark-mode .page-btn.active {
-    background: linear-gradient(135deg, #3b82f6, #93c5fd) !important;
+    background: #3b82f6 !important;
     border-color: #3b82f6 !important;
     color: #ffffff !important;
 }

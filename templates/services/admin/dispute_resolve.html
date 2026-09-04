@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Détail Litige #{{ dispute.id }} | Linker Admin{% endblock %}
 
@@ -8,7 +9,7 @@
 .rd-hero { background: var(--card); border-radius: 20px; padding: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 2rem; position: relative; overflow: hidden; }
 .rd-hero::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gradient-primary); }
 .rd-badge { font-size: 0.65rem; font-weight: 800; padding: 0.35rem 0.85rem; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.4rem; letter-spacing: 0.05em; }
-.rd-badge.ouvert { background: rgba(79, 70, 229, 0.15); color: #4f46e5; }
+.rd-badge.ouvert { background: rgba(79, 70, 229, 0.15); color: #1f2937; }
 .rd-badge.attente { background: rgba(217, 119, 6, 0.15); color: var(--warning); }
 .rd-badge.resolu { background: rgba(4, 120, 87, 0.18); color: var(--success); }
 .rd-title { font-size: 1.5rem; font-weight: 800; color: var(--txt); margin: 0.75rem 0; }
@@ -18,7 +19,7 @@
 
 .rd-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow); }
 .rd-card-title { font-size: 1rem; font-weight: 800; color: var(--txt); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem; }
-.rd-card-icon { width: 32px; height: 32px; border-radius: 10px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; display: flex; align-items: center; justify-content: center; }
+.rd-card-icon { width: 32px; height: 32px; border-radius: 10px; background: rgba(79, 70, 229, 0.1); color: #1f2937; display: flex; align-items: center; justify-content: center; }
 
 .content-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; color: var(--txt); font-size: 0.9rem; line-height: 1.6; }
 .ev-link { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--card); border: 1px solid var(--border); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--txt); text-decoration: none; transition: all 0.2s; }
@@ -69,7 +70,7 @@
                 </div>
                 <div class="rd-meta-item">
                     <div class="rd-meta-icon" style="color: var(--success); background: rgba(4, 120, 87, 0.12);"><i class="fas fa-wallet"></i></div>
-                    <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Budget Séquestre</div><div style="color:var(--txt); font-weight:700;">{{ dispute.mission.budget_fcfa|intcomma }} FCFA</div></div>
+                    <div><div style="font-size:0.65rem; color:var(--txt-m); text-transform:uppercase; font-weight:800;">Budget Séquestre</div><div style="color:var(--txt); font-weight:700;">{{ dispute.mission.budget_fcfa|fcfa }} FCFA</div></div>
                 </div>
             </div>
         </div>

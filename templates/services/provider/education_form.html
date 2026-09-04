@@ -11,7 +11,7 @@
 {% block user_content %}
 <div class="form-hero">
     <div class="container text-center position-relative" style="z-index: 2;">
-        <h1 class="display-5 fw-800 mb-2">
+        <h1 class="display-5 fw-800 mb-2" style="color: #fff;">
             {% if form.instance.pk %}Modifier ma formation{% else %}Ajouter une formation{% endif %}
         </h1>
         <p class="lead opacity-75">Valorisez votre parcours académique et vos certifications.</p>
@@ -22,7 +22,7 @@
     <div class="row justify-content-center">
         <div class="col-lg-7 animate-up">
             <div class="form-card p-4 p-md-5">
-                <form method="post">
+                <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
 
                     {% if form.non_field_errors %}
@@ -55,6 +55,28 @@
                                 {% render_field form.mention class="form-control custom-form-control" %}
                                 {% if form.mention.errors %}<div class="text-danger small mt-1 fw-600">{{ form.mention.errors|striptags }}</div>{% endif %}
                             </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="input-label"><i class="fa-solid fa-camera me-2 text-primary"></i>Photo du diplôme (optionnel)</label>
+                            <div class="photo-upload-area">
+                                {% if form.instance.photo %}
+                                <div class="current-photo mb-3">
+                                    {% if form.instance.is_pdf %}
+                                    <a href="{{ form.instance.photo.url }}" target="_blank" rel="noopener" class="d-flex align-items-center gap-2 p-3 rounded-3 text-decoration-none" style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);">
+                                        <i class="fa-solid fa-file-pdf fa-2x" style="color:#ef4444;"></i>
+                                        <span class="fw-600" style="color:#ef4444;">Voir le PDF actuel</span>
+                                    </a>
+                                    {% else %}
+                                    <img src="{{ form.instance.photo.url }}" alt="Photo du diplôme" class="img-fluid rounded-3" style="max-height: 200px; object-fit: cover;">
+                                    {% endif %}
+                                    <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-info-circle me-1"></i>Photo actuelle. Téléchargez une nouvelle photo pour la remplacer.</p>
+                                </div>
+                                {% endif %}
+                                {% render_field form.photo class="form-control custom-form-control" %}
+                                <div class="form-text mt-2"><i class="fa-solid fa-image me-1"></i>Formats acceptés : JPG, PNG, PDF. Taille max : 5 Mo.</div>
+                            </div>
+                            {% if form.photo.errors %}<div class="text-danger small mt-1 fw-600">{{ form.photo.errors|striptags }}</div>{% endif %}
                         </div>
                     </div>
 

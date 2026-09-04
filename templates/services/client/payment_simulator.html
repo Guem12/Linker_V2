@@ -7,11 +7,11 @@
 <div class="animate-up d-flex align-items-center justify-content-center w-100" style="min-height: calc(100vh - 100px); padding: 2rem 0;">
     <div class="card shadow-lg border-0 rounded-4 w-100 mx-auto" style="max-width: 600px; overflow: hidden; background: var(--bg-card);">
         <!-- Header LinkerPay (Bleu) -->
-        <div class="p-4 text-center position-relative text-white" style="background: var(--gradient-primary);">
-            <h4 class="fw-800 mb-0 d-flex align-items-center justify-content-center">
-                <i class="fa-solid fa-shield-halved me-2"></i> LinkerPay
+        <div class="p-4 text-center position-relative" style="background: var(--gradient-primary);">
+            <h4 class="fw-800 mb-0 d-flex align-items-center justify-content-center" style="color: #fff;">
+                <i class="fa-solid fa-shield-halved me-2" style="color: #fff;"></i> LinkerPay
             </h4>
-            <p class="text-white-50 small mb-0 mt-1" style="color: rgba(255,255,255,0.8) !important;">Environnement de paiement sécurisé (Simulateur)</p>
+            <p class="small mb-0 mt-1" style="color: rgba(255,255,255,0.8) !important;">Environnement de paiement sécurisé (Simulateur)</p>
         </div>
 
         <div class="card-body p-4 p-md-5">
@@ -20,6 +20,17 @@
                 <h6 class="text-muted text-uppercase fw-600 mb-1" style="letter-spacing: 1px;">Montant à régler</h6>
                 <h1 class="fw-900 mb-0 display-4" style="color: var(--text-main);">{{ transaction.amount|floatformat:0 }} <span class="fs-4 text-muted">FCFA</span></h1>
                 <p class="text-muted mt-2 fw-500">Transaction N° : <span style="color: var(--text-main);">{{ transaction.payment_id|truncatechars:12 }}</span></p>
+            </div>
+
+            <!-- Commission Info -->
+            <div class="p-3 rounded-3 mb-4" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fa-solid fa-info-circle text-success me-2"></i>
+                    <span class="fw-700 small" style="color: #10b981;">Commission Linker : 10%</span>
+                </div>
+                <div class="small" style="color: var(--text-muted);">
+                    Vous payez <strong>{{ transaction.amount|floatformat:0 }} FCFA</strong> — Le prestataire recevra <strong>{{ transaction.amount|floatformat:0 }}</strong> FCFA après déduction de la commission.
+                </div>
             </div>
 
             <hr class="my-4" style="border-style: dashed; border-color: var(--glass-border);">

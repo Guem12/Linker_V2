@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 {% block title %}Nouveau virement | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
@@ -16,10 +17,17 @@
 <div class="row justify-content-center">
   <div class="col-md-8">
     <div class="form-card animate-up">
+      {% if direct_mode %}
+      <h5 class="fw-800 mb-4"><i class="fas fa-bolt me-2 text-warning"></i>Retrait</h5>
+      <div class="alert alert-warning fw-700 mb-4" style="border-radius:12px;">
+        <i class="fas fa-exclamation-triangle me-1"></i> Le retrait viré l'argent <strong>immédiatement</strong> sans validation.
+      </div>
+      {% else %}
       <h5 class="fw-800 mb-4"><i class="fas fa-university me-2 text-primary"></i>Demander un virement bancaire</h5>
+      {% endif %}
 
       <div class="alert alert-success fw-700 mb-4" style="border-radius:12px;">
-        <i class="fas fa-wallet me-1"></i> Solde disponible : <strong>{{ wallet.balance|floatformat:0|intcomma }} FCFA</strong>
+        <i class="fas fa-wallet me-1"></i> Solde disponible : <strong>{{ wallet.balance|floatformat:0|fcfa }} FCFA</strong>
       </div>
 
       <form method="POST">
@@ -28,7 +36,7 @@
         <div class="mb-3">
           <label class="form-label fw-700">Montant à virer (FCFA)</label>
           <input type="number" name="amount" class="form-control" min="1" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
-          <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|intcomma }} FCFA</div>
+          <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|fcfa }} FCFA</div>
         </div>
 
         <div class="mb-3">
@@ -57,8 +65,8 @@
           <input type="text" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
         </div>
 
-        <button type="submit" class="btn btn-primary fw-700 px-4 rounded-3" onclick="return confirm('Confirmer le virement ?')">
-          <i class="fas fa-paper-plane me-1"></i> Envoyer la demande
+        <button type="submit" class="btn {% if direct_mode %}btn-warning{% else %}btn-primary{% endif %} fw-700 px-4 rounded-3" onclick="return confirm('{% if direct_mode %}Confirmer le retrait ? L'argent sera viré immédiatement.{% else %}Confirmer le virement ?{% endif %}')">
+          {% if direct_mode %}<i class="fas fa-bolt me-1"></i> Virer maintenant{% else %}<i class="fas fa-paper-plane me-1"></i> Envoyer la demande{% endif %}
         </button>
       </form>
     </div>

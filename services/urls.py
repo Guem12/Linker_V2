@@ -77,7 +77,7 @@ from .payment_views import (
     InitiateProjectPaymentView, PaymentSimulatorView, 
     ReleaseFundsView, InitiateSubscriptionView,
     TransactionHistoryView, DemoActivateSubscriptionView,
-    DownloadReceiptView
+    DownloadReceiptView, ClientWithdrawalCreateView
 )
 from .provider_views import (
     ProviderDashboardView,
@@ -168,6 +168,7 @@ from .admin_views import (
     AdminSubscriptionDetailView,
     AdminSubscriptionPlanListView,
     AdminSubscriptionPlanUpdateView,
+    AdminSubscriptionDashboardView,
     AdminUserSubscriptionListView,
     AdminMarkNotificationReadView,
     AdminMarkAllNotificationsReadView,
@@ -178,6 +179,7 @@ from .admin_views import (
     AdminUpdateCommissionRateView,
     AdminPlatformPayoutListView,
     AdminPlatformPayoutCreateView,
+    AdminPlatformPayoutDirectView,
     AdminPlatformPayoutActionView,
     AdminForgotPasswordView,
 )
@@ -284,6 +286,7 @@ urlpatterns = [
     path('payment/project/release/<int:request_id>/', ReleaseFundsView.as_view(), name='payment_project_release'),
     path('transactions/', TransactionHistoryView.as_view(), name='transaction_history'),
     path('transactions/<int:transaction_id>/receipt/', DownloadReceiptView.as_view(), name='download_receipt'),
+    path('withdraw/', ClientWithdrawalCreateView.as_view(), name='client_withdrawal_create'),
 
 
     
@@ -391,6 +394,7 @@ urlpatterns = [
     path('admin-panel/support/sla/', AdminSlaPerformanceView.as_view(), name='admin_sla_performance'),
     
     # Gestion des abonnements
+    path('admin-panel/subscriptions/dashboard/', AdminSubscriptionDashboardView.as_view(), name='admin_subscription_dashboard'),
     path('admin-panel/subscriptions/', AdminSubscriptionListView.as_view(), name='admin_subscriptions'),
     path('admin-panel/subscriptions/<int:pk>/', AdminSubscriptionDetailView.as_view(), name='admin_subscription_detail'),
     path('admin-panel/subscription-plans/', AdminSubscriptionPlanListView.as_view(), name='admin_subscription_plans'),
@@ -403,6 +407,7 @@ urlpatterns = [
     path('admin-panel/accounting/update-rate/', AdminUpdateCommissionRateView.as_view(), name='admin_update_commission_rate'),
     path('admin-panel/payouts/', AdminPlatformPayoutListView.as_view(), name='admin_platform_payouts'),
     path('admin-panel/payouts/new/', AdminPlatformPayoutCreateView.as_view(), name='admin_platform_payout_create'),
+    path('admin-panel/payouts/direct/', AdminPlatformPayoutDirectView.as_view(), name='admin_platform_payout_direct'),
     path('admin-panel/payouts/<int:pk>/action/<str:action_type>/', AdminPlatformPayoutActionView.as_view(), name='admin_platform_payout_action'),
 
     # Support Client

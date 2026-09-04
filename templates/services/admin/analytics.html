@@ -3,7 +3,7 @@
 
 {% block extra_css %}{{ block.super }}
 <style>
-.stats-hero { background: var(--gradient-primary); border-radius:24px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; position:relative; overflow:hidden; box-shadow:0 10px 30px rgba(99,102,241,.15); }
+.stats-hero { background: var(--gradient-primary); border-radius:24px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; position:relative; overflow:hidden; box-shadow:0 10px 30px rgba(55,65,81,.15); }
 body.dark-mode .stats-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
 
 .stats-metric { background: #ffffff; border:1px solid var(--border); border-radius:14px; padding:.75rem 1rem; position:relative; overflow:hidden; transition:transform .3s; box-shadow: var(--shadow); }
@@ -11,10 +11,25 @@ body.dark-mode .stats-metric { background: var(--card); }
 .stats-metric:hover { transform:translateY(-5px); box-shadow: var(--shadow-premium); }
 
 .sm-icon { width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.7rem;margin-bottom:.3rem; }
-.sm-v .sm-icon{background:rgba(99,102,241,.1);color:var(--p);}
-.sm-c .sm-icon{background:rgba(59,130,246,.1);color:var(--success);}
-.sm-e .sm-icon{background:rgba(245,158,11,.1);color:var(--warning);}
-.sm-a .sm-icon{background:rgba(239,68,68,.1);color:var(--danger);}
+.sm-v .sm-icon{background:rgba(139,92,246,.1);color:#8b5cf6;}
+.sm-c .sm-icon{background:rgba(59,130,246,.1);color:#3b82f6;}
+.sm-e .sm-icon{background:rgba(245,158,11,.1);color:#f59e0b;}
+.sm-a .sm-icon{background:rgba(244,63,94,.1);color:#f43f5e;}
+
+.sm-v{border-left:3px solid #8b5cf6;}
+.sm-c{border-left:3px solid #3b82f6;}
+.sm-e{border-left:3px solid #f59e0b;}
+.sm-a{border-left:3px solid #f43f5e;}
+
+.sm-v .sm-val{color:#8b5cf6;}
+.sm-c .sm-val{color:#3b82f6;}
+.sm-e .sm-val{color:#f59e0b;}
+.sm-a .sm-val{color:#f43f5e;}
+
+.sm-v:hover{border-color:#8b5cf6;box-shadow:0 10px 30px -10px rgba(139,92,246,.25);}
+.sm-c:hover{border-color:#3b82f6;box-shadow:0 10px 30px -10px rgba(59,130,246,.25);}
+.sm-e:hover{border-color:#f59e0b;box-shadow:0 10px 30px -10px rgba(245,158,11,.25);}
+.sm-a:hover{border-color:#f43f5e;box-shadow:0 10px 30px -10px rgba(244,63,94,.25);}
 
 .sm-label{font-size:.6rem;font-weight:800;letter-spacing:.08em;color:var(--txt-m);text-transform:uppercase;margin-bottom:.1rem;}
 .sm-val{font-size:1.2rem;font-weight:800;color:var(--txt);letter-spacing:-1px;line-height:1;}
@@ -36,7 +51,7 @@ body.dark-mode .stats-metric { background: var(--card); }
   <div class="position-relative" style="z-index:1;">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
       <div>
-        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(139,92,246,.2);color:#c4b5fd;font-size:.6rem;letter-spacing:.1em;"><i class="fas fa-chart-line me-1"></i>Analytique Globale</span>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(55,65,81,.1);color:#6b7280;font-size:.6rem;letter-spacing:.1em;"><i class="fas fa-chart-line me-1"></i>Analytique Globale</span>
         <h1 class="admin-title mb-1" style="color:#fff!important;font-size:1.6rem;">Performances de la Plateforme</h1>
         <p class="mb-0" style="color:rgba(199,210,254,.7);font-weight:500;font-size:.85rem;">Analyse détaillée des activités et des flux financiers.</p>
       </div>
@@ -91,8 +106,8 @@ const grid=document.body.classList.contains('dark-mode')?'rgba(255,255,255,.05)'
 const tick='#94a3b8';
 
 const sCtx=document.getElementById('skillsChart').getContext('2d');
-const g1=sCtx.createLinearGradient(0,0,0,280);g1.addColorStop(0,'rgba(124,58,237,.8)');g1.addColorStop(1,'rgba(79,70,229,.2)');
-new Chart(sCtx,{type:'bar',data:{labels:skillLabels,datasets:[{label:'Prestataires',data:skillCounts,backgroundColor:g1,borderColor:'#6366f1',borderWidth:2,borderRadius:8,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{padding:10,cornerRadius:10}},scales:{y:{beginAtZero:true,grid:{color:grid},ticks:{color:tick,font:{weight:'600'}}},x:{grid:{display:false},ticks:{color:tick,font:{weight:'600'}}}}}});
+const g1=sCtx.createLinearGradient(0,0,0,280);g1.addColorStop(0,'rgba(124,58,237,.8)');g1.addColorStop(1,'rgba(55,65,81,.2)');
+new Chart(sCtx,{type:'bar',data:{labels:skillLabels,datasets:[{label:'Prestataires',data:skillCounts,backgroundColor:g1,borderColor:'#374151',borderWidth:2,borderRadius:8,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{padding:10,cornerRadius:10}},scales:{y:{beginAtZero:true,grid:{color:grid},ticks:{color:tick,font:{weight:'600'}}},x:{grid:{display:false},ticks:{color:tick,font:{weight:'600'}}}}}});
 
 const pCtx=document.getElementById('priceChart').getContext('2d');
 const g2=pCtx.createLinearGradient(0,0,0,280);g2.addColorStop(0,'rgba(6,182,212,.3)');g2.addColorStop(1,'rgba(6,182,212,0)');

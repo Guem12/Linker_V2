@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Détail Mission | Linker Admin{% endblock %}
 
@@ -73,7 +74,7 @@
     text-transform: uppercase;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
 }
-.b-ouverte { background: rgba(99,102,241,0.13); color: var(--p); }
+.b-ouverte { background: rgba(55,65,81,0.13); color: var(--p); }
 .b-encours { background: rgba(245,158,11,0.12); color: #d97706; }
 .b-terminee { background: rgba(4,120,87,0.18); color: var(--success); }
 .action-bar {
@@ -169,7 +170,7 @@
                 </div>
                 <div class="col-md-6">
                     <span class="info-label">Budget</span>
-                    <div class="info-value"><i class="fas fa-money-bill-wave me-2 opacity-50 text-success"></i>{{ service_request.budget_fcfa|intcomma }} CFA</div>
+                    <div class="info-value"><i class="fas fa-money-bill-wave me-2 opacity-50 text-success"></i>{{ service_request.budget_fcfa|fcfa }} CFA</div>
                 </div>
             </div>
 

@@ -48,11 +48,9 @@ class ActiveUserMiddleware:
 
 class NoCacheMiddleware:
     """
-    Empêche le navigateur de servir des pages HTML en cache.
-
-    Les pages Django étant dynamiques (et le CSS étant cache-busté avec ?v=),
-    on force le navigateur à toujours re-télécharger le HTML : il voit ainsi
-    immédiatement les nouveaux liens CSS et ne reste plus sur d'anciens styles.
+    Pages HTML dynamiques : revalidation à chaque navigation, mais pas de
+    no-store (qui empêche aussi les revalidations conditionnelles rapides).
+    Les fichiers statiques gardent leur propre cache via WhiteNoise.
     """
 
     def __init__(self, get_response):
@@ -61,5 +59,8 @@ class NoCacheMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if response.get("Content-Type", "").startswith("text/html"):
-            response["Cache-Control"] = "no-store"
+            # no-cache = le navigateur doit revalider (If-None-Match/If-Modified-Since)
+            # ce qui est plus rapide que no-store qui force le re-téléchargement complet
+            response["Cache-Control"] = "no-cache, must-revalidate"
+            response["Pragma"] = "no-cache"
         return response

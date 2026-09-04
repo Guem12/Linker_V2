@@ -886,7 +886,11 @@ body.dark-mode .btn-filter-reset {
 
 @media (max-width: 768px) {
 
-    .archives-hero { padding: 2.5rem 1.5rem; }
+    .archives-hero { padding: 2.5rem 1.5rem; overflow: hidden; }
+
+    .archives-hero::before { width: 150px; height: 150px; right: -40px; }
+
+    .archives-hero::after { width: 120px; height: 120px; }
 
     .archives-hero h1 { font-size: 1.8rem; }
 

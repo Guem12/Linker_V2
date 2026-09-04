@@ -5,6 +5,8 @@ venv/
 .env.local
 db.sqlite3
 db_debug.sqlite3
+db_debug.sqlite3-shm
+db_debug.sqlite3-wal
 backups/
 node_modules/
 .DS_Store

@@ -197,6 +197,15 @@
     }
 
     /* 🌙 Dark Mode Adjustments */
+    body.dark-mode .text-gradient {
+        background: linear-gradient(135deg, #60a5fa 0%, #93c5fd 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    body.dark-mode .section-title {
+        color: var(--text-main) !important;
+    }
     body.dark-mode .sidebar-card,
     body.dark-mode .stat-card-v2,
     body.dark-mode .project-card {
@@ -271,10 +280,10 @@
         position: relative;
         z-index: 2;
     }
-    .icon-box-violet { background: rgba(59,130,246, 0.1); color: var(--primary); border: 1px solid rgba(59,130,246, 0.2); }
-    .icon-box-blue { background: rgba(59,130,246, 0.1); color: #3b82f6; border: 1px solid rgba(59,130,246, 0.2); }
-    .icon-box-amber { background: rgba(245, 158, 11, 0.1); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.2); }
-    .icon-box-rose { background: rgba(49, 46, 129, 0.1); color: #312E81; border: 1px solid rgba(49, 46, 129, 0.2); }
+    .icon-box-violet { background: rgba(99, 102, 241, 0.12); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.2); }
+    .icon-box-blue { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+    .icon-box-amber { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .icon-box-rose { background: rgba(244, 63, 94, 0.12); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2); }
 
     .stat-content-premium {
         position: relative;
@@ -296,7 +305,7 @@
     .stat-content-premium .stat-lbl {
         font-size: 0.75rem;
         font-weight: 700;
-        color: var(--text-dim);
+        color: var(--text-muted);
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
@@ -324,8 +333,10 @@
         letter-spacing: 0.05em;
         text-transform: uppercase;
     }
-    .badge-soft-primary { background: rgba(59,130,246,0.1); color: var(--primary); }
-    .badge-soft-success { background: rgba(59,130,246,0.1); color: #3b82f6; }
+    .badge-soft-primary { background: rgba(59,130,246,0.1); color: #1d4ed8 !important; }
+    .badge-soft-primary i { color: #1d4ed8 !important; }
+    .badge-soft-success { background: rgba(59,130,246,0.1); color: #1d4ed8 !important; }
+    .badge-soft-success i { color: #1d4ed8 !important; }
     .badge-soft-warning { background: rgba(245,158,11,0.1); color: #F59E0B; }
     .badge-soft-dark { background: rgba(30,41,59,0.1); color: var(--text-main); }
     

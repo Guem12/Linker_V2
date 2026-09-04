@@ -6,14 +6,14 @@
 
 {% block extra_css %}
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/request_form.css' %}">
+<link rel="stylesheet" href="{% static 'css/request_form.css' %}?v=2">
 {% endblock %}
 
 {% block user_content %}
 <!-- Hero Area -->
 <div class="form-hero">
     <div class="container text-center position-relative" style="z-index: 3;">
-        <h1 class="display-4 fw-900 mb-3 animate-fade-in-up">
+        <h1 class="display-4 fw-900 mb-3 animate-fade-in-up" style="color: #ffffff !important;">
             {% if form.instance.pk %}Modifier votre mission{% else %}Publier une nouvelle mission{% endif %}
         </h1>
         <p class="lead opacity-80 mb-0 animate-fade-in-up delay-1" style="max-width: 600px; margin: 0 auto;">

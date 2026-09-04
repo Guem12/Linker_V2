@@ -113,3 +113,19 @@ body.dark-mode .history-card {
 .vstat-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
 .vstat-approved { background: rgba(59,130,246, 0.15); color: #3b82f6; }
 .vstat-rejected { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+/* File input overflow */
+input[type="file"].custom-form-control,
+input[type="file"].form-control {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+input[type="file"].custom-form-control::file-selector-button,
+input[type="file"].form-control::file-selector-button {
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

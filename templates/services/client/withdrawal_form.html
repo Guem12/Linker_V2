@@ -1,0 +1,141 @@
+{% extends 'user_dashboard_base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Demander un retrait | Linker{% endblock %}
+
+{% block user_content %}
+<div class="mb-5">
+    <h2 class="fw-800 mb-1" style="color: var(--text-main);">Demander un retrait</h2>
+    <p class="text-muted mb-0">Transférez votre solde vers votre compte Mobile Money</p>
+</div>
+
+<div class="row g-4 mb-5">
+    <!-- Solde disponible -->
+    <div class="col-md-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100" style="background: var(--bg-card); border: 1px solid rgba(59,130,246, 0.2) !important;">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="rounded-circle d-flex justify-content-center align-items-center me-4 shadow-sm flex-shrink-0" style="width: 64px; height: 64px; background: rgba(59,130,246, 0.1);">
+                    <i class="fa-solid fa-wallet fs-3" style="color: var(--primary);"></i>
+                </div>
+                <div>
+                    <h5 class="text-muted fw-600 mb-1 text-uppercase" style="letter-spacing: 0.05em; font-size: 0.8rem;">Solde disponible</h5>
+                    <h2 class="fw-900 mb-0" style="color: var(--text-main);">{{ wallet.balance|floatformat:0 }} <span style="font-size: 1.2rem; color: var(--primary);">FCFA</span></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Fonds en séquestre -->
+    <div class="col-md-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100" style="background: var(--bg-card); border: 1px solid rgba(245, 158, 11, 0.2) !important;">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="rounded-circle d-flex justify-content-center align-items-center me-4 shadow-sm flex-shrink-0" style="width: 64px; height: 64px; background: rgba(245, 158, 11, 0.1);">
+                    <i class="fa-solid fa-lock fs-3" style="color: var(--accent-warm);"></i>
+                </div>
+                <div>
+                    <h5 class="text-muted fw-600 mb-1 text-uppercase" style="letter-spacing: 0.05em; font-size: 0.8rem;">Fonds en séquestre</h5>
+                    <h2 class="fw-900 mb-0" style="color: var(--text-main);">{{ wallet.pending_balance|floatformat:0 }} <span style="font-size: 1.2rem; color: var(--accent-warm);">FCFA</span></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <div class="card shadow-sm border-0 rounded-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="card-header pt-4 pb-0 px-4" style="background: transparent; border-bottom: 0;">
+                <h5 class="fw-800 mb-0" style="color: var(--text-main);"><i class="fa-solid fa-money-bill-transfer me-2" style="color: var(--primary);"></i> Détails du retrait</h5>
+            </div>
+            <div class="card-body p-4">
+
+                {% if wallet.balance >= 5000 %}
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <div class="row g-4 mb-4">
+                            <!-- Amount Field -->
+                            <div class="col-12">
+                                <label for="{{ form.amount.id_for_label }}" class="form-label fw-700" style="color: var(--text-main);">{{ form.amount.label }}</label>
+                                <div class="input-group input-group-lg">
+                                    {{ form.amount|add_class:"form-control px-4 py-3"|attr:"style:font-weight:700;background:var(--bg-body);border:1.5px solid var(--glass-border);color:var(--text-main);" }}
+                                    <span class="input-group-text fw-700 text-muted px-4" style="background: var(--bg-body); border: 1.5px solid var(--glass-border); border-left: none;">FCFA</span>
+                                </div>
+                                {% if form.amount.help_text %}
+                                    <div class="form-text text-muted mt-2"><i class="fa-solid fa-circle-info me-1"></i>{{ form.amount.help_text }}</div>
+                                {% endif %}
+                                {% for error in form.amount.errors %}
+                                    <div class="invalid-feedback d-block fw-600"><i class="fa-solid fa-circle-exclamation me-1"></i>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Payment Method Field -->
+                            <div class="col-12">
+                                <label for="{{ form.payment_method.id_for_label }}" class="form-label fw-700" style="color: var(--text-main);">{{ form.payment_method.label }}</label>
+                                {{ form.payment_method|add_class:"form-select px-4 py-3"|attr:"style:font-weight:500;background:var(--bg-body);border:1.5px solid var(--glass-border);color:var(--text-main);" }}
+                                {% if form.payment_method.help_text %}
+                                    <div class="form-text text-muted mt-2"><i class="fa-solid fa-circle-info me-1"></i>{{ form.payment_method.help_text }}</div>
+                                {% endif %}
+                                {% for error in form.payment_method.errors %}
+                                    <div class="invalid-feedback d-block fw-600"><i class="fa-solid fa-circle-exclamation me-1"></i>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Payment Details Field -->
+                            <div class="col-12">
+                                <label id="payment-details-label" for="{{ form.payment_details.id_for_label }}" class="form-label fw-700" style="color: var(--text-main);">{{ form.payment_details.label }}</label>
+                                {{ form.payment_details|add_class:"form-control px-4 py-3"|attr:"style:font-weight:500;background:var(--bg-body);border:1.5px solid var(--glass-border);color:var(--text-main);" }}
+                                {% if form.payment_details.help_text %}
+                                    <div class="form-text text-muted mt-2"><i class="fa-solid fa-circle-info me-1"></i>{{ form.payment_details.help_text }}</div>
+                                {% endif %}
+                                {% for error in form.payment_details.errors %}
+                                    <div class="invalid-feedback d-block fw-600"><i class="fa-solid fa-circle-exclamation me-1"></i>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-5">
+                            <button type="submit" class="btn btn-primary py-3 rounded-pill fw-800 text-uppercase shadow-sm" style="background: var(--gradient-primary); border: none; letter-spacing: 0.5px;">
+                                <i class="fa-solid fa-paper-plane me-2"></i> Soumettre la demande
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert text-center border-0 rounded-4 p-5" style="background: rgba(245, 158, 11, 0.06);">
+                        <div class="rounded-circle d-inline-flex justify-content-center align-items-center mb-3" style="width: 80px; height: 80px; background: rgba(245, 158, 11, 0.1);">
+                            <i class="fa-solid fa-triangle-exclamation fs-1" style="color: var(--accent-warm);"></i>
+                        </div>
+                        <h4 class="fw-800 mb-2" style="color: var(--text-main);">Solde insuffisant</h4>
+                        <p class="text-muted fw-500 mb-0">Votre solde disponible (<strong>{{ wallet.balance|floatformat:0 }} FCFA</strong>) est inférieur au montant minimum de retrait requis (<strong>5000 FCFA</strong>).</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const methodSelect = document.getElementById("id_payment_method");
+        const detailsInput = document.getElementById("id_payment_details");
+        const detailsLabel = document.getElementById("payment-details-label");
+
+        function updateDetailsField() {
+            if (!methodSelect || !detailsInput || !detailsLabel) return;
+
+            const method = methodSelect.value;
+            if (method === 'wave' || method === 'orange_money' || method === 'moov_money') {
+                detailsLabel.textContent = "Numéro de téléphone " + methodSelect.options[methodSelect.selectedIndex].text;
+                detailsInput.placeholder = "Ex: +221 77 123 45 67";
+            } else {
+                detailsLabel.textContent = "Détails (Numéro/IBAN)";
+                detailsInput.placeholder = "Numéro de téléphone ou IBAN";
+            }
+        }
+
+        if (methodSelect) {
+            methodSelect.addEventListener("change", updateDetailsField);
+            updateDetailsField(); // Initialize on load
+        }
+    });
+</script>
+{% endblock %}

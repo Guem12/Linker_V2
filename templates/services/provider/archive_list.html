@@ -1,10 +1,10 @@
 {% extends 'user_dashboard_base.html' %}
 
-{% load humanize %}
+{% load fcfa_filters %}
 
 
 
-{% block title %}Archives des Missions | Linker{% endblock %}
+{% block title %}Missions Terminées | Linker{% endblock %}
 
 
 
@@ -41,9 +41,11 @@
 
             <div>
 
-                <h1 class="fw-800 text-gradient mb-1">Historique des Missions Terminées</h1>
+                <h1 class="fw-800 text-gradient mb-1">
+                    <i class="fa-solid fa-check-double me-2"></i>Missions Terminées
+                </h1>
 
-                <p class="mb-0" style="color: var(--text-muted);">Consultez vos missions achevées et vos archives.</p>
+                <p class="mb-0" style="color: var(--text-muted);">Consultez vos missions achevées avec succès.</p>
 
             </div>
 
@@ -61,7 +63,9 @@
 
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
 
-                <h5 class="fw-800 mb-0" style="color: var(--text-main);">Vos propositions</h5>
+                <h5 class="fw-800 mb-0" style="color: var(--text-main);">
+                    <i class="fa-solid fa-clipboard-check me-2" style="color: var(--primary);"></i>Missions réalisées
+                </h5>
 
                 <div class="position-relative" style="width: 100%; max-width: 350px;">
 
@@ -85,15 +89,13 @@
 
                             <th class="px-4 py-3 border-0">Mission</th>
 
-                            <th class="py-3 border-0">Envoyé le</th>
+                            <th class="py-3 border-0">Client</th>
 
-                            <th class="py-3 border-0">Budget/Délai</th>
+                            <th class="py-3 border-0">Budget</th>
 
-                            <th class="py-3 border-0">Aperçu message</th>
+                            <th class="py-3 border-0">Date fin</th>
 
                             <th class="py-3 border-0">Statut</th>
-
-                            <th class="px-4 py-3 border-0 text-end">Action</th>
 
                         </tr>
 
@@ -109,79 +111,31 @@
 
                                 <div class="fw-800 mb-0" style="color: var(--primary);">{{ proposal.service_request.title }}</div>
 
-                                <small style="color: var(--text-muted);">Client: {{ proposal.service_request.client.display_name }}</small>
+                            </td>
+
+                            <td>
+
+                                <div class="fw-600 small">{{ proposal.service_request.client.display_name }}</div>
+
+                            </td>
+
+                            <td>
+
+                                <div class="fw-700 text-primary small">{{ proposal.price_fcfa|fcfa }} FCFA</div>
 
                             </td>
 
                             <td class="small text-muted">
 
-                                {{ proposal.created_at|date:"d/m/Y" }}
+                                {{ proposal.service_request.updated_at|date:"d/m/Y" }}
 
                             </td>
 
                             <td>
 
-                                <div class="fw-700 text-primary small">{{ proposal.price_fcfa|intcomma }} FCFA</div>
-
-                                <div class="text-muted" style="font-size: 0.75rem;">{{ proposal.delivery_days }} jours</div>
-
-                            </td>
-
-                            <td>
-
-                                <div class="text-muted italic small line-clamp-1" style="max-width: 200px;">"{{ proposal.message|truncatechars:50 }}"</div>
-
-                            </td>
-
-                            <td>
-
-                                {% if proposal.service_request.status == 'terminee' %}
-
-                                    <span class="badge bg-soft-primary rounded-pill px-3 fw-700" style="color: var(--primary);">
-
-                                        Mission Terminée
-
-                                    </span>
-
-                                {% else %}
-
-                                    <span class="badge {% if proposal.status == 'accepted' %}bg-primary bg-opacity-10{% elif proposal.status == 'rejected' %}bg-soft-danger{% else %}bg-soft-indigo{% endif %} rounded-pill px-3 fw-700">
-
-                                        {{ proposal.get_status_display }}
-
-                                    </span>
-
-                                {% endif %}
-
-                            </td>
-
-                            <td class="px-4 text-end">
-
-                                {% if proposal.service_request.status == 'terminee' %}
-
-                                    <a href="{% url 'provider_dashboard' %}" class="btn btn-light btn-sm rounded-pill px-3 shadow-sm border-0" style="color: var(--primary);">
-
-                                        <i class="fa-solid fa-check-double me-1"></i>Achevée
-
-                                    </a>
-
-                                {% elif proposal.status == 'accepted' %}
-
-                                    <a href="{% url 'provider_start_conversation' proposal.service_request.client.id proposal.service_request.id %}" class="btn-discuss">
-
-                                        <i class="fa-solid fa-comments me-1"></i>Discuter
-
-                                    </a>
-
-                                {% else %}
-
-                                    <button class="btn btn-light btn-sm rounded-circle" disabled style="opacity: 0.5;">
-
-                                        <i class="fa-solid fa-eye" style="color: var(--text-dim);"></i>
-
-                                    </button>
-
-                                {% endif %}
+                                <span class="badge bg-success bg-opacity-10 rounded-pill px-3 fw-700" style="color: #10b981;">
+                                    <i class="fa-solid fa-check me-1"></i>Terminée
+                                </span>
 
                             </td>
 
@@ -193,11 +147,11 @@
 
                             <td colspan="5" class="text-center py-5">
 
-                                <i class="fa-solid fa-paper-plane fa-3x mb-3" style="color: var(--text-dim); opacity: 0.25;"></i>
+                                <i class="fa-solid fa-clipboard-check fa-3x mb-3" style="color: var(--text-dim); opacity: 0.25;"></i>
 
-                                <h5 class="fw-700" style="color: var(--text-muted);">Aucune proposition</h5>
+                                <h5 class="fw-700" style="color: var(--text-muted);">Aucune mission terminée</h5>
 
-                                <p class="small" style="color: var(--text-muted);">Vous n'avez pas encore envoyé de propositions pour ces missions.</p>
+                                <p class="small" style="color: var(--text-muted);">Vous n'avez pas encore terminé de missions.</p>
 
                             </td>
 

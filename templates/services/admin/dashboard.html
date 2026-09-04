@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Tableau de Bord | Linker Admin{% endblock %}
 
@@ -27,7 +28,7 @@ body.dark-mode .dash-hero {
 
 .dash-hero::after {
   content: ''; position: absolute; top: -50%; right: -10%; width: 400px; height: 400px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+  background:transparent
   border-radius: 50%;
 }
 
@@ -47,9 +48,11 @@ body.dark-mode .dash-hero {
 
 .card:hover {
   transform: translateY(-10px) scale(1.02);
-  border-color: var(--p-light);
-  box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.2);
 }
+.card-violet:hover { border-color: rgba(139,92,246,0.4); box-shadow: 0 20px 40px -15px rgba(139,92,246,0.25); }
+.card-blue:hover { border-color: rgba(59,130,246,0.4); box-shadow: 0 20px 40px -15px rgba(59,130,246,0.25); }
+.card-amber:hover { border-color: rgba(245,158,11,0.4); box-shadow: 0 20px 40px -15px rgba(245,158,11,0.25); }
+.card-rose:hover { border-color: rgba(244,63,94,0.4); box-shadow: 0 20px 40px -15px rgba(244,63,94,0.25); }
 
 .card-glow {
   position: absolute;
@@ -64,10 +67,10 @@ body.dark-mode .dash-hero {
   transition: opacity 0.4s;
 }
 
-.card-violet .card-glow { background: var(--p); }
-.card-blue .card-glow { background: var(--success); }
-.card-amber .card-glow { background: var(--warning); }
-.card-rose .card-glow { background: var(--danger); }
+.card-violet .card-glow { background: #8b5cf6; }
+.card-blue .card-glow { background: #3b82f6; }
+.card-amber .card-glow { background: #f59e0b; }
+.card-rose .card-glow { background: #f43f5e; }
 
 .card:hover .card-glow { opacity: 0.4; transform: scale(1.2); }
 
@@ -100,10 +103,10 @@ body.dark-mode .dash-hero {
 }
 .card:hover .icon { transform: rotate(-10deg) scale(1.1); }
 
-.card-violet .icon { color: var(--p); background: rgba(99,102,241,0.1); }
-.card-blue .icon { color: var(--success); background: rgba(59,130,246,0.1); }
-.card-amber .icon { color: var(--warning); background: rgba(245,158,11,0.1); }
-.card-rose .icon { color: var(--danger); background: rgba(239,68,68,0.1); }
+.card-violet .icon { color: #8b5cf6; background: rgba(139,92,246,0.1); }
+.card-blue .icon { color: #3b82f6; background: rgba(59,130,246,0.1); }
+.card-amber .icon { color: #f59e0b; background: rgba(245,158,11,0.1); }
+.card-rose .icon { color: #f43f5e; background: rgba(244,63,94,0.1); }
 
 .value {
   font-size: 1.8rem;
@@ -137,10 +140,25 @@ body.dark-mode .dash-hero {
   width: var(--width, 0%);
 }
 
-.card-violet .progress-bar { background: var(--gradient-primary); }
-.card-blue .progress-bar { background: var(--gradient-primary); }
-.card-amber .progress-bar { background: var(--gradient-primary); }
-.card-rose .progress-bar { background: var(--gradient-primary); }
+.card-violet .progress-bar { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.card-blue .progress-bar { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.card-amber .progress-bar { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.card-rose .progress-bar { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+
+.card-violet .value { color: #8b5cf6; }
+.card-blue .value { color: #3b82f6; }
+.card-amber .value { color: #f59e0b; }
+.card-rose .value { color: #f43f5e; }
+
+.card-violet .trend { color: #8b5cf6; }
+.card-blue .trend { color: #3b82f6; }
+.card-amber .trend { color: #f59e0b; }
+.card-rose .trend { color: #f43f5e; }
+
+.card-violet .label { color: #7c3aed; }
+.card-blue .label { color: #2563eb; }
+.card-amber .label { color: #d97706; }
+.card-rose .label { color: #e11d48; }
 
 .chart-card, .sec-card {
   background: var(--card);
@@ -226,15 +244,15 @@ body.dark-mode .dash-hero {
 }
 
 .legend-dot-open {
-  background: #6366f1;
+  background: #3b82f6;
 }
 
 .legend-dot-progress {
-  background: #d97706;
+  background: #f59e0b;
 }
 
 .legend-dot-completed {
-  background: #1d4ed8;
+  background: #10b981;
 }
 
 .section-card-header {
@@ -449,7 +467,7 @@ body.dark-mode .dash-hero {
           <span class="label">Utilisateurs Actifs</span>
           <div class="icon"><i class="fas fa-users"></i></div>
         </div>
-        <div class="value">{{ active_users_month|default:0|intcomma }}</div>
+        <div class="value">{{ active_users_month|default:0|fcfa }}</div>
         <div class="trend">+12.5% ce mois</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ user_active_percent|default:0 }}%;"></div>
@@ -465,7 +483,7 @@ body.dark-mode .dash-hero {
           <span class="label">Missions Ouvertes</span>
           <div class="icon"><i class="fas fa-rocket"></i></div>
         </div>
-        <div class="value">{{ open_requests|default:0|intcomma }}</div>
+        <div class="value">{{ open_requests|default:0|fcfa }}</div>
         <div class="trend">Statut Stable</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ request_open_percent|default:0 }}%;"></div>
@@ -482,7 +500,7 @@ body.dark-mode .dash-hero {
           <span class="label">Volume d'Affaires</span>
           <div class="icon"><i class="fas fa-wallet"></i></div>
         </div>
-        <div class="value big-value">{{ total_revenue|default:0|intcomma }}</div>
+        <div class="value big-value">{{ total_revenue|default:0|fcfa }}</div>
         <div class="trend">+8.2% croissance</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ request_completed_percent|default:0 }}%;"></div>
@@ -662,7 +680,7 @@ body.dark-mode .dash-hero {
             </div>
           </td>
           <td class="text-center"><div class="small fw-700 request-date">{{ req.created_at|date:"d M Y" }}</div></td>
-          <td class="text-center"><div class="fw-900 request-budget">{{ req.budget_fcfa|default:"0"|intcomma }} <small class="budget-currency">CFA</small></div></td>
+          <td class="text-center"><div class="fw-900 request-budget">{{ req.budget_fcfa|default:"0"|fcfa }} <small class="budget-currency">CFA</small></div></td>
           <td class="text-end pe-4">
             {% if req.status == 'ouverte' %}<span class="b-open">OUVERTE</span>
             {% elif req.status == 'en_cours' %}<span class="b-cours">EN COURS</span>
@@ -696,14 +714,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const tick   = '#94a3b8';
 
   const ctx = document.getElementById('activityChart').getContext('2d');
-  const g1 = ctx.createLinearGradient(0,0,0,300); g1.addColorStop(0,'rgba(99,102,241,.3)'); g1.addColorStop(1,'rgba(99,102,241,0)');
-  const g2 = ctx.createLinearGradient(0,0,0,300); g2.addColorStop(0,'rgba(59,130,246,.3)'); g2.addColorStop(1,'rgba(59,130,246,0)');
+  const g1 = ctx.createLinearGradient(0,0,0,300); g1.addColorStop(0,'rgba(59,130,246,.25)'); g1.addColorStop(1,'rgba(59,130,246,0)');
+  const g2 = ctx.createLinearGradient(0,0,0,300); g2.addColorStop(0,'rgba(245,158,11,.25)'); g2.addColorStop(1,'rgba(245,158,11,0)');
 
   new Chart(ctx, {
     type:'line',
     data:{ labels, datasets:[
-      { label:'Inscriptions', data:uData, borderColor:'#6366f1', backgroundColor:g1, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 },
-      { label:'Demandes', data:rData, borderColor:'#3b82f6', backgroundColor:g2, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 }
+      { label:'Inscriptions', data:uData, borderColor:'#3b82f6', backgroundColor:g1, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 },
+      { label:'Demandes', data:rData, borderColor:'#f59e0b', backgroundColor:g2, borderWidth:2.5, fill:true, tension:.4, pointRadius:0, pointHoverRadius:5 }
     ]},
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{display:false}, tooltip:{mode:'index',intersect:false,padding:10,cornerRadius:10} },
@@ -724,7 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
       labels:['Ouvertes','En cours','Terminées'],
       datasets:[{ 
         data: statusData,
-        backgroundColor:['#6366f1','#d97706','#1d4ed8'],
+        backgroundColor:['#3b82f6','#f59e0b','#10b981'],
         borderWidth:0, 
         hoverOffset:6
       }]

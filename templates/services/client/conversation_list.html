@@ -61,15 +61,11 @@
 
             <!-- Avatar -->
             <div class="conv-avatar-wrap">
-              <div class="conv-avatar">
-                {% if conversation.provider.avatar %}
-                  <img src="{{ conversation.provider.avatar.url }}" alt="{{ conversation.provider.get_full_name }}">
+              <div class="conv-avatar" style="background: var(--primary, #3b82f6); color: white; font-weight: 800;">
+                {% if conversation.provider.first_name and conversation.provider.last_name %}
+                  {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
                 {% else %}
-                  {% if conversation.provider.first_name %}
-                    {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
-                  {% else %}
-                    {{ conversation.provider.display_name|slice:":2"|upper }}
-                  {% endif %}
+                  {{ conversation.provider.display_name|slice:":2"|upper }}
                 {% endif %}
               </div>
               <span class="conv-online-dot {% if not conversation.provider.is_online %}d-none{% endif %}" data-presence-user="{{ conversation.provider.id }}" data-presence-type="dot"></span>

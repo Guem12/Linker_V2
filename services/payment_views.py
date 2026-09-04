@@ -141,6 +141,14 @@ class PaymentSimulatorView(LoginRequiredMixin, View):
                 txn.status = Transaction.Status.SUCCESS
                 txn.save()
                 
+                # Créditer le wallet plateforme (100% = pas de commission sur abonnement)
+                if txn.amount and txn.amount > 0:
+                    from .models import PlatformWallet
+                    platform_wallet = PlatformWallet.get_wallet()
+                    platform_wallet.balance += txn.amount
+                    platform_wallet.total_earned += txn.amount
+                    platform_wallet.save(update_fields=['balance', 'total_earned'])
+                
                 # Activer l'abonnement
                 if txn.subscription_ref:
                     # Désactiver les anciens abonnements
@@ -349,6 +357,14 @@ class DemoActivateSubscriptionView(LoginRequiredMixin, View):
             subscription_ref=subscription
         )
         
+        # Créditer le wallet plateforme (100% = pas de commission sur abonnement)
+        if plan.price_fcfa and plan.price_fcfa > 0:
+            from .models import PlatformWallet
+            platform_wallet = PlatformWallet.get_wallet()
+            platform_wallet.balance += plan.price_fcfa
+            platform_wallet.total_earned += plan.price_fcfa
+            platform_wallet.save(update_fields=['balance', 'total_earned'])
+        
         from .models import Notification
         Notification.objects.create(
             user=request.user,
@@ -377,25 +393,100 @@ class DownloadReceiptView(LoginRequiredMixin, View):
         })
         
         try:
-            import weasyprint
-            html = weasyprint.HTML(string=html_string, base_url=request.build_absolute_uri('/'))
-            pdf = html.write_pdf()
+            from io import BytesIO
+            from xhtml2pdf import pisa
+            from xhtml2pdf.document import pisaDocument
             
-            response = HttpResponse(pdf, content_type='application/pdf')
+            result = BytesIO()
+            pdf = pisa.pisaDocument(
+                src=BytesIO(html_string.encode('utf-8')),
+                dest=result,
+                encoding='utf-8'
+            )
+            
+            if pdf.err:
+                messages.error(request, "Erreur lors de la génération du PDF.")
+                return redirect('transaction_history')
+            
+            response = HttpResponse(result.getvalue(), content_type='application/pdf')
             response['Content-Disposition'] = f'attachment; filename="Recu_Linker_{transaction.payment_id or transaction.id}.pdf"'
             return response
-        except (OSError, ImportError):
-            try:
-                from io import BytesIO
-                from xhtml2pdf import pisa
-                result = BytesIO()
-                pdf = pisa.pisaDocument(BytesIO(html_string.encode("utf-8")), result)
-                if not pdf.err:
-                    response = HttpResponse(result.getvalue(), content_type='application/pdf')
-                    response['Content-Disposition'] = f'attachment; filename="Recu_Linker_{transaction.payment_id or transaction.id}.pdf"'
-                    return response
-            except Exception as e:
-                pass
             
-            messages.error(request, "La génération de PDF n'est pas disponible sur ce serveur.")
+        except Exception as e:
+            import traceback
+            print(f"PDF generation error: {traceback.format_exc()}")
+            messages.error(request, f"Erreur de génération PDF: {str(e)}")
             return redirect('transaction_history')
+
+
+class ClientWithdrawalCreateView(LoginRequiredMixin, View):
+    """Permet au client de demander un retrait de ses fonds disponibles."""
+    def get(self, request):
+        from .models import WithdrawalRequest
+        from .forms import WithdrawalRequestForm
+        wallet, _ = Wallet.objects.get_or_create(user=request.user)
+        form = WithdrawalRequestForm()
+        return render(request, 'services/client/withdrawal_form.html', {
+            'form': form,
+            'wallet': wallet
+        })
+
+    def post(self, request):
+        from .models import WithdrawalRequest, ActivityLog, Notification
+        from .forms import WithdrawalRequestForm
+        wallet, _ = Wallet.objects.get_or_create(user=request.user)
+        form = WithdrawalRequestForm(request.POST)
+        
+        if form.is_valid():
+            amount = form.cleaned_data['amount']
+            
+            if amount > wallet.balance:
+                messages.error(request, "Fonds insuffisants pour ce retrait.")
+                return render(request, 'services/client/withdrawal_form.html', {
+                    'form': form,
+                    'wallet': wallet
+                })
+            
+            # Déduire du solde
+            wallet.balance -= amount
+            wallet.save()
+            
+            # Créer la demande de retrait
+            withdrawal = form.save(commit=False)
+            withdrawal.provider = request.user
+            
+            # Mode hybride : auto-approuver si < 50,000 FCFA
+            if amount < WithdrawalRequest.AUTO_APPROVAL_THRESHOLD:
+                withdrawal.status = WithdrawalRequest.Status.AUTO_APPROVED
+                withdrawal.is_auto_approved = True
+                withdrawal.processed_at = timezone.now()
+                msg = f"Votre retrait de {amount} FCFA a été approuvé automatiquement et sera traité sous 24h."
+                action_log = "Retrait auto-approuvé"
+            else:
+                withdrawal.status = WithdrawalRequest.Status.PENDING
+                msg = f"Votre demande de retrait de {amount} FCFA est en attente d'approbation par l'administrateur."
+                action_log = "Demande de retrait client"
+            
+            withdrawal.save()
+            
+            ActivityLog.objects.create(
+                user=request.user,
+                action=action_log,
+                description=f"A demandé un retrait de {amount} FCFA via {withdrawal.get_payment_method_display()}."
+            )
+            
+            Notification.objects.create(
+                user=request.user,
+                type=Notification.NotificationType.PAYMENT_RECEIVED,
+                title="Demande de retrait enregistrée",
+                message=msg,
+                link="/services/transactions/"
+            )
+            
+            messages.success(request, msg)
+            return redirect('transaction_history')
+        
+        return render(request, 'services/client/withdrawal_form.html', {
+            'form': form,
+            'wallet': wallet
+        })

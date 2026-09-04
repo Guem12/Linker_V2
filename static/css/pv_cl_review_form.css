@@ -116,20 +116,18 @@
 
         display: none;
 
-    }
-
-    
-
-    .rating-label {
-
+    }    .rating-label {
         font-size: 2.5rem;
-
-        color: #e2e8f0;
-
+        color: #cbd5e1;
         cursor: pointer;
-
-        transition: all 0.2s ease;
-
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        padding: 8px;
+        border-radius: 8px;
+    }
+    
+    .rating-label:hover {
+        color: #fbbf24;
+        transform: scale(1.2);
     }
 
     
@@ -138,22 +136,14 @@
 
         color: var(--text-main);
 
-    }
-
-
-
-    .rating-group input[type="radio"]:checked ~ .rating-label,
-
+    }    .rating-group input[type="radio"]:checked ~ .rating-label,
     .rating-group label:hover,
-
     .rating-group label:hover ~ label {
-
         color: #fbbf24;
-
         transform: scale(1.15);
-
-        text-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
-
+        text-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+        background: rgba(251, 191, 36, 0.1);
+        border-radius: 8px;
     }
 
     

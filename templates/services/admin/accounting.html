@@ -1,19 +1,20 @@
 {% extends 'services/admin/admin_base.html' %}
-{% load humanize %}
+{% load fcfa_filters %}
 {% block title %}Comptabilité | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
 .page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
-.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);animation:orb 5s ease-in-out infinite;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:transparentanimation:orb 5s ease-in-out infinite;}
 @keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
-.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;transition:transform .2s;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;transition:transform .2s;overflow:hidden;}
 .kpi-card:hover{transform:translateY(-3px);}
 .kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
-.kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
-.kpi-value.blue-green{color:#3b82f6;}
+.kpi-value{font-size:1.4rem;font-weight:900;color:var(--txt);word-break:break-all;line-height:1.2;}
+.kpi-value.blue-green{color:#374151;}
 .kpi-value.amber{color:#f59e0b;}
 .kpi-value.purple{color:var(--p);}
+.kpi-value .unit{font-size:.65rem;font-weight:700;}
 .settings-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
 .tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
 .tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
@@ -27,7 +28,7 @@
   <div class="position-relative" style="z-index:1;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
       <div>
-        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#93c5fd;font-size:.6rem;"><i class="fas fa-calculator me-1"></i>COMPTABILITÉ</span>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#d1d5db;font-size:.6rem;"><i class="fas fa-calculator me-1"></i>COMPTABILITÉ</span>
         <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Comptabilité &amp; Commissions</h1>
         <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Suivi des revenus, commissions et paramétrage financier.</p>
       </div>
@@ -40,55 +41,59 @@
 <div class="row g-3 mb-4">
   <div class="col-md-3">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-coins me-1"></i>Revenu total (libéré)</div>
-      <div class="kpi-value blue-green">{{ total_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-chart-pie me-1"></i>Revenus totaux</div>
+      <div class="kpi-value blue-green" style="font-size:1.3rem;">{{ grand_total_revenue|fcfa }} <span class="unit">FCFA</span></div>
+      <div class="small fw-600 text-muted mt-1">Commissions + Abonnements</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.05s;">
-      <div class="kpi-label"><i class="fas fa-percent me-1"></i>Commissions perçues</div>
-      <div class="kpi-value amber">{{ total_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-hand-holding-usd me-1"></i>Commissions missions</div>
+      <div class="kpi-value amber">{{ total_commissions|fcfa }} <span class="unit">FCFA</span></div>
+      <div class="small fw-600 text-muted mt-1">{{ transaction_count }} transaction(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.1s;">
-      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Net versé prestataires</div>
-      <div class="kpi-value purple">{{ total_net_paid|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-crown me-1"></i>Revenus abonnements</div>
+      <div class="kpi-value" style="color:#8b5cf6;">{{ total_subscription_revenue|fcfa }} <span class="unit">FCFA</span></div>
+      <div class="small fw-600 text-muted mt-1">{{ active_subscriptions }} actif(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.15s;">
-      <div class="kpi-label"><i class="fas fa-exchange-alt me-1"></i>Transactions libérées</div>
-      <div class="kpi-value">{{ transaction_count|intcomma }}</div>
+      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Net versé aux prestataires</div>
+      <div class="kpi-value purple">{{ total_net_paid|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
 </div>
 
-{# ── KPIs Mensuels & Annuels + Taux ── #}
+{# ── KPIs Mensuels & Annuels ── #}
 <div class="row g-3 mb-4">
   <div class="col-md-3">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Revenu ce mois</div>
-      <div class="kpi-value blue-green">{{ month_released|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Missions ce mois</div>
+      <div class="kpi-value blue-green">{{ month_released|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">{{ month_transactions }} transaction(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.05s;">
-      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Commission ce mois</div>
-      <div class="kpi-value amber">{{ month_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Abonnements ce mois</div>
+      <div class="kpi-value" style="color:#8b5cf6;">{{ month_subscription_revenue|fcfa }} <span class="unit">FCFA</span></div>
+      <div class="small fw-600 text-muted mt-1">{{ month_subscription_count }} souscription(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.1s;">
-      <div class="kpi-label"><i class="fas fa-calendar-alt me-1"></i>Commission cette année</div>
-      <div class="kpi-value amber">{{ year_commissions|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-calendar-alt me-1"></i>Commissions cette année</div>
+      <div class="kpi-value amber">{{ year_commissions|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.15s;">
-      <div class="kpi-label"><i class="fas fa-file-invoice me-1"></i>Transactions libérées</div>
-      <div class="kpi-value blue-green">{{ total_invoiced|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-label"><i class="fas fa-money-check-alt me-1"></i>Net versé ce mois</div>
+      <div class="kpi-value purple">{{ month_net_paid|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
 </div>
@@ -97,11 +102,21 @@
 <div class="row g-3 mb-4">
   <div class="col-md-4">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde wallet plateforme</div>
-      <div class="kpi-value blue-green" style="font-size:2rem;">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
-      <div class="d-flex justify-content-between small fw-600 text-muted mt-2">
-        <span>Total gagné : {{ wallet.total_earned|floatformat:0|intcomma }} F</span>
-        <span>Total viré : {{ wallet.total_withdrawn|floatformat:0|intcomma }} F</span>
+      <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde disponible de la plateforme</div>
+      <div class="kpi-value blue-green" style="font-size:1.6rem;">{{ wallet.balance|fcfa }} <span class="unit">FCFA</span></div>
+      <div class="small fw-600 text-muted mt-2">
+        <div class="d-flex justify-content-between mb-1">
+          <span>Commissions missions :</span>
+          <span class="fw-700" style="color:#f59e0b;">{{ total_commissions|fcfa }} F</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span>Revenus abonnements :</span>
+          <span class="fw-700" style="color:#8b5cf6;">{{ total_subscription_revenue|fcfa }} F</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span>Montant retiré :</span>
+          <span class="fw-700" style="color:#ef4444;">{{ wallet.total_withdrawn|fcfa }} F</span>
+        </div>
       </div>
       <a href="{% url 'admin_platform_payouts' %}" class="btn btn-primary btn-sm fw-700 rounded-3 mt-3 px-3">
         <i class="fas fa-university me-1"></i> Retirer en banque
@@ -112,15 +127,27 @@
     <div class="settings-card animate-up">
       <h6 class="fw-800 mb-3"><i class="fas fa-sliders-h me-2 text-primary"></i>Taux de commission</h6>
       <div class="d-flex align-items-center gap-3 mb-3">
-        <div class="kpi-value blue-green" style="font-size:2rem;">{{ commission_rate|floatformat:1 }}%</div>
+        <div class="kpi-value blue-green" style="font-size:1.8rem;">{{ commission_rate_percentage|floatformat:1 }}%</div>
       </div>
       <form method="POST" action="{% url 'admin_update_commission_rate' %}" class="d-flex gap-2 align-items-end">
         {% csrf_token %}
         <div class="flex-grow-1">
-          <input type="text" name="commission_rate" class="form-control" placeholder="Ex : 0.12 pour 12 %" required step="0.001" min="0" max="1">
+          <input type="text" name="commission_rate" class="form-control" placeholder="Ex. : 0,12 pour 12 %" required step="0.001" min="0" max="1">
         </div>
         <button type="submit" class="btn btn-primary fw-700 rounded-3 px-4"><i class="fas fa-save me-1"></i></button>
       </form>
+    </div>
+  </div>
+</div>
+
+{# ── Graphique évolution ── #}
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="kpi-card animate-up">
+      <h6 class="fw-800 mb-3"><i class="fas fa-chart-line me-2 text-primary"></i>Évolution des commissions</h6>
+      <div style="position:relative;height:280px;">
+        <canvas id="commissionChart"></canvas>
+      </div>
     </div>
   </div>
 </div>
@@ -144,10 +171,10 @@
           <td class="ps-4 fw-700" style="color:var(--p);">#{{ txn.id }}</td>
           <td><div class="small fw-700">{{ txn.created_at|date:"d M Y, H:i" }}</div></td>
           <td><div class="fw-700 small">{{ txn.user.get_full_name|default:txn.user.username }}</div></td>
-          <td class="text-center fw-800">{{ txn.amount|intcomma }} <small>FCFA</small></td>
-          <td class="text-center"><span class="badge bg-soft-amber text-amber fw-700">{{ txn.commission_rate|floatformat:1 }}%</span></td>
-          <td class="text-center fw-800" style="color:#f59e0b;">{{ txn.commission_fcfa|intcomma }} <small>FCFA</small></td>
-          <td class="text-center fw-800" style="color:#3b82f6;">{{ txn.net_amount|floatformat:0|intcomma }} <small>FCFA</small></td>
+          <td class="text-center fw-800">{{ txn.amount|fcfa }} <span class="unit">FCFA</span></td>
+          <td class="text-center"><span class="badge bg-soft-amber text-amber fw-700">{{ txn.commission_rate_percentage }}%</span></td>
+          <td class="text-center fw-800" style="color:#f59e0b;">{{ txn.commission_fcfa|fcfa }} <span class="unit">FCFA</span></td>
+          <td class="text-center fw-800" style="color:#374151;">{{ txn.net_amount|fcfa }} <span class="unit">FCFA</span></td>
           <td><div class="small fw-600 text-muted">{{ txn.service_request.title|truncatechars:30|default:"—" }}</div></td>
         </tr>
         {% empty %}
@@ -157,4 +184,80 @@
     </table>
   </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const ctx = document.getElementById('commissionChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [
+        {
+          label: 'Revenus missions (FCFA)',
+          data: {{ chart_revenus|safe }},
+          backgroundColor: 'rgba(59,130,246,0.15)',
+          borderColor: 'rgba(59,130,246,0.8)',
+          borderWidth: 2,
+          borderRadius: 6,
+          order: 3,
+        },
+        {
+          label: 'Commissions missions (FCFA)',
+          data: {{ chart_commissions|safe }},
+          backgroundColor: 'rgba(245,158,11,0.2)',
+          borderColor: 'rgba(245,158,11,0.9)',
+          borderWidth: 2,
+          borderRadius: 6,
+          order: 2,
+        },
+        {
+          label: 'Abonnements (FCFA)',
+          data: {{ chart_subscriptions|safe }},
+          backgroundColor: 'rgba(139,92,246,0.2)',
+          borderColor: 'rgba(139,92,246,0.9)',
+          borderWidth: 2,
+          borderRadius: 6,
+          order: 1,
+        },
+        {
+          label: 'Transactions',
+          data: {{ chart_transactions|safe }},
+          type: 'line',
+          borderColor: 'rgba(16,185,129,0.9)',
+          backgroundColor: 'rgba(16,185,129,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: 'rgba(16,185,129,1)',
+          fill: true,
+          yAxisID: 'y1',
+          order: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, padding: 15, font: { size: 11, weight: '600' } } },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              if (ctx.dataset.yAxisID === 'y1') return ctx.dataset.label + ': ' + ctx.parsed.y;
+              return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('fr-FR') + ' FCFA';
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } },
+        y: { position: 'left', grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 }, callback: function(v) { return v.toLocaleString('fr-FR'); } } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, stepSize: 1 } },
+      },
+    },
+  });
+});
+</script>
 {% endblock %}

@@ -1,6 +1,7 @@
 {% extends 'user_dashboard_base.html' %}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Mes Propositions | Linker{% endblock %}
 
@@ -114,7 +115,7 @@
                     <p class="pp-message">"{{ proposal.message|truncatechars:130 }}"</p>
 
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                        <span class="pp-chip pp-chip-price"><i class="fa-solid fa-coins me-1"></i>{{ proposal.price_fcfa|intcomma }} FCFA</span>
+                        <span class="pp-chip pp-chip-price"><i class="fa-solid fa-coins me-1"></i>{{ proposal.price_fcfa|fcfa }} FCFA</span>
                         <span class="pp-chip pp-chip-time"><i class="fa-solid fa-clock me-1"></i>{{ proposal.delivery_days }} jours</span>
 
                         {% if proposal.service_request.status == 'terminee' %}

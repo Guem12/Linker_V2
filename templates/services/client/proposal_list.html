@@ -142,6 +142,14 @@
 
                             </div>
 
+                            <!-- Commission Info -->
+                            <div class="p-2 rounded-3 mb-3" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.15);">
+                                <div class="d-flex align-items-center">
+                                    <i class="fa-solid fa-percent text-success me-2" style="font-size: 0.75rem;"></i>
+                                    <span class="small fw-600" style="color: #10b981;">Commission Linker : 10%</span>
+                                </div>
+                            </div>
+
                             <form action="{% url 'payment_project_initiate' service_request.id %}" method="post">
 
                                 {% csrf_token %}
@@ -240,18 +248,14 @@
                         <!-- Left: Provider -->
                         <div class="d-flex align-items-center gap-3 mb-3 mb-md-0">
                             <div class="position-relative">
-                                <div class="avatar-container shadow-sm" style="width: 65px; height: 65px; border: 2px solid var(--glass-border);">
-                                    {% if proposal.provider.avatar %}
-                                        <img src="{{ proposal.provider.avatar.url }}" class="avatar-img">
-                                    {% else %}
-                                        <div class="avatar-fallback">
-                                            {% if proposal.provider.first_name and proposal.provider.last_name %}
-                                                {{ proposal.provider.first_name|slice:":1"|upper }}{{ proposal.provider.last_name|slice:":1"|upper }}
-                                            {% else %}
-                                                {{ proposal.provider.display_name|slice:":2"|upper }}
-                                            {% endif %}
-                                        </div>
-                                    {% endif %}
+                                <div class="avatar-container shadow-sm" style="width: 65px; height: 65px; border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                                    <div class="avatar-fallback text-white" style="font-size: 1.3rem;">
+                                        {% if proposal.provider.first_name and proposal.provider.last_name %}
+                                            {{ proposal.provider.first_name|slice:":1"|upper }}{{ proposal.provider.last_name|slice:":1"|upper }}
+                                        {% else %}
+                                            {{ proposal.provider.display_name|slice:":2"|upper }}
+                                        {% endif %}
+                                    </div>
                                 </div>
                                 <div class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width: 14px; height: 14px;"></div>
                             </div>
@@ -283,7 +287,7 @@
                     <!-- MESSAGE -->
                     <div class="bg-soft-primary p-4 rounded-4 mb-4 position-relative border border-primary border-opacity-10">
                         <i class="fa-solid fa-quote-left fa-2x position-absolute top-0 start-0 translate-middle text-primary opacity-25 ms-4 mt-2"></i>
-                        <p class="mb-0 text-muted position-relative z-1" style="font-size: 0.95rem; line-height: 1.6;">
+                        <p class="mb-0 position-relative z-1" style="font-size: 0.95rem; line-height: 1.6; color: #1e293b;">
                             {{ proposal.message }}
                         </p>
                     </div>

@@ -1,5 +1,6 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Commander : {{ offer.title }} | Linker{% endblock %}
 
@@ -77,16 +78,27 @@
                             </li>
                         </ul>
                         
+                        <!-- Commission Info -->
+                        <div class="p-3 rounded-3 mb-3" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="fa-solid fa-percent text-success me-2"></i>
+                                <span class="fw-700 small" style="color: #10b981;">Commission Linker : 10%</span>
+                            </div>
+                            <div class="small" style="color: var(--text-muted);">
+                                Le prestataire recevra <strong>{{ offer.price_fcfa|fcfa }} FCFA</strong> après déduction.
+                            </div>
+                        </div>
+
                         <div class="border-top pt-4 mb-4" style="border-color: var(--glass-border) !important;">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="fw-800 text-uppercase" style="color: var(--text-muted); font-size: 0.8rem;">Total à payer</span>
-                                <h3 class="fw-900 mb-0" style="color: var(--text-main);">{{ offer.price_fcfa|intcomma }} <small class="fs-6">FCFA</small></h3>
+                                <h3 class="fw-900 mb-0" style="color: var(--text-main);">{{ offer.price_fcfa|fcfa }} <small class="fs-6">FCFA</small></h3>
                             </div>
                         </div>
 
                         <div class="d-grid">
                             <button type="submit" form="checkout-form" class="btn btn-lg rounded-pill fw-800 shadow-sm text-white py-3 d-flex justify-content-center align-items-center gap-2" style="background: var(--gradient-success); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 10px 20px rgba(59,130,246,0.2)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-sm)'">
-                                <i class="fa-solid fa-lock"></i> Payer {{ offer.price_fcfa|intcomma }} FCFA
+                                <i class="fa-solid fa-lock"></i> Payer {{ offer.price_fcfa|fcfa }} FCFA
                             </button>
                         </div>
                         

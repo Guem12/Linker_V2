@@ -1,18 +1,19 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Abonnements de {{ user.get_full_name|default:user.display_name }} | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
-.user-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(99,102,241,.15); }
+.user-hero { background: var(--gradient-primary); border-radius: 24px; padding: 2.5rem; margin-bottom: 2.5rem; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(55,65,81,.15); }
 body.dark-mode .user-hero { background: var(--gradient-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
 
 .sub-table { background: var(--card); border: 1px solid var(--border); border-radius: 18px;  box-shadow: var(--shadow); }
 .sub-table thead { background: var(--gradient-primary); }
 .sub-table th { color: #fff; font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; padding: 1rem 1.25rem; }
 .sub-table td { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
-.sub-table tbody tr:hover { background: rgba(99,102,241,.03); }
+.sub-table tbody tr:hover { background: rgba(55,65,81,.03); }
 
 .badge-active { background: rgba(4,120,87,.18); color: var(--success); padding: .4rem .8rem; border-radius: 20px; font-weight: 700; font-size: .7rem; }
 .badge-expired { background: rgba(220,38,38,.12); color: var(--danger); padding: .4rem .8rem; border-radius: 20px; font-weight: 700; font-size: .7rem; }
@@ -29,7 +30,7 @@ body.dark-mode .user-hero { background: var(--gradient-primary); box-shadow: 0 1
           {{ user.display_name|slice:":1"|upper }}
         </div>
         <div>
-          <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(139,92,246,.2); color: #c4b5fd; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Abonnements</span>
+          <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background: rgba(55,65,81,.1); color: #6b7280; font-size: .6rem; letter-spacing: .1em;"><i class="fas fa-gem me-1"></i>Abonnements</span>
           <h1 class="admin-title mb-1" style="color: #fff !important; font-size: 2rem;">{{ user.get_full_name|default:user.display_name }}</h1>
           <p class="mb-0" style="color: rgba(199,210,254,.7); font-weight: 500; font-size: .9rem;">{{ user.email }} · {{ user.get_role_display }}</p>
         </div>
@@ -62,7 +63,7 @@ body.dark-mode .user-hero { background: var(--gradient-primary); box-shadow: 0 1
               <div class="small" style="color: var(--txt-m);">{{ subscription.plan.duration_days }} jours</div>
             </td>
             <td>
-              <div class="fw-700" style="color: var(--txt);">{{ subscription.plan.price_fcfa|intcomma }} FCFA</div>
+              <div class="fw-700" style="color: var(--txt);">{{ subscription.plan.price_fcfa|fcfa }} FCFA</div>
             </td>
             <td>{{ subscription.start_date|date:"d/m/Y H:i" }}</td>
             <td>{{ subscription.end_date|date:"d/m/Y H:i" }}</td>

@@ -36,7 +36,7 @@
   <div class="position-relative" style="z-index:1;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
       <div>
-        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(167,139,250,.2);color:#c4b5fd;font-size:.6rem;">
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(167,139,250,.2);color:#6b7280;font-size:.6rem;">
           <i class="fas fa-cog me-1"></i>CONFIGURATION
         </span>
         <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Paramètres &amp; Compte</h1>
@@ -302,7 +302,7 @@
           </div>
         </div>
 
-        <div class="settings-card" style="background:var(--p-glow);border-color:rgba(99,102,241,.2);">
+        <div class="settings-card" style="background:var(--p-glow);border-color:rgba(55,65,81,.2);">
           <h6 class="fw-800 mb-2" style="color:var(--p);">
             <i class="fas fa-info-circle me-2"></i>Dernière connexion
           </h6>
@@ -532,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const val = this.value;
       const score = evaluateStrength(val);
       const pct   = Math.min(100, score * 20);
-      const colors = ['#ef4444','#F59E0B','#eab308','#22c55e','#3b82f6'];
+      const colors = ['#ef4444','#F59E0B','#eab308','#22c55e','#374151'];
       const labels = ['Très faible','Faible','Moyen','Fort','Très fort'];
       fillBar.style.width = pct + '%';
       fillBar.style.background = colors[Math.max(score-1,0)];
@@ -546,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!confirmInput || !confirmInput.value) { matchLabel.textContent = ''; return; }
     const match = pwdInput.value === confirmInput.value;
     matchLabel.textContent = match ? '✅ Les mots de passe correspondent.' : '❌ Les mots de passe ne correspondent pas.';
-    matchLabel.style.color = match ? '#3b82f6' : '#ef4444';
+    matchLabel.style.color = match ? '#374151' : '#ef4444';
     if (submitBtn) submitBtn.disabled = !match;
   }
 

@@ -6,7 +6,7 @@
 {% block body_class %}admin-mode{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/admin_base.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin_base.css' %}?v=anthracite-v1">
 {% endblock %}
 
 {% block navbar %}{% endblock %}
@@ -49,7 +49,6 @@
       <aside id="sidebar">
         <div class="sb-brand d-flex justify-content-between align-items-center w-100">
           <div class="d-flex align-items-center gap-2">
-            <img src="{% static 'images/logo_linker_transparent.png' %}" alt="Linker" class="sb-brand-logo" style="width: 36px; height: 36px; object-fit: contain;">
             <div class="sb-brand-text">LINKER</div>
           </div>
           <button class="btn btn-link text-muted d-lg-none p-0 border-0" id="sb-close-btn" aria-label="Close sidebar">
@@ -63,10 +62,12 @@
           <a href="{% url 'admin_dashboard' %}" class="sb-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
             <span><i class="fa-solid fa-house"></i> <span data-i18n="nav.dashboard">Tableau de bord</span></span>
           </a>
+          {% if request.user.is_superuser %}
           <a href="{% url 'admin_analytics' %}" class="sb-item {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
             <span><i class="fa-solid fa-chart-pie"></i> <span data-i18n="nav.analytics">Statistiques Plateforme</span></span>
             <span class="badge rounded-pill badge-live">LIVE</span>
           </a>
+          {% endif %}
 
           <!-- PERFORMANCE -->
           <div class="sb-section" data-i18n="nav.performance">Performance</div>
@@ -86,7 +87,9 @@
           <ul class="sb-sub">
             <li><a href="{% url 'admin_users' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users' %}active{% elif user_obj and user_obj.role == 'CLIENT' %}active{% endif %}"><i class="fa-solid fa-user-group"></i> <span data-i18n="nav.clients">Clients</span></a></li>
             <li><a href="{% url 'admin_providers' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_providers' %}active{% elif user_obj and user_obj.role == 'PRESTATAIRE' %}active{% endif %}"><i class="fa-solid fa-tools"></i> <span data-i18n="nav.providers">Prestataires</span></a></li>
+            {% if request.user.is_superuser %}
             <li><a href="{% url 'admin_admins' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_admins' %}active{% elif user_obj and user_obj.role == 'ADMIN' %}active{% endif %}"><i class="fa-solid fa-crown"></i> <span>Admins</span></a></li>
+            {% endif %}
             <li><a href="{% url 'admin_users_suspended' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users_suspended' %}active{% endif %}"><i class="fa-solid fa-user-slash"></i> <span>Comptes Suspendus</span></a></li>
             <li><a href="{% url 'admin_users_deleted' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users_deleted' %}active{% endif %}"><i class="fa-solid fa-trash-alt"></i> <span>Comptes Supprimés</span></a></li>
             <li><a href="{% url 'admin_verifications' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_verifications' %}active{% endif %}"><i class="fa-solid fa-shield-halved"></i> <span>Vérifications</span></a></li>
@@ -102,11 +105,12 @@
             <li><a href="{% url 'admin_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_requests' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
 
             <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
-            <li><a href="{% url 'admin_withdrawals' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_withdrawals' %}active{% endif %}"><i class="fa-solid fa-money-bill-transfer"></i> <span>Demandes de Retrait</span></a></li>
             {% if request.user.is_superuser %}
-            <li><a href="{% url 'admin_subscription_plans' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_subscription_plans' %}active{% endif %}"><i class="fa-solid fa-gem"></i> <span>Abonnements</span></a></li>
-            {% endif %}
+            <li><a href="{% url 'admin_withdrawals' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_withdrawals' %}active{% endif %}"><i class="fa-solid fa-money-bill-transfer"></i> <span>Demandes de Retrait</span></a></li>
+            <li><a href="{% url 'admin_subscription_dashboard' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_subscription_dashboard' %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> <span>Revenus Abonnements</span></a></li>
+            <li><a href="{% url 'admin_subscription_plans' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_subscription_plans' %}active{% endif %}"><i class="fa-solid fa-gem"></i> <span>Gestion Plans</span></a></li>
             <li><a href="{% url 'admin_accounting' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_accounting' %}active{% endif %}"><i class="fa-solid fa-calculator"></i> <span>Comptabilité &amp; Commissions</span></a></li>
+            {% endif %}
           </ul>
 
           <!-- SÉCURITÉ -->
@@ -119,12 +123,12 @@
             <li><a href="{% url 'admin_reports' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
             <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_dispute_list' %}active{% endif %}"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
             <li><a href="{% url 'admin_conversations' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_conversations' %}active{% endif %}"><i class="fa-solid fa-comments"></i> <span>Conversations</span></a></li>
-            <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_fraud' %}active{% endif %}"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
-            <li><a href="{% url 'admin_support_tickets' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_support_tickets' %}active{% endif %}"><i class="fa-solid fa-headset"></i> <span data-i18n="nav.support">Tickets Support</span></a></li>
-            <li><a href="{% url 'admin_sla_performance' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_sla_performance' %}active{% endif %}"><i class="fa-solid fa-stopwatch"></i> <span>Performance SLA</span></a></li>
             {% if request.user.is_superuser %}
+            <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_fraud' %}active{% endif %}"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
+            <li><a href="{% url 'admin_sla_performance' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_sla_performance' %}active{% endif %}"><i class="fa-solid fa-stopwatch"></i> <span>Performance SLA</span></a></li>
             <li><a href="{% url 'admin_logs' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_logs' %}active{% endif %}"><i class="fa-solid fa-scroll"></i> <span data-i18n="nav.logs">Audit Logs</span></a></li>
             {% endif %}
+            <li><a href="{% url 'admin_support_tickets' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_support_tickets' %}active{% endif %}"><i class="fa-solid fa-headset"></i> <span data-i18n="nav.support">Tickets Support</span></a></li>
           </ul>
         </nav>
 
@@ -180,7 +184,7 @@
                 {% if user.avatar %}
                   <img src="{{ user.avatar.url }}" class="user-avatar" alt="Avatar">
                 {% else %}
-                  <img src="https://ui-avatars.com/api/?name={{ user.display_name }}&background=6366f1&color=fff&bold=true" class="user-avatar" alt="Avatar">
+                  <img src="https://ui-avatars.com/api/?name={{ user.display_name }}&background=374151&color=fff&bold=true" class="user-avatar" alt="Avatar">
                 {% endif %}
                 <div class="d-none d-sm-block">
                   <div class="user-name">{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.display_name }}{% endif %}</div>

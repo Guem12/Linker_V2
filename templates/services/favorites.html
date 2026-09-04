@@ -1,5 +1,6 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 {% load static %}
 
 {% block title %}Mes Favoris | Linker{% endblock %}
@@ -88,7 +89,7 @@
                         <div class="fav-card-body">
                             <div class="fav-project-meta">
                                 <span class="fav-meta-item">
-                                    <i class="fa-solid fa-coins"></i> {{ fav.project.budget_fcfa|intcomma }} FCFA
+                                    <i class="fa-solid fa-coins"></i> {{ fav.project.budget_fcfa|fcfa }} FCFA
                                 </span>
                                 <span class="fav-meta-item">
                                     <i class="fa-solid fa-location-dot"></i>

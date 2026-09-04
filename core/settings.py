@@ -118,6 +118,9 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db_debug.sqlite3',
+            'OPTIONS': {
+                'timeout': 20,
+            }
         }
     }
 
@@ -411,6 +414,12 @@ CELERY_BEAT_SCHEDULE = {
     'cancel-stale-pending-transactions': {
         'task': 'services.email_service.cancel_stale_pending_transactions',
         'schedule': crontab(minute='*/30'),  # Toutes les 30 minutes
+    },
+    # Libération automatique des fonds : valide les livraisons en attente
+    # depuis plus de 7 jours et libère les fonds ESCROW au prestataire.
+    'auto-validate-deliveries-daily': {
+        'task': 'services.email_service.auto_validate_deliveries',
+        'schedule': crontab(hour=2, minute=0),  # Tous les jours à 2h00
     },
 }
 

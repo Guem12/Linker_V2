@@ -77,7 +77,7 @@ class Command(BaseCommand):
 
                                 wallet.pending_balance -= txn.amount
                                 wallet.balance += net_amount
-                                wallet.save()
+                                wallet.save(update_fields=['pending_balance', 'balance'])
                                 
                                 # Notifications
                                 Notification.objects.create(

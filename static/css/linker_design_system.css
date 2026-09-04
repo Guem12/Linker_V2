@@ -264,3 +264,20 @@ body {
   padding: 0.75rem 1.5rem; transition: background 0.2s;
 }
 .btn-linker-primary:hover { background: var(--lnk-primary-d); color: #fff; }
+
+/* ══════ FILE INPUTS — Overflow global ══════ */
+input[type="file"] {
+  max-width: 100%;
+  overflow: hidden;
+}
+input[type="file"]::file-selector-button {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-text {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}

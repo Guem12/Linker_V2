@@ -52,6 +52,22 @@ class AdminRequiredMixin(UserPassesTestMixin):
         return redirect('dashboard')
 
 
+class StaffAdminRequiredMixin(UserPassesTestMixin):
+    """Mixin pour les admins simples (lecture seule, pas d'accès finances/settings)"""
+    def test_func(self):
+        return self.request.user.is_authenticated and (
+            self.request.user.is_superuser or 
+            getattr(self.request.user, 'role', None) == 'ADMIN'
+        )
+
+    def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return redirect('admin_login')
+        from django.contrib import messages
+        messages.error(self.request, "Accès refusé. Réservé aux Super Admins.")
+        return redirect('admin_dashboard')
+
+
 class AdminLoginView(View):
     """Page de connexion dédiée à l'administration"""
     template_name = 'services/admin/admin_login.html'
@@ -242,11 +258,17 @@ class AdminClientListView(AdminRequiredMixin, ListView):
                 Q(email__icontains=search) | 
                 Q(phone_number__icontains=search)
             )
+        verified = self.request.GET.get('verified')
+        if verified == '1':
+            queryset = queryset.filter(is_verified_profile=True)
+        elif verified == '0':
+            queryset = queryset.filter(is_verified_profile=False)
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['current_search'] = self.request.GET.get('search', '')
+        context['current_verified'] = self.request.GET.get('verified', '')
         return context
 
 
@@ -443,11 +465,25 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
             # Notes données aux prestataires
             context['reviews_given'] = Review.objects.filter(client=user).select_related('provider', 'service_request')
             context['document_types'] = [
-                ('cni', "CNI", 'fa-id-card'),
-                ('passeport', 'Passeport', 'fa-passport'),
-                ('permis', 'Permis', 'fa-car'),
+                ('cni', "Carte d'identité", 'fa-id-card'),
                 ('autre', 'Autre', 'fa-file-lines'),
             ]
+            # Audit de complétude des documents d'identité
+            cp = context.get('client_profile')
+            if cp:
+                docs_status = [
+                    ("Carte d'identité", bool(cp.identity_document_cni)),
+                    ('Autre', bool(cp.identity_document_autre)),
+                ]
+                docs_uploaded = sum(1 for _, ok in docs_status if ok)
+                docs_total = len(docs_status)
+                context['docs_status'] = docs_status
+                context['docs_uploaded_count'] = docs_uploaded
+                context['docs_total_count'] = docs_total
+                context['docs_percent'] = round((docs_uploaded / docs_total) * 100) if docs_total else 0
+                # URLs pre-resoluees pour le template
+                context['doc_cni_url'] = cp.identity_document_cni.url if cp.identity_document_cni else None
+                context['doc_autre_url'] = cp.identity_document_autre.url if cp.identity_document_autre else None
 
         # --- SÉCURITÉ & LITIGES (CONFORMITÉ 2026) ---
         # Signalements concernant ou émis par cet utilisateur
@@ -489,7 +525,7 @@ class AdminVerificationRequestsView(AdminRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         from .models import VerificationRequest
-        verification_requests = VerificationRequest.objects.select_related('user', 'reviewed_by').order_by('-created_at')[:200]
+        verification_requests = VerificationRequest.objects.select_related('user', 'user__client_profile', 'user__provider_profile', 'reviewed_by').order_by('-created_at')[:200]
         pending_count = VerificationRequest.objects.filter(
             status=VerificationRequest.Status.PENDING
         ).count()
@@ -574,7 +610,7 @@ class AdminVerificationReviewView(AdminRequiredMixin, View):
         return redirect('admin_user_detail', pk=user.id)
 
 
-class AdminUserToggleActiveView(AdminRequiredMixin, View):
+class AdminUserToggleActiveView(SuperAdminRequiredMixin, View):
     """Activer/désactiver un compte"""
     
     def post(self, request, *args, **kwargs):
@@ -750,10 +786,9 @@ class AdminUserCreateView(SuperAdminRequiredMixin, View):
             user.avatar = avatar
             user.save()
         
-        # Additional setup for specific roles
-        if role == 'PRESTATAIRE':
-            ProviderProfile.objects.get_or_create(user=user)
-        
+        # Le profil ProviderProfile est automatiquement créé par le signal
+        # accounts/signals.py lors de la création de l'utilisateur.
+
         messages.success(request, f'Le compte {role.lower()} "{first_name} {last_name}" a été créé avec succès.')
         return redirect(target)
 
@@ -930,7 +965,7 @@ class AdminReviewListView(AdminRequiredMixin, ListView):
         return Review.objects.select_related('client', 'provider', 'service_request').all().order_by('-created_at')
 
 
-class AdminReviewDeleteView(AdminRequiredMixin, View):
+class AdminReviewDeleteView(SuperAdminRequiredMixin, View):
     """Supprimer un avis abusif"""
     
     def post(self, request, *args, **kwargs):
@@ -1006,7 +1041,7 @@ class AdminRequestDetailView(AdminRequiredMixin, DetailView):
         ).select_related('provider_profile').order_by('first_name')[:50]
         return context
 
-class AdminRequestDeleteView(AdminRequiredMixin, DeleteView):
+class AdminRequestDeleteView(SuperAdminRequiredMixin, DeleteView):
     """Supprimer une mission"""
     model = ServiceRequest
     success_url = reverse_lazy('admin_requests')
@@ -1016,7 +1051,7 @@ class AdminRequestDeleteView(AdminRequiredMixin, DeleteView):
         return super().delete(request, *args, **kwargs)
 
 
-class AdminAnalyticsView(AdminRequiredMixin, TemplateView):
+class AdminAnalyticsView(SuperAdminRequiredMixin, TemplateView):
     """Page 4 : ANALYTIQUE PLATEFORME"""
     template_name = 'services/admin/analytics.html'
     
@@ -1042,7 +1077,7 @@ class AdminAnalyticsView(AdminRequiredMixin, TemplateView):
         return context
 
 
-class AdminCategoryListView(AdminRequiredMixin, TemplateView):
+class AdminCategoryListView(SuperAdminRequiredMixin, TemplateView):
     """Page 5 : GESTION DES CATÉGORIES"""
     template_name = 'services/admin/category_management.html'
     
@@ -1055,7 +1090,7 @@ class AdminCategoryListView(AdminRequiredMixin, TemplateView):
         context['regions'] = Region.objects.all()
         return context
 
-class AdminCategoryCreateView(AdminRequiredMixin, View):
+class AdminCategoryCreateView(SuperAdminRequiredMixin, View):
     """Créer une catégorie"""
     
     def post(self, request, *args, **kwargs):
@@ -1068,7 +1103,7 @@ class AdminCategoryCreateView(AdminRequiredMixin, View):
             messages.error(request, "Le nom de la catégorie est requis.")
         return redirect('admin_categories')
 
-class AdminCategoryDeleteView(AdminRequiredMixin, DeleteView):
+class AdminCategoryDeleteView(SuperAdminRequiredMixin, DeleteView):
     """Supprimer une catégorie"""
     model = Category
     template_name = 'services/admin/category_confirm_delete.html'
@@ -1346,7 +1381,7 @@ class AdminIssueResolveView(AdminRequiredMixin, View):
         return redirect('admin_issues')
 
 
-class AdminUserEditView(AdminRequiredMixin, View):
+class AdminUserEditView(SuperAdminRequiredMixin, View):
     """Modifier les informations d'un utilisateur"""
     template_name = 'services/admin/user_edit.html'
 
@@ -1645,7 +1680,7 @@ class AdminSubscriptionDetailView(AdminRequiredMixin, DetailView):
         return redirect('admin_subscription_detail', pk=self.get_object().pk)
 
 
-class AdminSlaPerformanceView(AdminRequiredMixin, TemplateView):
+class AdminSlaPerformanceView(SuperAdminRequiredMixin, TemplateView):
     """
     Suivi des performances SLA du support : taux de tickets répondus en moins
     de 2 h et délai moyen de première réponse par priorité.
@@ -1739,6 +1774,97 @@ class AdminSubscriptionPlanUpdateView(SuperAdminRequiredMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = f"Modifier le plan : {self.object.name}"
+        return context
+
+
+class AdminSubscriptionDashboardView(SuperAdminRequiredMixin, TemplateView):
+    """Dashboard dédié aux revenus d'abonnements avec KPIs et graphiques."""
+    template_name = 'services/admin/subscription_dashboard.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import PlatformWallet, Subscription
+        context = super().get_context_data(**kwargs)
+
+        now = timezone.now()
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        year_start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+        # Toutes les transactions d'abonnement
+        all_subs_tx = Transaction.objects.filter(
+            transaction_type=Transaction.Type.SUBSCRIPTION,
+            status=Transaction.Status.SUCCESS
+        )
+
+        # KPIs globaux
+        context['total_revenue'] = all_subs_tx.aggregate(t=Sum('amount'))['t'] or 0
+        context['total_count'] = all_subs_tx.count()
+
+        # KPIs du mois
+        month_tx = all_subs_tx.filter(created_at__gte=month_start)
+        context['month_revenue'] = month_tx.aggregate(t=Sum('amount'))['t'] or 0
+        context['month_count'] = month_tx.count()
+
+        # KPIs de l'année
+        year_tx = all_subs_tx.filter(created_at__gte=year_start)
+        context['year_revenue'] = year_tx.aggregate(t=Sum('amount'))['t'] or 0
+
+        # Abonnements actifs / expirés
+        context['active_count'] = Subscription.objects.filter(
+            is_active=True, end_date__gt=now
+        ).count()
+        context['expired_count'] = Subscription.objects.filter(
+            Q(is_active=False) | Q(end_date__lte=now)
+        ).count()
+
+        # Répartition par plan
+        from django.db.models.functions import TruncMonth
+        plan_stats = (
+            all_subs_tx
+            .select_related('subscription_ref__plan')
+            .values('subscription_ref__plan__name')
+            .annotate(
+                count=Count('id'),
+                revenue=Sum('amount'),
+            )
+            .order_by('-revenue')
+        )
+        context['plan_stats'] = plan_stats
+
+        # Graphique évolution mensuelle
+        monthly_data = (
+            all_subs_tx
+            .filter(created_at__gte=year_start)
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(
+                total=Sum('amount'),
+                count=Count('id'),
+            )
+            .order_by('month')
+        )
+        month_names = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
+        chart_labels = []
+        chart_revenue = []
+        chart_count = []
+        for entry in monthly_data:
+            m = entry['month']
+            chart_labels.append(month_names[m.month - 1])
+            chart_revenue.append(float(entry['total'] or 0))
+            chart_count.append(entry['count'] or 0)
+        context['chart_labels'] = chart_labels
+        context['chart_revenue'] = chart_revenue
+        context['chart_count'] = chart_count
+
+        # Dernières transactions d'abonnement
+        context['recent_transactions'] = (
+            all_subs_tx
+            .select_related('user', 'subscription_ref__plan')
+            .order_by('-created_at')[:25]
+        )
+
+        # Wallet
+        context['wallet'] = PlatformWallet.get_wallet()
+
         return context
 
 
@@ -1897,7 +2023,7 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
         return redirect('admin_withdrawals')
 
 
-class AdminAccountingView(AdminRequiredMixin, TemplateView):
+class AdminAccountingView(SuperAdminRequiredMixin, TemplateView):
     """Vue comptabilité plateforme : commissions, revenus, KPIs."""
     template_name = 'services/admin/accounting.html'
 
@@ -1910,7 +2036,9 @@ class AdminAccountingView(AdminRequiredMixin, TemplateView):
 
         # Taux de commission actuel
         config = PlatformConfig.objects.first()
-        context['commission_rate'] = config.commission_rate if config else Decimal('0.1000')
+        rate = config.commission_rate if config else Decimal('0.1000')
+        context['commission_rate'] = rate
+        context['commission_rate_percentage'] = rate * 100
 
         now = timezone.now()
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -1927,6 +2055,8 @@ class AdminAccountingView(AdminRequiredMixin, TemplateView):
         month_released = all_released.filter(created_at__gte=month_start)
         context['month_released'] = month_released.aggregate(t=Sum('amount'))['t'] or 0
         context['month_commissions'] = month_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        month_net = (context['month_released'] or 0) - (context['month_commissions'] or 0)
+        context['month_net_paid'] = month_net
         context['month_transactions'] = month_released.count()
 
         # KPIs de l'année en cours
@@ -1941,12 +2071,90 @@ class AdminAccountingView(AdminRequiredMixin, TemplateView):
             .order_by('-created_at')[:25]
         )
 
-        context['total_released_amount'] = all_released.aggregate(t=Sum('amount'))['t'] or 0
+        # Données pour le graphique d'évolution (12 derniers mois)
+        from django.db.models.functions import TruncMonth
+        monthly_data = (
+            all_released
+            .filter(created_at__gte=year_start)
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(
+                total_amount=Sum('amount'),
+                total_commission=Sum('commission_fcfa'),
+                tx_count=Count('id'),
+            )
+            .order_by('month')
+        )
+        chart_labels = []
+        chart_commissions = []
+        chart_revenus = []
+        chart_transactions = []
+        chart_subscriptions = []
+        month_names = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
+        for entry in monthly_data:
+            m = entry['month']
+            chart_labels.append(month_names[m.month - 1])
+            chart_commissions.append(float(entry['total_commission'] or 0))
+            chart_revenus.append(float(entry['total_amount'] or 0))
+            chart_transactions.append(entry['tx_count'] or 0)
+
+        # Données abonnements par mois (même période)
+        sub_monthly = (
+            Transaction.objects.filter(
+                transaction_type=Transaction.Type.SUBSCRIPTION,
+                status=Transaction.Status.SUCCESS,
+                created_at__gte=year_start,
+            )
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(total=Sum('amount'))
+            .order_by('month')
+        )
+        sub_map = {e['month']: float(e['total'] or 0) for e in sub_monthly}
+        for label in chart_labels:
+            # Trouver le mois correspondant
+            month_idx = month_names.index(label) + 1 if label in month_names else 0
+            matched = sub_map.get(month_idx)
+            if matched is None:
+                # Chercher dans les clés datetime
+                for k, v in sub_map.items():
+                    if hasattr(k, 'month') and k.month == month_idx:
+                        matched = v
+                        break
+            chart_subscriptions.append(matched or 0)
+        context['chart_labels'] = chart_labels
+        context['chart_commissions'] = chart_commissions
+        context['chart_revenus'] = chart_revenus
+        context['chart_transactions'] = chart_transactions
+        context['chart_subscriptions'] = chart_subscriptions
+
+        # --- Revenus abonnements ---
+        all_subscriptions = Transaction.objects.filter(
+            transaction_type=Transaction.Type.SUBSCRIPTION,
+            status=Transaction.Status.SUCCESS
+        )
+        context['total_subscription_revenue'] = all_subscriptions.aggregate(t=Sum('amount'))['t'] or 0
+        context['subscription_count'] = all_subscriptions.count()
+
+        month_subs = all_subscriptions.filter(created_at__gte=month_start)
+        context['month_subscription_revenue'] = month_subs.aggregate(t=Sum('amount'))['t'] or 0
+        context['month_subscription_count'] = month_subs.count()
+
+        # Abonnements actifs
+        from .models import Subscription
+        context['active_subscriptions'] = Subscription.objects.filter(
+            is_active=True, end_date__gt=now
+        ).count()
+
+        # Revenus totaux (missions + abonnements)
+        context['grand_total_revenue'] = (
+            (context['total_commissions'] or 0) + (context['total_subscription_revenue'] or 0)
+        )
 
         return context
 
 
-class AdminAccountingExportView(AdminRequiredMixin, View):
+class AdminAccountingExportView(SuperAdminRequiredMixin, View):
     """Export CSV de toutes les transactions avec commission."""
 
     def get(self, request):
@@ -1986,7 +2194,7 @@ class AdminAccountingExportView(AdminRequiredMixin, View):
         return response
 
 
-class AdminUpdateCommissionRateView(AdminRequiredMixin, View):
+class AdminUpdateCommissionRateView(SuperAdminRequiredMixin, View):
     """Modifier le taux de commission depuis l'admin."""
 
     def post(self, request):
@@ -2015,7 +2223,7 @@ class AdminUpdateCommissionRateView(AdminRequiredMixin, View):
         return redirect('admin_accounting')
 
 
-class AdminPlatformPayoutListView(AdminRequiredMixin, ListView):
+class AdminPlatformPayoutListView(SuperAdminRequiredMixin, ListView):
     """Liste des retraits du wallet plateforme vers le compte bancaire."""
     model = PlatformPayout
     template_name = 'services/admin/platform_payout_list.html'
@@ -2039,7 +2247,7 @@ class AdminPlatformPayoutListView(AdminRequiredMixin, ListView):
         return context
 
 
-class AdminPlatformPayoutCreateView(AdminRequiredMixin, View):
+class AdminPlatformPayoutCreateView(SuperAdminRequiredMixin, View):
     """Demander un virement depuis le wallet plateforme vers la banque."""
     template_name = 'services/admin/platform_payout_form.html'
 
@@ -2100,7 +2308,78 @@ class AdminPlatformPayoutCreateView(AdminRequiredMixin, View):
         return redirect('admin_platform_payouts')
 
 
-class AdminPlatformPayoutActionView(AdminRequiredMixin, View):
+class AdminPlatformPayoutDirectView(SuperAdminRequiredMixin, View):
+    """Retrait : le super admin vire l'argent immédiatement
+    sans passer par la double validation."""
+    template_name = 'services/admin/platform_payout_form.html'
+
+    def get(self, request):
+        wallet = PlatformWallet.get_wallet()
+        return render(request, self.template_name, {
+            'wallet': wallet,
+            'direct_mode': True,
+        })
+
+    def post(self, request):
+        wallet = PlatformWallet.get_wallet()
+        amount_str = request.POST.get('amount', '').strip()
+        method = request.POST.get('method', 'bank_transfer')
+        account_name = request.POST.get('account_name', '').strip()
+        account_number = request.POST.get('account_number', '').strip()
+        bank_name = request.POST.get('bank_name', '').strip()
+
+        try:
+            amount = Decimal(amount_str)
+            if amount <= 0:
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Montant invalide.")
+            return redirect('admin_platform_payouts')
+
+        if amount > wallet.balance:
+            messages.error(
+                request,
+                f"Solde insuffisant. Disponible : {wallet.balance} FCFA."
+            )
+            return redirect('admin_platform_payouts')
+
+        if not account_name or not account_number:
+            messages.error(request, "Nom du bénéficiaire et numéro de compte requis.")
+            return redirect('admin_platform_payouts')
+
+        # Débiter le wallet
+        wallet.balance -= amount
+        wallet.total_withdrawn += amount
+        wallet.save(update_fields=['balance', 'total_withdrawn'])
+
+        # Créer le payout directement en statut COMPLETED
+        payout = PlatformPayout.objects.create(
+            amount=amount,
+            method=method,
+            account_name=account_name,
+            account_number=account_number,
+            bank_name=bank_name,
+            status=PlatformPayout.Status.COMPLETED,
+            approved_by=request.user,
+            approved_at=timezone.now(),
+            processed_by=request.user,
+            processed_at=timezone.now(),
+        )
+
+        _log_admin_action(
+            request,
+            'PLATFORM_PAYOUT_DIRECT',
+            f"Retrait de {amount} FCFA versé via {method} à {account_name} ({account_number})"
+        )
+
+        messages.success(
+            request,
+            f"Retrait de {amount} FCFA effectué avec succès !"
+        )
+        return redirect('admin_platform_payouts')
+
+
+class AdminPlatformPayoutActionView(SuperAdminRequiredMixin, View):
     """Approuver, compléter ou rejeter un retrait plateforme.
     Double validation : l'admin qui approuve ne peut PAS être celui qui confirme le versement."""
 

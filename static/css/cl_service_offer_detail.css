@@ -243,3 +243,14 @@ body.dark-mode .offer-card-main + .sidebar-sticky .card .btn-outline-primary:hov
     background: #2563eb !important;
     color: #ffffff !important;
 }
+
+/* ═══ RESPONSIVE ═══ */
+@media (max-width: 768px) {
+    .offer-hero::after {
+        width: 250px;
+        height: 250px;
+    }
+    .offer-hero {
+        overflow: hidden;
+    }
+}

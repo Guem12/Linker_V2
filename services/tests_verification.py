@@ -556,12 +556,17 @@ class ProviderDocumentsTest(TestCase):
     def test_upload_cv_sauvegarde_et_augmente_la_completude(self):
         from services.utils import compute_provider_profile_completeness
         self.client.force_login(self.provider)
-        resp = self._post_profile()
+        # La pièce d'identité est obligatoire pour les prestataires
+        id_doc = SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png')
+        resp = self._post_profile(identity_document=id_doc)
         self.assertRedirects(resp, reverse('profile_edit'))
         self.provider.refresh_from_db()
         score_sans_cv = compute_provider_profile_completeness(self.provider)[0]
 
-        resp = self._post_profile(cv_file=SimpleUploadedFile('cv.pdf', b'%PDF-1.4', content_type='application/pdf'))
+        resp = self._post_profile(
+            cv_file=SimpleUploadedFile('cv.pdf', b'%PDF-1.4', content_type='application/pdf'),
+            identity_document=SimpleUploadedFile('cni2.png', PNG_1PX, content_type='image/png'),
+        )
         self.assertRedirects(resp, reverse('profile_edit'))
         self.provider.refresh_from_db()
         self.assertTrue(self.provider.provider_profile.cv_file)
@@ -616,6 +621,89 @@ class ClientVerifiedBadgePublicTest(TestCase):
         resp = self.client.get(reverse('provider_requests'))
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, 'Client vérifié')
+
+
+class AdminUserVerificationFunctionalTest(TestCase):
+    """Tests fonctionnels pour l'action de vérification de profil dans l'administration."""
+
+    def setUp(self):
+        self.admin = make_admin()
+        self.client_user = make_client(username='cli_test_verif')
+        # On s'assure que le profil du client est éligible pour pouvoir l'approuver
+        ClientProfile.objects.create(
+            user=self.client_user,
+            budget_avg=300000,
+            identity_document_cni=SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png'),
+        )
+
+    def test_admin_retrait_verification_par_formulaire(self):
+        # On simule un utilisateur déjà vérifié
+        self.client_user.is_verified_profile = True
+        self.client_user.save(update_fields=['is_verified_profile'])
+
+        self.client.force_login(self.admin)
+        url = reverse('admin_user_verify', kwargs={'user_id': self.client_user.id})
+        
+        # Soumission de la demande de retrait de la vérification (POST normal)
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse('admin_user_detail', args=[self.client_user.id]))
+        
+        self.client_user.refresh_from_db()
+        self.assertFalse(self.client_user.is_verified_profile)
+
+    def test_admin_retrait_verification_par_ajax(self):
+        # On simule un utilisateur déjà vérifié
+        self.client_user.is_verified_profile = True
+        self.client_user.save(update_fields=['is_verified_profile'])
+
+        self.client.force_login(self.admin)
+        url = reverse('admin_user_verify', kwargs={'user_id': self.client_user.id})
+        
+        # Soumission AJAX
+        response = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        
+        data = response.json()
+        self.assertEqual(data['status'], 'success')
+        self.assertFalse(data['is_verified'])
+        
+        self.client_user.refresh_from_db()
+        self.assertFalse(self.client_user.is_verified_profile)
+
+    def test_admin_verification_client_eligible(self):
+        # On s'assure que l'utilisateur n'est pas vérifié au départ
+        self.client_user.is_verified_profile = False
+        self.client_user.save(update_fields=['is_verified_profile'])
+
+        self.client.force_login(self.admin)
+        url = reverse('admin_user_verify', kwargs={'user_id': self.client_user.id})
+        
+        # Soumission de la demande de vérification (POST normal)
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse('admin_user_detail', args=[self.client_user.id]))
+        
+        self.client_user.refresh_from_db()
+        self.assertTrue(self.client_user.is_verified_profile)
+
+    def test_admin_verification_client_eligible_par_ajax(self):
+        # On s'assure que l'utilisateur n'est pas vérifié au départ
+        self.client_user.is_verified_profile = False
+        self.client_user.save(update_fields=['is_verified_profile'])
+
+        self.client.force_login(self.admin)
+        url = reverse('admin_user_verify', kwargs={'user_id': self.client_user.id})
+        
+        # Soumission AJAX
+        response = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        
+        data = response.json()
+        self.assertEqual(data['status'], 'success')
+        self.assertTrue(data['is_verified'])
+        
+        self.client_user.refresh_from_db()
+        self.assertTrue(self.client_user.is_verified_profile)
+
 
 
 

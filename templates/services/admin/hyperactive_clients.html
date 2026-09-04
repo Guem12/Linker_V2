@@ -17,7 +17,7 @@
 }
 .page-hero::before {
   content: ''; position: absolute; top: -80px; right: -80px; width: 260px; height: 260px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+  background:transparent
 }
 .hero-stat { background: rgba(255,255,255,.08); border-radius: 18px; padding: 1rem; }
 .hero-stat .val { font-size: 1.75rem; font-weight: 900; color: #fff; }
@@ -29,8 +29,18 @@
 .table-card tbody tr:hover { background: var(--p-glow); }
 .index-pill { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(6,182,212,.12); color:#0284c7; font-weight:900; }
 .stat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.75rem; margin-bottom:0.75rem; }
-.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 0.75rem 1rem; color: var(--txt); box-shadow: var(--shadow); }
-.stat-value { font-size: 2rem; font-weight: 900; margin-bottom: .5rem; color: var(--txt); }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 0.75rem 1rem; color: var(--txt); box-shadow: var(--shadow); transition: all 0.3s; }
+.stat-card:hover { transform: translateY(-5px); }
+.stat-card:nth-child(1) { border-left: 4px solid #f43f5e; }
+.stat-card:nth-child(2) { border-left: 4px solid #8b5cf6; }
+.stat-card:nth-child(3) { border-left: 4px solid #10b981; }
+.stat-card:nth-child(1):hover { box-shadow: 0 10px 30px -10px rgba(244,63,94,.3); border-color: #f43f5e; }
+.stat-card:nth-child(2):hover { box-shadow: 0 10px 30px -10px rgba(139,92,246,.3); border-color: #8b5cf6; }
+.stat-card:nth-child(3):hover { box-shadow: 0 10px 30px -10px rgba(16,185,129,.3); border-color: #10b981; }
+.stat-value { font-size: 2rem; font-weight: 900; margin-bottom: .5rem; }
+.stat-card:nth-child(1) .stat-value { color: #f43f5e; }
+.stat-card:nth-child(2) .stat-value { color: #8b5cf6; }
+.stat-card:nth-child(3) .stat-value { color: #10b981; }
 .stat-label { font-size: .85rem; letter-spacing: .08em; color: var(--txt-m); text-transform: uppercase; }
 </style>
 {% endblock %}
@@ -91,7 +101,7 @@
           <th>Client</th>
           <th class="text-center">Demandes</th>
           <th class="text-center">Inscrit le</th>
-          <th class="text-end pe-4">Actions</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
       <tbody>

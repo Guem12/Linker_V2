@@ -50,11 +50,11 @@
                             </div>
                             <div class="row align-items-center mb-2 g-2">
                                 <div class="col-6">
-                                    <div class="small text-muted fw-800 text-uppercase" style="font-size: 0.6rem; letter-spacing: 0.05em; line-height: 1.2;">Taux de Complétion</div>
+                                    <div class="small fw-800 text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em; line-height: 1.2; color: var(--text-muted);">Taux de Complétion</div>
                                     <div class="fs-2 fw-900 text-primary animate-num mt-1" style="font-size: clamp(1.2rem, 4vw, 2rem);" data-suffix="%">{{ completion_percentage|floatformat:0 }}</div>
                                 </div>
                                 <div class="col-6 text-end border-start">
-                                    <div class="small text-muted fw-800 text-uppercase" style="font-size: 0.6rem; letter-spacing: 0.05em; line-height: 1.2;">Missions Réussies</div>
+                                    <div class="small fw-800 text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.05em; line-height: 1.2; color: var(--text-muted);">Missions Réussies</div>
                                     <div class="fs-2 fw-900 text-dark animate-num mt-1" style="font-size: clamp(1.2rem, 4vw, 2rem);">{{ completed_requests }}</div>
                                 </div>
                             </div>
@@ -187,7 +187,7 @@
                     <div class="stat-card-premium">
                         <div class="icon-box-premium icon-box-rose"><i class="fas fa-wallet"></i></div>
                         <div class="stat-content-premium">
-                            <div class="stat-val" title="{{ total_spent|intcomma }} FCFA">{{ total_spent|fcfa_no_unit }}</div>
+                            <div class="stat-val" title="{{ total_spent|fcfa }} FCFA">{{ total_spent|fcfa_no_unit }}</div>
                             <div class="stat-lbl">Total Dépensé</div>
                         </div>
                     </div>
@@ -266,7 +266,7 @@
 
                             <div class="d-flex justify-content-between align-items-center mt-2">
                                 <div class="small fw-800 text-main px-3 py-1 rounded-pill" style="background: rgba(59,130,246,0.05); border: 1px solid rgba(59,130,246,0.1);">
-                                    <i class="fas fa-tag me-1 text-primary"></i> {{ request.budget_fcfa|intcomma }} FCFA
+                                    <i class="fas fa-tag me-1 text-primary"></i> {{ request.budget_fcfa|fcfa }} FCFA
                                 </div>
                                 <a href="{% url 'client_proposals' request.id %}" class="btn btn-sm btn-primary rounded-pill px-4 fw-700 shadow-sm hover-lift">Voir détails</a>
                             </div>
@@ -291,18 +291,14 @@
                             {% for conversation in active_conversations|slice:":2" %}
                             <a href="{% url 'client_conversation_detail' conversation.pk %}" class="d-flex align-items-center msg-item-premium text-decoration-none">
                                 <div class="position-relative me-3">
-                                    <div class="avatar-container avatar-md" style="width: 50px; height: 50px; border: 2px solid var(--glass-border);">
-                                        {% if conversation.provider.avatar %}
-                                            <img src="{{ conversation.provider.avatar.url }}" class="avatar-img">
-                                        {% else %}
-                                            <div class="avatar-fallback">
-                                                {% if conversation.provider.first_name and conversation.provider.last_name %}
-                                                    {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
-                                                {% else %}
-                                                    {{ conversation.provider.display_name|slice:":2"|upper }}
-                                                {% endif %}
-                                            </div>
-                                        {% endif %}
+                                    <div class="avatar-container avatar-md" style="width: 50px; height: 50px; border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                                        <div class="avatar-fallback text-white" style="font-weight: 800; font-size: 0.9rem;">
+                                            {% if conversation.provider.first_name and conversation.provider.last_name %}
+                                                {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
+                                            {% else %}
+                                                {{ conversation.provider.display_name|slice:":2"|upper }}
+                                            {% endif %}
+                                        </div>
                                     </div>
                                     <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle" style="width: 14px; height: 14px;"></span>
                                 </div>

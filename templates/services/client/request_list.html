@@ -8,7 +8,7 @@
 
 
 
-{% block title %}Mes Demandes | Linker{% endblock %}
+{% block title %}Mes missions | Linker{% endblock %}
 
 
 
@@ -26,7 +26,7 @@
 
     <div class="container text-center position-relative" style="z-index: 2;">
 
-        <h1 class="display-6 fw-800 text-white mb-1">Mes Demandes</h1>
+        <h1 class="display-6 fw-800 text-white mb-1">Mes missions</h1>
 
         <p class="text-white-50 fs-6">Suivez et gérez vos demandes actives en un coup d'œil — les missions terminées sont automatiquement dans l'Historique.</p>
 
@@ -122,14 +122,9 @@
 
                                         <span class="h6 fw-800 text-gradient mb-0">{{ request.budget_fcfa|fcfa_no_unit }} FCFA</span>
 
-                                    </div>
-
-                                    <div>
-
+                                    </div>                                    <div class="text-center">
                                         <span class="d-block small text-muted text-uppercase fw-700 mb-1">Propositions</span>
-
                                         <span class="h6 fw-800 mb-0">{{ request.proposals.count }}</span>
-
                                     </div>
 
                                     {% if request.deadline %}

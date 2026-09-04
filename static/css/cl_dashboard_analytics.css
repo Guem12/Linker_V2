@@ -824,6 +824,16 @@
 
             padding: 2rem 1.5rem;
 
+            overflow: hidden;
+
+        }
+
+        .analytics-hero::before {
+
+            width: 250px !important;
+
+            height: 250px !important;
+
         }
 
         

@@ -6,12 +6,12 @@ from .models import User, ClientProfile, ProviderProfile
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
         if instance.role == User.Role.CLIENT:
-            ClientProfile.objects.create(user=instance)
+            ClientProfile.objects.get_or_create(user=instance)
         elif instance.role == User.Role.PRESTATAIRE:
-            ProviderProfile.objects.create(user=instance)
-            
+            ProviderProfile.objects.get_or_create(user=instance)
+
         # Création du portefeuille pour chaque nouvel utilisateur (Client ou Prestataire)
         from django.apps import apps
         Wallet = apps.get_model('services', 'Wallet')
-        Wallet.objects.create(user=instance)
+        Wallet.objects.get_or_create(user=instance)
 

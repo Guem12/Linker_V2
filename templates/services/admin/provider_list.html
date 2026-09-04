@@ -1,5 +1,6 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Prestataires | Linker Admin{% endblock %}
 
@@ -19,18 +20,18 @@
     }
     .prov-hero::before {
         content: ''; position: absolute; top: -80px; right: -80px; width: 300px; height: 300px;
-        background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+        background:transparent
         animation: orb 8s ease-in-out infinite;
     }
     .prov-hero::after {
         content: ''; position: absolute; bottom: -60px; left: 40px; width: 220px; height: 220px;
-        background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+        background:transparent
         animation: orb 10s ease-in-out infinite reverse;
     }
     @keyframes orb { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.4); opacity: 1; } }
     .prov-hero .badge-label {
         background: rgba(167, 139, 250, 0.2);
-        color: #c4b5fd;
+        color: rgba(255, 255, 255, 0.85);
         font-size: 0.7rem;
         font-weight: 800;
         letter-spacing: 0.12em;
@@ -109,12 +110,12 @@
         display:flex; align-items:center; justify-content:center;
         font-size:1.1rem; font-weight:900; color:#fff;
         background: var(--gradient-primary);
-        box-shadow:0 6px 16px rgba(99,102,241,.35);
+        box-shadow:0 6px 16px rgba(55,65,81,.35);
     }
     .online-dot {
         position:absolute; bottom:-2px; right:-2px;
         width:14px; height:14px; border-radius:50%;
-        background:#3b82f6; border:2px solid var(--card);
+        background:#374151; border:2px solid var(--card);
         box-shadow:0 0 8px rgba(59,130,246,.5);
     }
 
@@ -153,7 +154,7 @@
         background:var(--card);color:var(--txt-m);text-decoration:none;
     }
     .page-link-fancy:hover{background:var(--p-glow);color:var(--p);border-color:var(--p);}
-    .page-link-fancy.active{background: var(--gradient-primary);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(99,102,241,.35);}
+    .page-link-fancy.active{background: var(--gradient-primary);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(55,65,81,.35);}
 
     /* ── Utility Classes ── */
     .hero-title { color: #fff !important; font-size: 2.1rem; }
@@ -275,7 +276,7 @@
                     <th class="text-center">Réputation</th>
                     <th class="text-center">Tarif / h</th>
                     <th class="text-center">Statut</th>
-                    <th class="text-end pe-4">Actions</th>
+                    <th class="text-center">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -333,7 +334,7 @@
                     <!-- Tarif -->
                     <td class="text-center py-2">
                         <div class="rate-label">Tarif Forfaitaire</div>
-                        <div class="fw-900 rate-value">{{ p.flat_rate_fcfa|default:0|intcomma }}</div>
+                        <div class="fw-900 rate-value">{{ p.flat_rate_fcfa|default:0|fcfa }}</div>
                         <div class="rate-currency">FCFA / mission</div>
                     </td>
 
@@ -432,7 +433,7 @@
 .cp-modal{
   background:var(--card,#fff);border:1px solid var(--border,rgba(0,0,0,.1));
   border-radius:24px;width:100%;max-width:600px;max-height:90vh;
-  overflow-y:auto;box-shadow:0 25px 60px -10px rgba(79,70,229,.3);
+  overflow-y:auto;box-shadow:0 25px 60px -10px rgba(55,65,81,.3);
   animation:slideUpOvl .25s cubic-bezier(.4,0,.2,1);margin:1rem;
 }
 @keyframes slideUpOvl{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
@@ -458,9 +459,9 @@
 .cp-ig{display:flex;border-radius:10px;overflow:hidden;
   border:1.5px solid var(--border,rgba(0,0,0,.1));
   transition:border-color .2s,box-shadow .2s;margin-bottom:.85rem;}
-.cp-ig:focus-within{border-color:var(--p,#6366f1);box-shadow:0 0 0 3px var(--p-glow,rgba(99,102,241,.12));}
+.cp-ig:focus-within{border-color:var(--p,#374151);box-shadow:0 0 0 3px var(--p-glow,rgba(55,65,81,.12));}
 .cp-ig-icon{padding:.6rem .8rem;background:var(--bg,#f8fafc);
-  border-right:1.5px solid var(--border,rgba(0,0,0,.1));color:var(--p,#6366f1);
+  border-right:1.5px solid var(--border,rgba(0,0,0,.1));color:var(--p,#374151);
   font-size:.85rem;display:flex;align-items:center;}
 .cp-ig input,.cp-ig select{flex:1;border:0;outline:0;padding:.6rem .8rem;
   background:var(--bg,#f8fafc);color:var(--txt,#1e293b);font-size:.88rem;font-weight:500;}
@@ -469,12 +470,12 @@
 .cp-btn-cancel{padding:.5rem 1.1rem;border-radius:10px;
   background:var(--bg,#f8fafc);border:1.5px solid var(--border,rgba(0,0,0,.1));
   color:var(--txt,#1e293b);font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;}
-.cp-btn-cancel:hover{border-color:var(--p,#6366f1);color:var(--p,#6366f1);}
+.cp-btn-cancel:hover{border-color:var(--p,#374151);color:var(--p,#374151);}
 .cp-btn-submit{padding:.5rem 1.5rem;border-radius:10px;border:0;
   background: var(--gradient-primary);
   color:#fff;font-weight:800;font-size:.85rem;cursor:pointer;
-  box-shadow:0 6px 16px rgba(99,102,241,.3);transition:all .2s;}
-.cp-btn-submit:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(99,102,241,.4);}
+  box-shadow:0 6px 16px rgba(55,65,81,.3);transition:all .2s;}
+.cp-btn-submit:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(55,65,81,.4);}
 .cp-pwd-wrap{position:relative;}
 .cp-pwd-toggle{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);
   border:0;background:0;color:var(--txt-m,#64748b);cursor:pointer;font-size:.85rem;}

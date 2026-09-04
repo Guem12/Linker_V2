@@ -1,11 +1,12 @@
 {% extends 'user_dashboard_base.html' %}
 {% load static %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Trouver un Prestataire | Linker{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cl_pv_search.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/cl_pv_search.css' %}?v=4">
 {% endblock %}
 
 {% block user_content %}
@@ -130,7 +131,7 @@
                     <div class="provider-avatar-outer">
                         <div class="avatar-container avatar-lg">
                             {% if provider.avatar %}
-                                <img src="{{ provider.avatar.url }}" class="avatar-img" alt="{{ provider.get_full_name }}">
+                                <img src="{{ provider.avatar.url }}" class="avatar-img" alt="{{ provider.get_full_name }}" loading="lazy">
                             {% else %}
                                 <div class="avatar-fallback fb-{{ provider.id|stringformat:'s'|slice:'-1' }}">{{ provider.first_name|first }}{{ provider.last_name|first }}</div>
                             {% endif %}
@@ -183,7 +184,7 @@
                     </div>
 
                     <div class="text-center mt-2">
-                        <span class="rate-badge"><i class="fa-solid fa-coins me-1"></i>{{ provider.provider_profile.flat_rate_fcfa|default:0|intcomma }} FCFA / mission</span>
+                        <span class="rate-badge"><i class="fa-solid fa-coins me-1"></i>{{ provider.provider_profile.flat_rate_fcfa|default:0|fcfa }} FCFA / mission</span>
                     </div>
 
                     <div class="card-actions">

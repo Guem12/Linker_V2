@@ -56,22 +56,22 @@
             <span><i class="fa-solid fa-chart-line"></i> <span>Tableau de bord</span></span>
           </a>
           <a href="{% url 'client_wallet' %}" class="sb-item {% if request.resolver_match.url_name == 'client_wallet' %}active{% endif %}">
-            <span><i class="fa-solid fa-wallet"></i> <span>Mon Portefeuille</span></span>
+            <span><i class="fa-solid fa-credit-card"></i> <span>Mes paiements</span></span>
           </a>
           <a href="{% url 'client_request_list' %}" class="sb-item {% if request.resolver_match.url_name == 'client_request_list' %}active{% endif %}">
-            <span><i class="fa-solid fa-clipboard-list"></i> <span>Mes Demandes</span></span>
+            <span><i class="fa-solid fa-clipboard-list"></i> <span>Mes missions</span></span>
           </a>
           <a href="{% url 'client_ongoing_missions' %}" class="sb-item {% if request.resolver_match.url_name == 'client_ongoing_missions' %}active{% endif %}">
-            <span><i class="fa-solid fa-spinner"></i> <span>Missions en cours</span></span>
+            <span><i class="fa-solid fa-diagram-project"></i> <span>Projets en cours</span></span>
           </a>
           <a href="{% url 'client_request_create' %}" class="sb-item {% if request.resolver_match.url_name == 'client_request_create' %}active{% endif %}">
-            <span><i class="fa-solid fa-plus-circle"></i> <span>Nouvelle Demande</span></span>
+            <span><i class="fa-solid fa-plus-circle"></i> <span>Publier une mission</span></span>
           </a>
           <a href="{% url 'client_provider_search' %}" class="sb-item {% if request.resolver_match.url_name == 'client_provider_search' %}active{% endif %}">
             <span><i class="fa-solid fa-search"></i> <span>Trouver un prestataire</span></span>
           </a>
           <a href="{% url 'client_service_offers' %}" class="sb-item {% if request.resolver_match.url_name == 'client_service_offers' %}active{% endif %}">
-            <span><i class="fa-solid fa-store"></i> <span>Catalogue d'Offres</span></span>
+            <span><i class="fa-solid fa-laptop-code"></i> <span>Catalogue de services informatiques</span></span>
           </a>
             </div>
           </div>
@@ -83,7 +83,7 @@
             </div>
             <div class="sb-group-content">
           <a href="{% url 'client_all_proposals' %}" class="sb-item {% if request.resolver_match.url_name == 'client_all_proposals' %}active{% endif %}">
-            <span><i class="fa-solid fa-inbox"></i> <span>Propositions</span></span>
+            <span><i class="fa-solid fa-inbox"></i> <span>Propositions reçues</span></span>
           </a>
           <a href="{% url 'favorites' %}" class="sb-item {% if request.resolver_match.url_name == 'favorites' %}active{% endif %}">
             <span><i class="fa-solid fa-heart"></i> <span>Mes Favoris</span></span>
@@ -150,7 +150,7 @@
             <span><i class="fa-solid fa-file-signature"></i> <span>Mes Propositions</span></span>
           </a>
           <a href="{% url 'provider_ongoing_missions' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_ongoing_missions' %}active{% endif %}">
-            <span><i class="fa-solid fa-spinner"></i> <span>Missions en cours</span></span>
+            <span><i class="fa-solid fa-spinner"></i> <span>Projets en cours</span></span>
           </a>
           <a href="{% url 'provider_archives' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_archives' %}active{% endif %}">
             <span><i class="fa-solid fa-box-archive"></i> <span>Archives</span></span>
@@ -163,10 +163,10 @@
             <span><i class="fa-solid fa-balance-scale"></i> <span>Mes Litiges</span></span>
           </a>
           <a href="{% url 'provider_transaction_history' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_transaction_history' or request.resolver_match.url_name == 'provider_withdrawal_create' %}active{% endif %}">
-            <span><i class="fa-solid fa-wallet"></i> <span>Finances & Retraits</span></span>
+            <span><i class="fa-solid fa-wallet"></i> <span>Portefeuille & Retraits</span></span>
           </a>
           <a href="{% url 'provider_services' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_services' %}active{% endif %}">
-            <span><i class="fa-solid fa-cubes"></i> <span>Mes Services</span></span>
+            <span><i class="fa-solid fa-cubes"></i> <span>Mes Services d'offres</span></span>
           </a>
           <a href="{% url 'provider_portfolio' %}" class="sb-item {% if request.resolver_match.url_name == 'provider_portfolio' %}active{% endif %}">
             <span><i class="fa-solid fa-images"></i> <span>Mon Portfolio</span></span>

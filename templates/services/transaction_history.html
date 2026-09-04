@@ -1,11 +1,12 @@
 {% extends 'user_dashboard_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 
 {% block title %}Historique des Transactions | Linker{% endblock %}
 
 {% block extra_css %}
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/transaction_history.css' %}">
+<link rel="stylesheet" href="{% static 'css/transaction_history.css' %}?v=2">
 {% endblock %}
 
 {% block user_content %}
@@ -18,7 +19,7 @@
                 <p class="small fw-700 text-uppercase mb-2 opacity-75" style="letter-spacing: 0.1em;">
                     <i class="fa-solid fa-wallet me-2"></i>Finances
                 </p>
-                <h1 class="fw-900 mb-1" style="font-size: 2rem;">Historique des Transactions</h1>
+                <h1 class="fw-900 mb-1" style="font-size: 2rem; color: #ffffff !important;">Historique des Transactions</h1>
                 <p class="opacity-75 mb-0">Consultez tous vos mouvements financiers sur Linker.</p>
             </div>
             <div class="col-md-4 text-md-end mt-3 mt-md-0">
@@ -34,19 +35,27 @@
         <div class="col-md-4">
             <div class="wallet-card">
                 <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Solde Disponible</p>
-                <div class="wallet-balance mb-1">{{ wallet.balance|intcomma }}</div>
+                <div class="wallet-balance mb-1">{{ wallet.balance|floatformat:0 }}</div>
                 <p class="text-muted fw-600 mb-0">FCFA</p>
                 <div class="mt-3 pt-3 border-top">
-                    <a href="#" class="btn btn-sm btn-outline-primary rounded-pill fw-700 px-3">
+                    {% if wallet.balance >= 5000 %}
+                    <a href="{% url 'client_withdrawal_create' %}" class="btn btn-sm btn-outline-primary rounded-pill fw-700 px-3">
                         <i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Retirer
                     </a>
+                    {% elif wallet.balance > 0 %}
+                    <a href="{% url 'client_wallet' %}" class="btn btn-sm btn-outline-primary rounded-pill fw-700 px-3">
+                        <i class="fa-solid fa-eye me-2"></i>Voir le portefeuille
+                    </a>
+                    {% else %}
+                    <small class="text-muted fw-600"><i class="fa-solid fa-info-circle me-1"></i>Aucun solde à retirer</small>
+                    {% endif %}
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="wallet-card">
                 <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Fonds en Séquestre</p>
-                <div class="mb-1" style="font-size: 2.5rem; font-weight: 900; color: var(--primary);">{{ wallet.pending_balance|intcomma }}</div>
+                <div class="mb-1" style="font-size: 1.8rem; font-weight: 900; color: var(--primary);">{{ wallet.pending_balance|floatformat:0 }}</div>
                 <p class="text-muted fw-600 mb-0">FCFA · Bloqués par la plateforme</p>
                 <div class="mt-3 pt-3 border-top">
                     <small class="text-muted fw-600"><i class="fa-solid fa-shield-check text-primary me-1"></i>Protégé par Linker</small>
@@ -56,7 +65,7 @@
         <div class="col-md-4">
             <div class="wallet-card">
                 <p class="small fw-700 text-muted text-uppercase mb-2" style="letter-spacing: 0.08em; font-size: 0.7rem;">Total Transactions</p>
-                <div class="mb-1" style="font-size: 2.5rem; font-weight: 900; color: var(--text-main);">{{ transactions|length }}</div>
+                <div class="mb-1" style="font-size: 1.8rem; font-weight: 900; color: var(--text-main);">{{ transactions|length }}</div>
                 <p class="text-muted fw-600 mb-0">Opérations effectuées</p>
                 <div class="mt-3 pt-3 border-top">
                     <small class="text-muted fw-600"><i class="fa-solid fa-clock-rotate-left me-1"></i>Depuis votre inscription</small>
@@ -106,9 +115,9 @@
                 <!-- Montant -->
                 <div class="text-end" style="min-width: 130px;">
                     {% if tx.transaction_type == 'withdrawal' or tx.transaction_type == 'refund' %}
-                        <div class="tx-amount-negative">-{{ tx.amount|intcomma }} F</div>
+                        <div class="tx-amount-negative">-{{ tx.amount|fcfa }} F</div>
                     {% else %}
-                        <div class="tx-amount-positive">+{{ tx.amount|intcomma }} F</div>
+                        <div class="tx-amount-positive">+{{ tx.amount|fcfa }} F</div>
                     {% endif %}
                     
                     {% if tx.status == 'success' or tx.status == 'escrow' or tx.status == 'released' %}

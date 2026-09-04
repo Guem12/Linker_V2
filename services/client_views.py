@@ -709,10 +709,10 @@ class DeleteNotificationView(LoginRequiredMixin, View):
         return JsonResponse({'status': 'success'})
 
 class ClearReadNotificationsView(LoginRequiredMixin, View):
-    """Supprimer toutes les notifications lues"""
+    """Supprimer toutes les notifications (luées ou non)"""
     
     def post(self, request, *args, **kwargs):
-        Notification.objects.filter(user=request.user, is_read=True).delete()
+        Notification.objects.filter(user=request.user).delete()
         return JsonResponse({'status': 'success'})
 
 class NotificationCountView(LoginRequiredMixin, View):
@@ -1179,8 +1179,19 @@ class ProviderSearchView(ClientRequiredMixin, ListView):
     def get_queryset(self):
         from .filters import ProviderFilter
         
-        # Récupérer tous les prestataires avec leurs profils
-        queryset = User.objects.filter(role='PRESTATAIRE').select_related('provider_profile').prefetch_related('provider_profile__competences')
+        # Récupérer tous les prestataires actifs et non supprimés avec leurs profils
+        queryset = User.objects.filter(
+            role='PRESTATAIRE', is_deleted=False, is_active_account=True
+        ).select_related('provider_profile').prefetch_related(
+            'provider_profile__competences'
+        ).only(
+            'id', 'first_name', 'last_name', 'display_name', 'avatar',
+            'city', 'is_verified_profile',
+            'provider_profile__id', 'provider_profile__title',
+            'provider_profile__reputation_score', 'provider_profile__experience_years',
+            'provider_profile__flat_rate_fcfa', 'provider_profile__nombre_missions_realisees',
+            'provider_profile__taux_succes', 'provider_profile__disponibilite',
+        )
         
         # Appliquer les filtres
         filter_set = ProviderFilter(self.request.GET, queryset=queryset)
@@ -1274,7 +1285,9 @@ class ProviderCompareView(ClientRequiredMixin, TemplateView):
                 try:
                     provider = User.objects.get(
                         id=int(provider_id.strip()),
-                        role='PRESTATAIRE'
+                        role='PRESTATAIRE',
+                        is_deleted=False,
+                        is_active_account=True,
                     )
                     avg_rating = provider.reviews_received.aggregate(
                         avg_rating=Avg('rating')
@@ -1331,18 +1344,17 @@ class ProviderPublicProfileView(ClientRequiredMixin, DetailView):
     
     def get_object(self, queryset=None):
         provider_id = self.kwargs.get('provider_id')
-        return get_object_or_404(User, id=provider_id)
+        return get_object_or_404(
+            User.objects.select_related('provider_profile'),
+            id=provider_id
+        )
         
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         provider_user = self.get_object()
         
-        try:
-            profile = ProviderProfile.objects.get(user=provider_user)
-            context['profile'] = profile
-        except ProviderProfile.DoesNotExist:
-            profile = None
-            context['profile'] = None
+        profile = getattr(provider_user, 'provider_profile', None)
+        context['profile'] = profile
             
         # Vérification de la mise en relation validée (proposition acceptée) pour afficher les données privées
         has_connection = Proposal.objects.filter(
@@ -1358,12 +1370,11 @@ class ProviderPublicProfileView(ClientRequiredMixin, DetailView):
         context['services'] = ServiceOffer.objects.filter(
             provider=provider_user,
             is_active=True,
-        ).order_by('-created_at')
+        ).select_related('category').order_by('-created_at')
         
         context['portfolio_items'] = PortfolioItem.objects.filter(provider=provider_user)
 
         # Parcours : formations
-        # Note: Les expériences ont été supprimées - experience_years + catégorie suffisent
         context['educations'] = (
             profile.educations.all()
             if profile else Education.objects.none()
@@ -1458,10 +1469,28 @@ class ClientDeliveryAcceptView(ClientRequiredMixin, View):
                 accepted_proposal = service_request.proposals.filter(status='accepted').first()
                 if accepted_proposal:
                     wallet = accepted_proposal.provider.wallet
+
+                    # Commission plateforme (taux configurable)
+                    from .models import PlatformConfig, PlatformWallet
+                    rate = PlatformConfig.get_commission_rate()
+                    commission = transaction.amount * rate
+                    net_amount = transaction.amount - commission
+
+                    # Enregistrer la commission sur la transaction
+                    transaction.commission_rate = rate
+                    transaction.commission_fcfa = commission
+                    transaction.save(update_fields=['commission_rate', 'commission_fcfa'])
+
+                    # Créditer le wallet de la plateforme
+                    platform_wallet = PlatformWallet.get_wallet()
+                    platform_wallet.balance += commission
+                    platform_wallet.total_earned += commission
+                    platform_wallet.save(update_fields=['balance', 'total_earned'])
+
                     wallet.pending_balance -= transaction.amount
-                    wallet.balance += transaction.amount
-                    wallet.save()
-                    
+                    wallet.balance += net_amount
+                    wallet.save(update_fields=['pending_balance', 'balance'])
+
                     # Inviter le prestataire à noter le client
                     Notification.objects.create(
                         user=accepted_proposal.provider,

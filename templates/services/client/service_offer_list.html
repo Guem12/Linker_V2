@@ -1,10 +1,11 @@
 {% extends 'user_dashboard_base.html' %}
 
 {% load humanize %}
+{% load fcfa_filters %}
 
 
 
-{% block title %}Catalogue d'Offres | Linker{% endblock %}
+{% block title %}Catalogue de services informatiques | Linker{% endblock %}
 
 
 
@@ -25,7 +26,7 @@
 
     <div class="text-center mb-5">
 
-        <h1 class="fw-900 display-4 mb-2" style="color: var(--primary);">Catalogue d'Offres</h1>
+        <h1 class="fw-900 display-4 mb-2" style="color: var(--primary);">Catalogue de services informatiques</h1>
 
         <p class="text-muted fs-5">Trouvez l'expert idéal et commandez une prestation en quelques clics.</p>
 
@@ -104,7 +105,7 @@
                         <div class="service-footer">
                             <div>
                                 <div class="service-meta mb-1"><i class="fa-regular fa-clock me-1"></i> Livraison : {{ offer.delivery_days }} jours</div>
-                                <div class="service-price">{{ offer.price_fcfa|intcomma }} <small>FCFA</small></div>
+                                <div class="service-price">{{ offer.price_fcfa|fcfa }} <small>FCFA</small></div>
                             </div>
                             <a href="{% url 'client_service_offer_detail' offer.id %}" class="btn btn-primary rounded-pill px-4 fw-700 shadow-sm">
                                 Détails <i class="fa-solid fa-arrow-right ms-1"></i>

@@ -730,7 +730,7 @@ class Command(BaseCommand):
             'categorie_experience': categorie_exp,
             'nombre_missions_realisees': missions,
             'taux_succes': round(random.uniform(88, 100), 1),
-            'temps_reponse_moyen': round(random.uniform(0.5, 36), 1),
+            'temps_reponse_moyen': random.randint(1, 36),
             'reputation_score': round(random.uniform(3.2, 5.0), 2),
             'completed_missions': missions,
             'cancelled_missions': random.randint(0, max(0, missions // 20)),

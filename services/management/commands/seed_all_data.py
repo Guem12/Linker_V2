@@ -550,33 +550,32 @@ class Command(BaseCommand):
                 comp_principale = random.choice(competences_user) if competences_user else None
                 exp_years = random.randint(1, 15)
 
-                profile, _ = ProviderProfile.objects.get_or_create(
-                    user=user,
-                    defaults={
-                        'title': random.choice(TITRES_PRESTATAIRES),
-                        'competence_principale': comp_principale,
-                        'niveau_competence': random.choice(['debutant', 'intermediaire', 'confirme', 'expert']),
-                        'experience_years': exp_years,
-                        'flat_rate_fcfa': random.choice([50000, 75000, 100000, 150000, 200000, 500000]),
-                        'quartier': quartier,
-                        'region_obj': region,
-                        'localisation_type': 'bamako',
-                        'disponibilite': random.choice(['immediate', '3jours', '1semaine', 'devis']),
-                        'horaires_preferes': random.choice(['matin', 'apresmidi', 'soir', 'journee', '247']),
-                        'categorie_experience': (
-                            'junior' if exp_years <= 2
-                            else 'intermediaire' if exp_years <= 5
-                            else 'senior' if exp_years <= 10
-                            else 'expert'
-                        ),
-                        'nombre_missions_realisees': random.randint(0, 50),
-                        'taux_succes': round(random.uniform(70, 100), 1),
-                        'temps_reponse_moyen': round(random.uniform(0.5, 48), 1),
-                        'reputation_score': round(random.uniform(3.0, 5.0), 2),
-                        'completed_missions': random.randint(0, 30),
-                        'total_earned_fcfa': random.randint(0, 5000000),
-                    }
+                # Le profil est déjà créé par le signal lors de la création du User.
+                # On le récupère et on le peuple avec les données seed.
+                profile, _ = ProviderProfile.objects.get_or_create(user=user)
+                profile.title = random.choice(TITRES_PRESTATAIRES)
+                profile.competence_principale = comp_principale
+                profile.niveau_competence = random.choice(['debutant', 'intermediaire', 'confirme', 'expert'])
+                profile.experience_years = exp_years
+                profile.flat_rate_fcfa = random.choice([50000, 75000, 100000, 150000, 200000, 500000])
+                profile.quartier = quartier
+                profile.region_obj = region
+                profile.localisation_type = 'bamako'
+                profile.disponibilite = random.choice(['immediate', '3jours', '1semaine', 'devis'])
+                profile.horaires_preferes = random.choice(['matin', 'apresmidi', 'soir', 'journee', '247'])
+                profile.categorie_experience = (
+                    'junior' if exp_years <= 2
+                    else 'intermediaire' if exp_years <= 5
+                    else 'senior' if exp_years <= 10
+                    else 'expert'
                 )
+                profile.nombre_missions_realisees = random.randint(0, 50)
+                profile.taux_succes = round(random.uniform(70, 100), 1)
+                profile.temps_reponse_moyen = random.randint(1, 48)
+                profile.reputation_score = round(random.uniform(3.0, 5.0), 2)
+                profile.completed_missions = random.randint(0, 30)
+                profile.total_earned_fcfa = random.randint(0, 5000000)
+                profile.save()
                 profile.competences.set(competences_user)
 
                 # Wallet

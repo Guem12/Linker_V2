@@ -100,39 +100,164 @@ class MessageSanitizationTest(TestCase):
 
 
 class ContactDetectionTest(TestCase):
-    """Tests unitaires de la détection utilisée pour BLOQUER les envois."""
+    """Tests unitaires complets de la détection utilisée pour BLOQUER les envois."""
 
-    def test_detect_email(self):
+    # ── EMAIL ──
+
+    def test_detect_email_standard(self):
         from services.utils import detect_contact_info
         self.assertIn('email', detect_contact_info("mon mail user@gmail.com"))
+
+    def test_detect_email_arobase_verbal(self):
+        from services.utils import detect_contact_info
         self.assertIn('email', detect_contact_info("user arobase gmail point com"))
 
-    def test_detect_telephone(self):
+    def test_detect_email_chez(self):
+        from services.utils import detect_contact_info
+        self.assertIn('email', detect_contact_info("contactez moi chez yahoo point fr"))
+
+    def test_detect_email_dot_notation(self):
+        from services.utils import detect_contact_info
+        self.assertIn('email', detect_contact_info("envoyez a presta [at] outlook [dot] com"))
+
+    def test_detect_email_complex(self):
+        from services.utils import detect_contact_info
+        self.assertIn('email', detect_contact_info("mon adresse : jean.dupont@entreprise.ml"))
+
+    def test_detect_email_in_long_message(self):
+        from services.utils import detect_contact_info
+        msg = "Bonjour, je suis interesse par votre offre. Mon email est test@test.com pour plus de details."
+        self.assertIn('email', detect_contact_info(msg))
+
+    # ── TELEPHONE ──
+
+    def test_detect_phone_international_format(self):
         from services.utils import detect_contact_info
         self.assertIn('telephone', detect_contact_info("appelez au +223 70 00 00 00"))
+
+    def test_detect_phone_local_format(self):
+        from services.utils import detect_contact_info
         self.assertIn('telephone', detect_contact_info("tel 70000000"))
 
-    def test_detect_social(self):
+    def test_detect_phone_with_dashes(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("70-00-00-00"))
+
+    def test_detect_phone_with_dots(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("70.00.00.00"))
+
+    def test_detect_phone_with_parentheses(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("(70) 00 00 00"))
+
+    def test_detect_phone_french_format(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("+33 6 12 34 56 78"))
+
+    def test_detect_phone_in_sentence(self):
+        from services.utils import detect_contact_info
+        self.assertIn('telephone', detect_contact_info("Tu peux m'appeler au 76 12 34 56 demain"))
+
+    # ── SOCIAL ──
+
+    def test_detect_whatsapp(self):
         from services.utils import detect_contact_info
         self.assertIn('social', detect_contact_info("mon whatsapp : monpseudo"))
+
+    def test_detect_telegram(self):
+        from services.utils import detect_contact_info
         self.assertIn('social', detect_contact_info("telegram @pseudo"))
 
-    def test_detect_multiple_types(self):
+    def test_detect_wa_me(self):
+        from services.utils import detect_contact_info
+        self.assertIn('social', detect_contact_info("contacte moi sur wa.me/22370000000"))
+
+    def test_detect_viber(self):
+        from services.utils import detect_contact_info
+        self.assertIn('social', detect_contact_info("mon viber : +22370000000"))
+
+    def test_detect_skype(self):
+        from services.utils import detect_contact_info
+        self.assertIn('social', detect_contact_info("skype : mon.compte"))
+
+    def test_detect_telegram_t_me(self):
+        from services.utils import detect_contact_info
+        self.assertIn('social', detect_contact_info("t.me/monchannel"))
+
+    # ── TYPES MULTIPLES ──
+
+    def test_detect_email_and_phone(self):
         from services.utils import detect_contact_info
         found = detect_contact_info("mail user@gmail.com et tel +223 70 00 00 00")
         self.assertIn('email', found)
         self.assertIn('telephone', found)
 
-    def test_no_detection_on_legit_text(self):
+    def test_detect_all_three_types(self):
+        from services.utils import detect_contact_info
+        found = detect_contact_info("email test@test.com, tel 70000000, whatsapp: monpseudo")
+        self.assertIn('email', found)
+        self.assertIn('telephone', found)
+        self.assertIn('social', found)
+
+    # ── FAUX POSITIFS (ne doivent PAS etre detectes) ──
+
+    def test_no_detection_normal_text(self):
         from services.utils import detect_contact_info
         self.assertEqual(detect_contact_info("Voici le livrable de la mission."), [])
+
+    def test_no_detection_budget(self):
+        from services.utils import detect_contact_info
         self.assertEqual(detect_contact_info("Le budget est de 50000 FCFA en 2024"), [])
 
-    def test_blocked_message_text(self):
+    def test_no_detection_short_number(self):
+        from services.utils import detect_contact_info
+        self.assertEqual(detect_contact_info("Le projet est prevu pour 2025"), [])
+
+    def test_no_detection_empty_string(self):
+        from services.utils import detect_contact_info
+        self.assertEqual(detect_contact_info(""), [])
+
+    def test_no_detection_none(self):
+        from services.utils import detect_contact_info
+        self.assertEqual(detect_contact_info(None), [])
+
+    def test_no_detection_whitespace_only(self):
+        from services.utils import detect_contact_info
+        self.assertEqual(detect_contact_info("   "), [])
+
+    # ── CONTACT BLOCKED MESSAGE ──
+
+    def test_blocked_message_email(self):
         from services.utils import contact_blocked_message
         msg = contact_blocked_message(['email'])
         self.assertIn('Envoi bloqué', msg)
         self.assertIn('adresse email', msg)
+
+    def test_blocked_message_phone(self):
+        from services.utils import contact_blocked_message
+        msg = contact_blocked_message(['telephone'])
+        self.assertIn('Envoi bloqué', msg)
+        self.assertIn('numéro de téléphone', msg)
+
+    def test_blocked_message_social(self):
+        from services.utils import contact_blocked_message
+        msg = contact_blocked_message(['social'])
+        self.assertIn('Envoi bloqué', msg)
+        self.assertIn('application externe', msg)
+
+    def test_blocked_message_multiple_types(self):
+        from services.utils import contact_blocked_message
+        msg = contact_blocked_message(['email', 'telephone'])
+        self.assertIn('Envoi bloqué', msg)
+        self.assertIn('adresse email', msg)
+        self.assertIn('numéro de téléphone', msg)
+
+    def test_blocked_message_mentions_linker(self):
+        from services.utils import contact_blocked_message
+        msg = contact_blocked_message(['email'])
+        self.assertIn('Linker', msg)
+        self.assertIn('messagerie sécurisée', msg)
 
 
 class MessageSanitizationIntegrationTest(TestCase):

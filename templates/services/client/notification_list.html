@@ -39,8 +39,8 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button id="clear-read-notifications" class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-700" title="Supprimer toutes les notifications lues">
-                    <i class="fa-solid fa-trash me-2"></i>Vider
+                <button id="clear-read-notifications" class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-700" title="Supprimer toutes les notifications">
+                    <i class="fa-solid fa-trash me-2"></i>Tout supprimer
                 </button>
                 {% if unread_count > 0 %}
                 <button id="mark-all-read" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-700">
@@ -193,10 +193,9 @@ document.addEventListener('DOMContentLoaded', function() {
             const id = this.dataset.id;
             const targetUrl = this.href;
             if (id) {
-                // On marque comme lu en attendant la réponse avant de rediriger
-                fetch(`/services/client/notification/${id}/read/`, {
+                fetch('/services/client/notification/' + id + '/read/', {
                     method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                    headers: { 'X-CSRFToken': csrfToken() }
                 }).then(() => {
                     window.location.href = targetUrl;
                 }).catch(() => {
@@ -210,13 +209,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 
+    function csrfToken() {
+        var m = document.querySelector('meta[name="csrf-token"]');
+        if (m) return m.getAttribute('content');
+        var c = document.cookie.match(/csrftoken=([^;]+)/);
+        return c ? decodeURIComponent(c[1]) : '';
+    }
+
     function markAsRead(id, btnElement = null) {
 
-        fetch(`/services/client/notification/${id}/read/`, {
+        fetch('/services/client/notification/' + id + '/read/', {
 
             method: 'POST',
 
-            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            headers: { 'X-CSRFToken': csrfToken() }
 
         }).then(r => r.json()).then(data => {
 
@@ -255,48 +261,124 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
     // Mark all as read
-    document.getElementById('mark-all-read')?.addEventListener('click', function() {
-        fetch('{% url "client_notifications_read_all" %}', {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-        }).then(r => r.json()).then(data => {
-            if (data.status === 'success') {
-                location.reload();
+    document.getElementById('mark-all-read')?.addEventListener('click', async function() {
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Traitement...';
+        
+        try {
+            const res = await fetch('{% url "client_notifications_read_all" %}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            
+            if (res.ok) {
+                // Mettre à jour l'UI sans recharger
+                document.querySelectorAll('.notif-unread').forEach(item => {
+                    item.classList.remove('notif-unread');
+                    const dot = item.querySelector('.unread-dot');
+                    if (dot) dot.parentElement.remove();
+                });
+                
+                // Supprimer le badge non lu
+                const unreadBadge = document.getElementById('unread-badge');
+                if (unreadBadge) unreadBadge.remove();
+                
+                // Supprimer le bouton
+                this.remove();
+                
+                // Mettre à jour le compteur dans la navbar
+                if (typeof updateNotificationCount === 'function') {
+                    updateNotificationCount();
+                }
             }
-        });
+        } catch (err) {
+            console.error('Erreur:', err);
+            this.disabled = false;
+            this.innerHTML = '<i class="fa-solid fa-check-double me-2"></i>Tout lu';
+        }
     });
 
     // Delete single notification
     document.querySelectorAll('.delete-notif').forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
+            e.stopPropagation();
             const id = this.dataset.id;
-            if (confirm("Voulez-vous supprimer cette notification ?")) {
-                fetch(`/services/client/notification/${id}/delete/`, {
+            const item = document.getElementById('notif-' + id);
+            if (!item) return;
+
+            // Confirmation inline
+            const existingConfirm = item.querySelector('.delete-confirm');
+            if (existingConfirm) return; // déjà ouvert
+
+            const confirmDiv = document.createElement('div');
+            confirmDiv.className = 'delete-confirm d-flex gap-2 align-items-center mt-2';
+            confirmDiv.innerHTML = '<span class="small fw-700" style="color:var(--text-muted);">Confirmer la suppression ?</span>' +
+                '<button class="btn btn-danger btn-sm rounded-pill px-3 fw-700 confirm-yes" data-id="' + id + '">Oui</button>' +
+                '<button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-700 confirm-no">Non</button>';
+            item.querySelector('.d-flex.gap-3').appendChild(confirmDiv);
+
+            confirmDiv.querySelector('.confirm-no').addEventListener('click', function(ev) {
+                ev.stopPropagation();
+                confirmDiv.remove();
+            });
+
+            confirmDiv.querySelector('.confirm-yes').addEventListener('click', function(ev) {
+                ev.stopPropagation();
+                const btn = this;
+                btn.disabled = true;
+                btn.textContent = '…';
+                fetch('/services/client/notification/' + id + '/delete/', {
                     method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-                }).then(r => r.json()).then(data => {
+                    headers: { 'X-CSRFToken': csrfToken() }
+                }).then(function(r) { return r.json(); }).then(function(data) {
                     if (data.status === 'success') {
-                        const item = document.getElementById(`notif-${id}`);
-                        if (item) item.remove();
+                        item.style.transition = 'all 0.3s ease';
+                        item.style.opacity = '0';
+                        item.style.transform = 'translateX(30px)';
+                        setTimeout(function() { item.remove(); }, 300);
+                        if (typeof updateNotificationCount === 'function') {
+                            updateNotificationCount();
+                        }
                     }
+                }).catch(function() {
+                    btn.disabled = false;
+                    btn.textContent = 'Oui';
                 });
-            }
+            });
         });
     });
 
-    // Clear all read notifications
-    document.getElementById('clear-read-notifications')?.addEventListener('click', function() {
-        if (confirm("Voulez-vous supprimer toutes vos notifications lues ?")) {
-            fetch('{% url "client_notifications_clear_read" %}', {
-                method: 'POST',
-                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-            }).then(r => r.json()).then(data => {
-                if (data.status === 'success') {
-                    location.reload();
-                }
-            });
-        }
+    // Clear all read notifications — confirmation inline
+    document.getElementById('clear-read-notifications')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        var wrapper = this.parentElement;
+        var existingConfirm = wrapper.querySelector('.clear-confirm');
+        if (existingConfirm) return;
+
+        var confirmDiv = document.createElement('span');
+        confirmDiv.className = 'clear-confirm d-inline-flex align-items-center gap-2 ms-2';
+        confirmDiv.innerHTML = '<span class="small fw-700" style="color:var(--text-muted);">Tout supprimer ?</span>' +
+            '<button class="btn btn-danger btn-sm rounded-pill px-3 fw-700 clear-yes">Oui</button>' +
+            '<button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-700 clear-no">Non</button>';
+        wrapper.appendChild(confirmDiv);
+
+        confirmDiv.querySelector('.clear-no').addEventListener('click', function() {
+            confirmDiv.remove();
+        });
+
+        confirmDiv.querySelector('.clear-yes').addEventListener('click', function() {
+            this.disabled = true;
+            this.textContent = '…';
+        fetch('{% url "client_notifications_clear_read" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken() }
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.status === 'success') location.reload();
+        }).catch(function() {
+            location.reload();
+        });
+        });
     });
 
 });

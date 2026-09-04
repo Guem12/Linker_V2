@@ -44,3 +44,39 @@ body.dark-mode .form-card {
     border-color: rgba(255, 255, 255, 0.06) !important;
     box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35) !important;
 }
+
+/* Photo upload area */
+.photo-upload-area {
+    background: var(--bg-body);
+    border: 2px dashed var(--glass-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.photo-upload-area:hover {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.02);
+}
+
+.photo-upload-area input[type="file"] {
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.photo-upload-area input[type="file"]::file-selector-button {
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.current-photo {
+    text-align: center;
+}
+
+.current-photo img {
+    border: 3px solid var(--glass-border);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}

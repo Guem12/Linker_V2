@@ -48,6 +48,7 @@ def update_provider_stats(provider_user):
         profile = ProviderProfile.objects.get(user=provider_user)
         profile.reputation_score = calculate_provider_reputation(provider_user)
         profile.taux_succes = calculate_success_rate(provider_user)
+        profile.temps_reponse_moyen = calculate_response_time(provider_user)
         profile.completed_missions = ServiceRequest.objects.filter(
             proposals__provider=provider_user,
             status='terminee'
@@ -120,6 +121,7 @@ def log_activity(user, action, description, request=None):
 def calculate_response_time(provider_user):
     """
     Calcule le temps moyen de réponse d'un prestataire en heures (Optimisé SQL).
+    Retourne un entier (arrondi à l'heure la plus proche).
     """
     from django.db.models import ExpressionWrapper, fields, F
     stats = Proposal.objects.filter(provider=provider_user).annotate(
@@ -130,8 +132,8 @@ def calculate_response_time(provider_user):
     ).aggregate(avg_duration=Avg('response_time'))
     
     if stats['avg_duration']:
-        return round(stats['avg_duration'].total_seconds() / 3600, 2)
-    return 0.0
+        return round(stats['avg_duration'].total_seconds() / 3600)
+    return 0
 
 
 def compute_verification_eligibility(user):
@@ -184,8 +186,6 @@ def compute_verification_eligibility(user):
         if client_profile:
             has_any_id = (
                 bool(client_profile.identity_document_cni)
-                or bool(client_profile.identity_document_passeport)
-                or bool(client_profile.identity_document_permis)
                 or bool(client_profile.identity_document_autre)
             )
             check(

@@ -1,23 +1,16 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
+{% load fcfa_filters %}
 {% block title %}Retraits Plateforme | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
 .page-hero{background:var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
-.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;text-align:center;}
 .kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
 .kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
-.kpi-value.blue-green{color:#3b82f6;}
+.kpi-value.blue-green{color:#374151;}
 .kpi-value.amber{color:#f59e0b;}
-.tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
-.tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
-.tbl tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
-.tbl tbody tr:hover{background:rgba(5,150,105,.05);}
-.b-pending{background:rgba(245,158,11,.12);color:#d97706;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-approved{background:rgba(59,130,246,.12);color:#2563eb;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-completed{background:rgba(59,130,246,.12);color:#1d4ed8;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
-.b-rejected{background:rgba(239,68,68,.12);color:#dc2626;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
 </style>
 {% endblock %}
 
@@ -26,90 +19,161 @@
   <div class="position-relative" style="z-index:1;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
       <div>
-        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#93c5fd;font-size:.6rem;"><i class="fas fa-university me-1"></i>FINANCES</span>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#d1d5db;font-size:.6rem;"><i class="fas fa-university me-1"></i>FINANCES</span>
         <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Retraits Plateforme</h1>
         <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Virez les commissions perçues vers le compte bancaire de l'entreprise.</p>
       </div>
-      <a href="{% url 'admin_platform_payout_create' %}" class="btn btn-white btn-sm fw-700 rounded-3 px-3"><i class="fas fa-plus me-1"></i> Nouveau virement</a>
     </div>
   </div>
 </div>
 
 {# ── KPIs Wallet ── #}
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 justify-content-center">
   <div class="col-md-3">
     <div class="kpi-card animate-up">
       <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Solde disponible</div>
-      <div class="kpi-value blue-green">{{ wallet.balance|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value blue-green">{{ wallet.balance|floatformat:0|fcfa }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.05s;">
       <div class="kpi-label"><i class="fas fa-arrow-down me-1"></i>Total commissions reçues</div>
-      <div class="kpi-value">{{ wallet.total_earned|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
+      <div class="kpi-value">{{ wallet.total_earned|floatformat:0|fcfa }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.1s;">
       <div class="kpi-label"><i class="fas fa-arrow-up me-1"></i>Total viré en banque</div>
-      <div class="kpi-value amber">{{ wallet.total_withdrawn|floatformat:0|intcomma }} <small style="font-size:.7rem;">FCFA</small></div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="kpi-card animate-up" style="animation-delay:.15s;">
-      <div class="kpi-label"><i class="fas fa-clock me-1"></i>En attente</div>
-      <div class="kpi-value">{{ pending_payouts }}</div>
+      <div class="kpi-value amber">{{ wallet.total_withdrawn|floatformat:0|fcfa }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
 </div>
 
-{# ── Filtres ── #}
-<div class="d-flex gap-2 mb-3 animate-up">
-  <a href="{% url 'admin_platform_payouts' %}" class="btn btn-sm rounded-3 fw-700 {% if not current_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">Tous</a>
-  {% for code, label in status_choices %}
-  <a href="{% url 'admin_platform_payouts' %}?status={{ code }}" class="btn btn-sm rounded-3 fw-700 {% if current_status == code %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
-  {% endfor %}
-</div>
-
-{# ── Tableau ── #}
-<div class="tbl animate-up">
-  <div class="table-responsive">
-    <table class="table align-middle mb-0 text-nowrap">
-      <thead><tr>
-        <th class="ps-4">ID</th><th>Date</th><th>Méthode</th>
-        <th class="text-center">Montant</th><th>Bénéficiaire</th>
-        <th>Compte</th><th class="text-center">Statut</th><th class="text-end pe-4">Actions</th>
-      </tr></thead>
-      <tbody>
-        {% for p in payouts %}
-        <tr>
-          <td class="ps-4 fw-700" style="color:var(--p);">#{{ p.id }}</td>
-          <td><div class="small fw-700">{{ p.created_at|date:"d M Y, H:i" }}</div></td>
-          <td><span class="badge bg-light text-dark fw-700">{{ p.get_method_display }}</span></td>
-          <td class="text-center fw-800">{{ p.amount|floatformat:0|intcomma }} <small>FCFA</small></td>
-          <td><div class="fw-700 small">{{ p.account_name }}</div></td>
-          <td><div class="small text-muted">{{ p.account_number }}{% if p.bank_name %} ({{ p.bank_name }}){% endif %}</div></td>
-          <td class="text-center">
-            {% if p.status == 'pending' %}<span class="b-pending">EN ATTENTE</span>
-            {% elif p.status == 'approved' %}<span class="b-approved">APPROUVÉ</span>
-            {% elif p.status == 'completed' %}<span class="b-completed">VERSÉ</span>
-            {% else %}<span class="b-rejected">REJETÉ</span>{% endif %}
-          </td>
-          <td class="text-end pe-4">
-            {% if p.status == 'pending' %}
-            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'approve' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success rounded-3 fw-700" title="Approuver"><i class="fas fa-check"></i></button></form>
-            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-danger rounded-3 fw-700" title="Rejeter"><i class="fas fa-times"></i></button></form>
-            {% elif p.status == 'approved' %}
-            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'complete' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary rounded-3 fw-700" title="Marquer comme versé"><i class="fas fa-check-double"></i></button></form>
-            <form method="POST" action="{% url 'admin_platform_payout_action' p.id 'reject' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-danger rounded-3 fw-700" title="Rejeter"><i class="fas fa-times"></i></button></form>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8" class="text-center py-5"><i class="fas fa-university fa-3x mb-3 opacity-20" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucun retrait demandé.</p></td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+{# ── Formulaire de retrait ── #}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="animate-up" style="background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:2rem;">
+      <h5 class="fw-800 mb-4"><i class="fas fa-bolt me-2 text-warning"></i>Retrait</h5>
+      <form id="payoutForm" method="POST" action="{% url 'admin_platform_payout_direct' %}">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-700">Montant à virer (FCFA)</label>
+          <input type="number" id="payoutAmount" name="amount" class="form-control" min="1" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
+          <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|fcfa }} FCFA</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-700">Méthode de virement</label>
+          <select id="payoutMethod" name="method" class="form-select" required>
+            <option value="bank_transfer">Virement bancaire</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="wave">Wave</option>
+            <option value="mobicash">Mobicash</option>
+          </select>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-700">Nom du bénéficiaire</label>
+            <input type="text" id="payoutName" name="account_name" class="form-control" required placeholder="Ex : Linker SARL">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-700">Numéro de compte / téléphone</label>
+            <input type="text" id="payoutAccount" name="account_number" class="form-control" required placeholder="Ex : 0862027J ou +223 70 00 00 00">
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-700">Banque / opérateur</label>
+          <input type="text" id="payoutBank" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
+        </div>
+        <button type="button" class="btn btn-warning fw-700 px-4 rounded-3" onclick="openConfirmModal()">
+          <i class="fas fa-bolt me-1"></i> Virer maintenant
+        </button>
+      </form>
+    </div>
   </div>
 </div>
+
+{# ── Modale de confirmation ── #}
+<div class="modal fade" id="confirmPayoutModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:20px;overflow:hidden;">
+      <div class="modal-header border-0 pb-0" style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:1.5rem 1.5rem 1rem;">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width:45px;height:45px;background:rgba(255,255,255,.25);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-bolt fs-4 text-white"></i>
+          </div>
+          <div>
+            <h5 class="modal-title fw-800 text-white mb-0">Confirmer le retrait</h5>
+            <small class="text-white-50">Vérifiez les détails avant de valider</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-coins me-2 text-warning"></i>Montant</span>
+            <span class="fw-800 fs-5" style="color:#d97706;" id="confirmAmount">0 FCFA</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-credit-card me-2 text-primary"></i>Méthode</span>
+            <span class="fw-700" id="confirmMethod">Virement bancaire</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-user me-2 text-success"></i>Bénéficiaire</span>
+            <span class="fw-700" id="confirmName">-</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-hashtag me-2 text-info"></i>Compte</span>
+            <span class="fw-700" id="confirmAccount">-</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-university me-2"></i>Banque</span>
+            <span class="fw-700" id="confirmBank">-</span>
+          </div>
+        </div>
+        <div class="alert alert-warning mt-3 mb-0 fw-700 text-center" style="border-radius:12px;font-size:.85rem;">
+          <i class="fas fa-exclamation-triangle me-1"></i> Cette action est <strong>irréversible</strong>.
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-light fw-700 rounded-3 px-4" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-warning fw-700 rounded-3 px-4" onclick="submitPayout()">
+          <i class="fas fa-check me-1"></i> Confirmer le virement
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function formatNumber(n) {
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function openConfirmModal() {
+  var form = document.getElementById('payoutForm');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  var amount = document.getElementById('payoutAmount').value;
+  var method = document.getElementById('payoutMethod');
+  var name = document.getElementById('payoutName').value;
+  var account = document.getElementById('payoutAccount').value;
+  var bank = document.getElementById('payoutBank').value;
+
+  document.getElementById('confirmAmount').textContent = formatNumber(parseInt(amount || 0)) + ' FCFA';
+  document.getElementById('confirmMethod').textContent = method.options[method.selectedIndex].text;
+  document.getElementById('confirmName').textContent = name || '-';
+  document.getElementById('confirmAccount').textContent = account || '-';
+  document.getElementById('confirmBank').textContent = bank || '-';
+
+  var modal = new bootstrap.Modal(document.getElementById('confirmPayoutModal'));
+  modal.show();
+}
+
+function submitPayout() {
+  document.getElementById('payoutForm').submit();
+}
+</script>
 {% endblock %}

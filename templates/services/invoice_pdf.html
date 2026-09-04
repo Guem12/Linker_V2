@@ -2,223 +2,406 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Facture</title>
+    <title>Facture Linker</title>
     <style>
         @page {
             size: A4 portrait;
-            margin: 2cm;
-            @bottom-right {
-                content: "Page " counter(page) " sur " counter(pages);
-                font-family: Arial, sans-serif;
-                font-size: 10px;
-                color: #666;
-            }
+            margin: 1.5cm;
         }
-        body {
-            font-family: Arial, sans-serif;
-            color: #333;
-            line-height: 1.5;
+        * {
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            line-height: 1.5;
+            font-size: 11px;
+            background: #fff;
+        }
+
+        /* ── Header ── */
         .header {
             width: 100%;
-            margin-bottom: 40px;
+            margin-bottom: 0;
+            padding-bottom: 0;
         }
-        .logo-container {
-            width: 50%;
-            float: left;
+        .header-table {
+            width: 100%;
         }
-        .logo-container h1 {
+        .header-table td {
+            vertical-align: middle;
+            padding: 10px 0;
+        }
+        .brand h1 {
             color: #4f46e5;
-            margin: 0;
             font-size: 32px;
             font-weight: 900;
+            letter-spacing: 2px;
+            margin: 0;
+            line-height: 1;
+        }
+        .brand .tagline {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 3px;
+            letter-spacing: 0.5px;
+        }
+        .invoice-meta {
+            text-align: right;
+        }
+        .invoice-meta .invoice-label {
+            font-size: 24px;
+            font-weight: 800;
+            color: #4f46e5;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+        .invoice-meta .ref-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 12px;
+            display: inline-block;
+        }
+        .invoice-meta .ref-label {
+            font-size: 9px;
+            color: #94a3b8;
+            text-transform: uppercase;
             letter-spacing: 1px;
         }
-        .invoice-title-container {
-            width: 50%;
-            float: right;
-            text-align: right;
-        }
-        .invoice-title {
-            font-size: 28px;
-            color: #666;
-            margin: 0;
-            text-transform: uppercase;
-        }
-        .invoice-ref {
-            font-size: 14px;
-            color: #888;
-        }
-        .clear {
-            clear: both;
-        }
-        .info-section {
-            width: 100%;
-            margin-bottom: 40px;
-        }
-        .company-info {
-            width: 50%;
-            float: left;
-            font-size: 14px;
-        }
-        .client-info {
-            width: 50%;
-            float: right;
-            text-align: right;
-            font-size: 14px;
-        }
-        .info-title {
-            font-weight: bold;
-            color: #555;
-            margin-bottom: 5px;
+        .invoice-meta .ref-value {
             font-size: 12px;
-            text-transform: uppercase;
+            font-weight: 700;
+            color: #1e293b;
         }
-        table {
+        .invoice-meta .date-value {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* ── Status Badge ── */
+        .status-bar {
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border: 1px solid #6ee7b7;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 25px;
+            display: table;
+            width: 100%;
+        }
+        .status-bar td {
+            vertical-align: middle;
+        }
+        .status-icon {
+            color: #059669;
+            font-size: 18px;
+            font-weight: bold;
+            width: 30px;
+        }
+        .status-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: #065f46;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .status-sub {
+            font-size: 10px;
+            color: #047857;
+        }
+
+        /* ── Parties (De / À) ── */
+        .parties-table {
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        .parties-table td {
+            vertical-align: top;
+            width: 50%;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        .parties-table td:first-child {
+            margin-right: 10px;
+        }
+        .parties-table td:last-child {
+            text-align: right;
+        }
+        .party-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+        .party-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+        .party-detail {
+            font-size: 10px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        /* ── Tableau des services ── */
+        .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 40px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            overflow: hidden;
         }
-        th {
-            background-color: #f3f4f6;
-            color: #333;
-            font-weight: bold;
+        .items-table thead th {
+            background: #4f46e5;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px 15px;
             text-align: left;
-            padding: 12px;
-            border-bottom: 2px solid #ddd;
-            font-size: 14px;
         }
-        td {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
-            font-size: 14px;
-        }
-        .amount-col {
+        .items-table thead th:last-child {
             text-align: right;
         }
+        .items-table tbody td {
+            padding: 14px 15px;
+            font-size: 11px;
+            color: #334155;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .items-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .items-table tbody tr:nth-child(even) {
+            background: #fafbfc;
+        }
+        .items-table .col-desc {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .items-table .col-type {
+            color: #64748b;
+            font-size: 10px;
+        }
+        .items-table .col-amount {
+            text-align: right;
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 12px;
+        }
+
+        /* ── Totaux ── */
+        .totals-wrapper {
+            width: 100%;
+            margin-bottom: 30px;
+        }
         .totals-table {
-            width: 40%;
-            float: right;
+            width: 250px;
+            margin-left: auto;
             border-collapse: collapse;
         }
         .totals-table td {
-            padding: 8px 12px;
-            border-bottom: none;
+            padding: 8px 15px;
+            font-size: 11px;
+            color: #64748b;
         }
-        .totals-table .total-row td {
-            font-weight: bold;
-            font-size: 18px;
-            color: #4f46e5;
-            border-top: 2px solid #ddd;
+        .totals-table .col-label {
+            text-align: left;
         }
-        .footer {
-            margin-top: 50px;
-            text-align: center;
-            font-size: 12px;
-            color: #888;
-            border-top: 1px solid #eee;
-            padding-top: 20px;
+        .totals-table .col-val {
+            text-align: right;
+            font-weight: 600;
+            color: #334155;
         }
-        .status-badge {
-            display: inline-block;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
+        .totals-table .grand-total td {
+            border-top: 2px solid #4f46e5;
+            padding-top: 12px;
+            margin-top: 5px;
+        }
+        .totals-table .grand-total .col-label {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
             text-transform: uppercase;
         }
-        .status-paid {
-            background-color: #dbeafe;
-            color: #1d4ed8;
+        .totals-table .grand-total .col-val {
+            font-size: 16px;
+            font-weight: 900;
+            color: #4f46e5;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            border-top: 2px solid #e2e8f0;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+        .footer-table {
+            width: 100%;
+        }
+        .footer-table td {
+            vertical-align: top;
+            padding: 0;
+        }
+        .footer-left {
+            font-size: 10px;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+        .footer-left strong {
+            color: #4f46e5;
+        }
+        .footer-right {
+            text-align: right;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+        .footer-note {
+            text-align: center;
+            margin-top: 15px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 6px;
+            font-size: 10px;
+            color: #64748b;
+        }
+        .footer-note strong {
+            color: #4f46e5;
         }
     </style>
 </head>
 <body>
 
+    <!-- ═══ HEADER ═══ -->
     <div class="header">
-        <div class="logo-container">
-            <h1>LINKER</h1>
-            <div style="font-size: 12px; color: #666; margin-top: 5px;">Plateforme de mise en relation</div>
-        </div>
-        <div class="invoice-title-container">
-            <h2 class="invoice-title">FACTURE</h2>
-            <div class="invoice-ref">
-                Réf: {{ transaction.payment_id|default:transaction.id|truncatechars:20 }}<br>
-                Date: {{ transaction.created_at|date:"d/m/Y" }}
-            </div>
-            <div style="margin-top: 10px;">
-                <span class="status-badge status-paid">PAYÉ</span>
-            </div>
-        </div>
-        <div class="clear"></div>
+        <table class="header-table">
+            <tr>
+                <td class="brand">
+                    <h1>LINKER</h1>
+                    <div class="tagline">Plateforme de mise en relation</div>
+                </td>
+                <td class="invoice-meta">
+                    <div class="invoice-label">Facture</div>
+                    <div class="ref-box">
+                        <div class="ref-label">Référence</div>
+                        <div class="ref-value">{{ transaction.payment_id|default:transaction.id }}</div>
+                    </div>
+                    <div class="date-value">Émise le {{ transaction.created_at|date:"d/m/Y" }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <div style="width: 100%; height: 3px; background: #4f46e5; margin-bottom: 20px;"></div>
+
+    <!-- ═══ STATUS ═══ -->
+    <div class="status-bar">
+        <table>
+            <tr>
+                <td class="status-icon">&#10003;</td>
+                <td>
+                    <div class="status-text">Paiement confirmé</div>
+                    <div class="status-sub">Transaction traitée avec succès</div>
+                </td>
+            </tr>
+        </table>
     </div>
 
-    <div class="info-section">
-        <div class="company-info">
-            <div class="info-title">De :</div>
-            <strong>Linker SARL</strong><br>
-            Avenue de l'Indépendance<br>
-            Bamako, Mali<br>
-            Email: contact@linker-app.com<br>
-            NINEA: 123456789
-        </div>
-        <div class="client-info">
-            <div class="info-title">Facturé à :</div>
-            <strong>{{ user.get_full_name|default:user.display_name }}</strong><br>
-            Email: {{ user.email }}<br>
-            Client ID: {{ user.id }}
-        </div>
-        <div class="clear"></div>
-    </div>
+    <!-- ═══ PARTIES ═══ -->
+    <table class="parties-table">
+        <tr>
+            <td>
+                <div class="party-label">Émetteur</div>
+                <div class="party-name">Linker SARL</div>
+                <div class="party-detail">
+                    Avenue de l'Indépendance<br>
+                    Bamako, Mali<br>
+                    contact@linker-app.com<br>
+                    NINEA : 123456789
+                </div>
+            </td>
+            <td>
+                <div class="party-label">Destinataire</div>
+                <div class="party-name">{{ user.get_full_name|default:user.display_name }}</div>
+                <div class="party-detail">
+                    {{ user.email }}<br>
+                    Client #{{ user.id }}
+                </div>
+            </td>
+        </tr>
+    </table>
 
-    <table>
+    <!-- ═══ SERVICES ═══ -->
+    <table class="items-table">
         <thead>
             <tr>
-                <th>Description de l'opération</th>
-                <th>Type</th>
-                <th class="amount-col">Montant (FCFA)</th>
+                <th style="width: 55%;">Description</th>
+                <th style="width: 25%;">Type</th>
+                <th style="width: 20%;">Montant</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td>
+                <td class="col-desc">
                     {% if transaction.transaction_type == 'subscription' %}
-                        Abonnement Premium ({{ transaction.subscription_ref.plan.name|default:"Plan" }})
+                        Abonnement {{ transaction.subscription_ref.plan.name|default:"Premium" }}
                     {% elif transaction.transaction_type == 'project_payment' %}
-                        Paiement pour la mission : {{ transaction.service_request.title|default:"Mission" }}
+                        {{ transaction.service_request.title|default:"Mission" }}
                     {% else %}
                         {{ transaction.get_transaction_type_display }}
                     {% endif %}
                 </td>
-                <td>{{ transaction.get_transaction_type_display }}</td>
-                <td class="amount-col">{{ transaction.amount }}</td>
+                <td class="col-type">{{ transaction.get_transaction_type_display }}</td>
+                <td class="col-amount">{{ transaction.amount|floatformat:0 }} FCFA</td>
             </tr>
         </tbody>
     </table>
 
-    <div style="width: 100%;">
+    <!-- ═══ TOTAUX ═══ -->
+    <div class="totals-wrapper">
         <table class="totals-table">
             <tr>
-                <td>Sous-total :</td>
-                <td class="amount-col">{{ transaction.amount }} F</td>
+                <td class="col-label">Sous-total</td>
+                <td class="col-val">{{ transaction.amount|floatformat:0 }} F</td>
             </tr>
             <tr>
-                <td>TVA (0%) :</td>
-                <td class="amount-col">0 F</td>
+                <td class="col-label">TVA (0%)</td>
+                <td class="col-val">0 F</td>
             </tr>
-            <tr class="total-row">
-                <td>Total payé :</td>
-                <td class="amount-col">{{ transaction.amount }} F</td>
+            <tr class="grand-total">
+                <td class="col-label">Total payé</td>
+                <td class="col-val">{{ transaction.amount|floatformat:0 }} F</td>
             </tr>
         </table>
-        <div class="clear"></div>
     </div>
 
+    <!-- ═══ FOOTER ═══ -->
     <div class="footer">
-        <p>Merci de votre confiance !</p>
-        <p>Pour toute question concernant cette facture, veuillez contacter notre support à support@linker-app.com</p>
+        <table class="footer-table">
+            <tr>
+                <td class="footer-left">
+                    <strong>Linker SARL</strong><br>
+                    Avenue de l'Indépendance, Bamako, Mali<br>
+                    Tél : +223 XX XX XX XX
+                </td>
+                <td class="footer-right">
+                    Page 1 / 1<br>
+                    Généré le {{ transaction.created_at|date:"d/m/Y H:i" }}
+                </td>
+            </tr>
+        </table>
+        <div class="footer-note">
+            Merci pour votre confiance ! Pour toute question, contactez <strong>support@linker-app.com</strong>
+        </div>
     </div>
 
 </body>
