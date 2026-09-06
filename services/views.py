@@ -145,14 +145,26 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        from django.core.cache import cache
         from .models import SubscriptionPlan, Region
-        from accounts.models import ProviderProfile
-        ensure_default_subscription_plans()
-        context['plans'] = SubscriptionPlan.objects.all().order_by('price_fcfa')
-        context['regions'] = Region.objects.all()  # Toutes les régions (utilisées dans le sélecteur de recherche et la section "Régions")
-        context['regions_preview'] = context['regions'][:12]
-        # « Experts inscrits » = comptes prestataires actifs (profil complété ou non)
-        context['total_providers'] = User.objects.filter(role=User.Role.PRESTATAIRE, is_active=True).count()
+
+        def _load_home_data():
+            ensure_default_subscription_plans()
+            regions = list(Region.objects.all())  # Toutes les régions (sélecteur de recherche + section "Régions")
+            return {
+                'plans': list(SubscriptionPlan.objects.all().order_by('price_fcfa')),
+                'regions': regions,
+                # « Experts inscrits » = comptes prestataires actifs (profil complété ou non)
+                'total_providers': User.objects.filter(role=User.Role.PRESTATAIRE, is_active=True).count(),
+            }
+
+        # Performances : page publique très sollicitée — contexte mis en cache
+        # 5 minutes (les données n'ont pas besoin d'être temps réel).
+        data = cache.get_or_set('home_context', _load_home_data, 300)
+        context['plans'] = data['plans']
+        context['regions'] = data['regions']
+        context['regions_preview'] = data['regions'][:12]
+        context['total_providers'] = data['total_providers']
         return context
 
 class TermsView(TemplateView):

@@ -11,6 +11,30 @@ from django.db import close_old_connections, transaction as db_transaction
 
 logger = logging.getLogger(__name__)
 
+
+def send_email_task_safely(task_func, *args, **kwargs):
+    """
+    Déclenche une tâche d'envoi d'email sans jamais faire échouer l'action
+    appelante (résolution de litige, décision d'annulation, etc.).
+
+    - Celery réel   : la tâche part sur le broker ; un SMTP injoignable ne
+      coûtera que des retries puis une erreur loguée dans le worker.
+    - ALWAYS_EAGER  : l'exécution synchrone dans la transaction est neutralisée
+      si la base n'a pas encore commité (sinon la tâche lirait un état obsolète
+      ou expirerait le timeout SMTP et ferait **rollbacker** toute la vue) ; le
+      filtre ``transaction.on_commit`` la reporte après le commit.
+
+    Les tâches d'email de ce module attrapent déjà toutes leurs exceptions :
+    le risque bloquant vient uniquement de la connexion SMTP synchronisée, ce
+    que ``EMAIL_TIMEOUT`` + le report post-commit éliminent.
+    """
+    try:
+        db_transaction.on_commit(lambda: task_func.delay(*args, **kwargs))
+    except Exception as e:
+        # Aucune circonstance ne justifie de rollbacker la requête pour un email.
+        logger.error(f"Impossible de planifier l'email ({task_func.__name__}) : {e}")
+
+
 def async_if_eager(task_func):
     """
     Décorateur pour exécuter une tâche dans un thread d'arrière-plan
@@ -407,6 +431,242 @@ def check_mission_deadlines_and_alert():
 
 
 # ---------------------------------------------------------------------------
+# Décisions d'annulation & de paiement partiel
+# (réponses utilisateur, forçage admin ou décisions automatiques)
+# ---------------------------------------------------------------------------
+
+@shared_task
+@async_if_eager
+def send_cancellation_decision_emails(cancellation_request_id, other_party_id=None, actor_label=None, auto=False, notify_other=True):
+    """
+    Envoie un email aux parties impliquées dans une décision de demande
+    d'annulation (acceptée → mission annulée / refusée → litige).
+
+    - ``other_party_id`` : partie adverse (le demandeur est lu depuis la demande) ;
+    - ``actor_label``    : nom de celui qui tranche (``None`` → « L'administration ») ;
+    - ``auto``           : décision automatique (délai de 48 h expiré) ;
+    - ``notify_other``   : envoyer aussi un email à la partie adverse.
+    """
+    from .models import CancellationRequest, Proposal
+    from django.contrib.auth import get_user_model
+    try:
+        cr = CancellationRequest.objects.select_related(
+            'mission', 'requested_by'
+        ).get(id=cancellation_request_id)
+        mission = cr.mission
+        decision = cr.status
+
+        if decision not in (
+            CancellationRequest.Status.ACCEPTED,
+            CancellationRequest.Status.DECLINED,
+        ):
+            # Encore en attente (course avec la transaction) : rien à envoyer
+            return
+
+        accepted = decision == CancellationRequest.Status.ACCEPTED
+        is_admin = actor_label is None and not auto
+        if is_admin:
+            actor_label = "L'administration"
+
+        requester = cr.requested_by
+        requester_name = (
+            requester.get_full_name() or requester.display_name or requester.username
+        )
+
+        other_party = None
+        if notify_other:
+            if other_party_id is not None:
+                User = get_user_model()
+                other_party = User.objects.filter(id=other_party_id).first()
+            if other_party is None:
+                # Repli : déduction depuis la proposition acceptée / annulée
+                proposal = Proposal.objects.filter(
+                    service_request=mission,
+                    status__in=[Proposal.Status.ACCEPTED, Proposal.Status.CANCELLED],
+                ).select_related('provider').first()
+                provider = proposal.provider if proposal else None
+                other_party = provider if requester == mission.client else mission.client
+
+        refunded = mission.payment_status == 'refunded'
+
+        recipients = [(requester, True)]
+        if other_party is not None:
+            recipients.append((other_party, False))
+
+        for party, is_requester in recipients:
+            if not party.email:
+                continue
+            context = {
+                'recipient': party,
+                'is_requester': is_requester,
+                'is_admin': is_admin,
+                'actor_label': actor_label,
+                'auto': auto,
+                'mission': mission,
+                'requester_name': requester_name,
+                'decision': decision,
+                'accepted': accepted,
+                'refunded': refunded,
+                'reason': cr.reason,
+                'site_url': settings.SITE_URL,
+            }
+            html_message = render_to_string(
+                'services/emails/cancellation_decision.html', context
+            )
+            plain_message = strip_tags(html_message)
+
+            if is_requester:
+                subject = (
+                    "✅ Demande d'annulation acceptée"
+                    if accepted
+                    else "Demande d'annulation refusée"
+                )
+            else:
+                if accepted:
+                    subject = (
+                        "Mission annulée par l'administration"
+                        if is_admin
+                        else ("Mission annulée automatiquement" if auto else "Mission annulée")
+                    )
+                else:
+                    subject = "Demande d'annulation refusée par l'administration"
+
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[party.email],
+                html_message=html_message,
+                fail_silently=False,
+            )
+            logger.info(f"Email de décision d'annulation envoyé à {party.email}")
+    except Exception as e:
+        logger.error(f"Erreur lors de l'envoi de l'email de décision d'annulation : {e}")
+
+
+@shared_task
+@async_if_eager
+def send_partial_payment_decision_emails(proposal_id, actor_label=None, auto=False, notify_provider=True):
+    """
+    Envoie un email au client (et au prestataire si demandé) lors d'une décision
+    de proposition de paiement partiel (acceptée → règlement du séquestre /
+    refusée → litige).
+
+    - ``actor_label``    : nom de celui qui tranche (``None`` → « L'administration ») ;
+    - ``auto``           : décision automatique (délai de 72 h expiré) ;
+    - ``notify_provider``: envoyer aussi un email au prestataire.
+    """
+    from .models import PartialPaymentProposal, Proposal, Transaction
+    from decimal import Decimal
+    try:
+        pp = PartialPaymentProposal.objects.select_related(
+            'mission', 'proposed_by'
+        ).get(id=proposal_id)
+        mission = pp.mission
+        decision = pp.status
+
+        if decision not in (
+            PartialPaymentProposal.Status.ACCEPTED,
+            PartialPaymentProposal.Status.DECLINED,
+        ):
+            # Encore en attente (course avec la transaction) : rien à envoyer
+            return
+
+        accepted = decision == PartialPaymentProposal.Status.ACCEPTED
+        is_admin = actor_label is None and not auto
+        if is_admin:
+            actor_label = "L'administration"
+
+        client = pp.proposed_by
+        proposed_amount = pp.proposed_amount
+
+        proposal = Proposal.objects.filter(
+            service_request=mission,
+            status=Proposal.Status.ACCEPTED,
+        ).select_related('provider').first()
+        provider = proposal.provider if proposal else None
+
+        total = commission = provider_net = refunded = None
+        if accepted:
+            released = Transaction.objects.filter(
+                service_request=mission,
+                status=Transaction.Status.RELEASED,
+            ).first()
+            if released is not None:
+                total = released.amount
+                commission = released.commission_fcfa or Decimal('0')
+                provider_net = proposed_amount - commission
+                refunded = total - proposed_amount
+        else:
+            escrow = Transaction.objects.filter(
+                service_request=mission,
+                status=Transaction.Status.ESCROW,
+            ).first()
+            if escrow is not None:
+                total = escrow.amount
+
+        def _fmt(value):
+            return f"{value:,.0f}" if value is not None else None
+
+        context_base = {
+            'mission': mission,
+            'decision': decision,
+            'accepted': accepted,
+            'is_admin': is_admin,
+            'actor_label': actor_label,
+            'auto': auto,
+            'proposed_amount': _fmt(proposed_amount),
+            'total': _fmt(total),
+            'provider_net': _fmt(provider_net),
+            'commission': _fmt(commission),
+            'refunded': _fmt(refunded),
+            'note': pp.note,
+            'site_url': settings.SITE_URL,
+        }
+
+        recipients = [(client, True)]
+        if provider is not None and notify_provider:
+            recipients.append((provider, False))
+
+        for party, is_client in recipients:
+            if not party.email:
+                continue
+            context = dict(context_base)
+            context.update({'recipient': party, 'is_client': is_client})
+            html_message = render_to_string(
+                'services/emails/partial_payment_decision.html', context
+            )
+            plain_message = strip_tags(html_message)
+
+            if is_client:
+                subject = (
+                    "Paiement partiel accepté"
+                    if accepted
+                    else "Paiement partiel refusé"
+                )
+            else:
+                subject = (
+                    "Fonds partiellement libérés"
+                    if accepted
+                    else "Paiement partiel refusé par l'administration"
+                )
+
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[party.email],
+                html_message=html_message,
+                fail_silently=False,
+            )
+            logger.info(
+                f"Email de décision de paiement partiel envoyé à {party.email}"
+            )
+    except Exception as e:
+        logger.error(f"Erreur lors de l'envoi de l'email de paiement partiel : {e}")
+
+
+# ---------------------------------------------------------------------------
 # Sécurité transactionnelle — Nettoyage des PENDING bloqués
 # ---------------------------------------------------------------------------
 
@@ -541,6 +801,17 @@ def auto_validate_deliveries():
             )
             continue
 
+        # Ignorer les missions avec une proposition de paiement partiel en attente
+        # (le client peut vouloir un règlement réduit avant la libération auto).
+        if service_request.partial_payment_proposals.filter(
+            status='en_attente'
+        ).exists():
+            logger.info(
+                f"[Auto-Validation] Mission #{service_request.id} ignorée "
+                f"(proposition de paiement partiel en attente)."
+            )
+            continue
+
         try:
             with db_transaction.atomic():
                 # Verrou pessimiste sur la livraison
@@ -658,3 +929,14 @@ def auto_validate_deliveries():
         logger.info("[Auto-Validation] Aucune livraison à valider.")
 
     return validated_count
+
+
+@shared_task
+def process_overdue_cancellation_requests():
+    """
+    Tâche planifiée : traite les demandes d'annulation expirées (auto-
+    acceptation après 48 h) et les propositions de paiement partiel expirées
+    (auto-refus). Délègue à services.cancel_logic.process_overdue_requests.
+    """
+    from services.cancel_logic import process_overdue_requests
+    return process_overdue_requests()

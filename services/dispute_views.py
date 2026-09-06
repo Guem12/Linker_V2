@@ -154,11 +154,25 @@ class AdminDisputeResolveView(UserPassesTestMixin, DetailView):
     def post(self, request, *args, **kwargs):
         dispute = self.get_object()
         decision = request.POST.get('decision')
-        notes = request.POST.get('notes')
-        split_percentage = request.POST.get('split_percentage')
-        
-        if split_percentage:
-            split_percentage = int(split_percentage)
+        notes = request.POST.get('notes', '')
+
+        # Champ optionnel : '' ou absent → None. À défaut, l'enregistrement du
+        # champ entier resolution_split_percentage lève ValueError (bug du
+        # bouton « Valider la décision » qui semblait ne rien faire).
+        split_percentage = request.POST.get('split_percentage') or None
+        if split_percentage is not None:
+            try:
+                split_percentage = int(split_percentage)
+            except (TypeError, ValueError):
+                messages.error(request, "La part du client doit être un pourcentage valide (1-99).")
+                return redirect('admin_dispute_resolve', pk=dispute.id)
+
+        if not decision:
+            messages.error(request, "Veuillez choisir une décision finale.")
+            return redirect('admin_dispute_resolve', pk=dispute.id)
+
+        if decision == 'resolu_partage' and split_percentage is None:
+            split_percentage = 50  # partage par défaut si le champ est vide
 
         try:
             resolve_dispute(

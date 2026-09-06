@@ -13,15 +13,17 @@ from django.http import JsonResponse
 from .models import (
     ServiceRequest, Proposal, Delivery, IssueReport, 
     Conversation, Message, Notification, 
-    Category, Review, ServiceOffer, PortfolioItem, ClientReview, Subscription, Wallet
+    Category, Review, ServiceOffer, PortfolioItem, ClientReview, Subscription, Wallet,
+    Transaction, PartialPaymentProposal, Dispute,
 )
 from accounts.models import Education
 from .forms import (
     IssueReportForm, ServiceRequestForm, MessageForm, ReviewForm,
     VerificationRequestForm
 )
-from .utils import update_provider_stats
+from .utils import update_provider_stats, get_completion_rate_stats
 from .email_service import EmailService
+from .email_service import send_email_task_safely
 from accounts.models import User, ProviderProfile
 
 logger = logging.getLogger(__name__)
@@ -90,8 +92,9 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         # Recommandations IA (top 5) - SUPPRIMÉ
         ia_recommendations = []
         
-        # Calcul du pourcentage de complétion pour la barre de progression
-        completion_percentage = (completed_requests / total_requests * 100) if total_requests > 0 else 0
+        # Taux de complétion : terminées / (terminées + annulées)
+        closed_requests = completed_requests + cancelled_requests
+        completion_percentage = (completed_requests / closed_requests * 100) if closed_requests > 0 else 0
         
         # Avis publics reçus par le client (évaluations par les prestataires)
         reviews_qs = ClientReview.objects.filter(client=user, is_public=True)
@@ -173,10 +176,13 @@ class ClientDashboardStatsAPIView(ClientRequiredMixin, View):
             total=Count('id'),
             completed=Count('id', filter=Q(status='terminee')),
             active=Count('id', filter=Q(status='en_cours')),
+            cancelled=Count('id', filter=Q(status='annulee')),
         )
         total = stats['total'] or 0
         completed = stats['completed'] or 0
-        completion_pct = (completed / total * 100) if total > 0 else 0
+        cancelled = stats['cancelled'] or 0
+        closed = completed + cancelled
+        completion_pct = (completed / closed * 100) if closed > 0 else 0
         
         # Pending actions count
         open_no_proposals = ServiceRequest.objects.filter(
@@ -191,6 +197,7 @@ class ClientDashboardStatsAPIView(ClientRequiredMixin, View):
         return JsonResponse({
             'total_requests': total,
             'completed_requests': completed,
+            'cancelled_requests': cancelled,
             'active_requests': stats['active'] or 0,
             'completion_percentage': round(completion_pct, 1),
             'pending_actions_count': pending_actions_count,
@@ -315,11 +322,14 @@ class ClientOngoingMissionsView(ClientRequiredMixin, ListView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
+        # Performances : select_related + prefetch_related pour éviter les N+1
+        # (proposition acceptée, litiges éventuels par mission).
         return ServiceRequest.objects.filter(
             client=self.request.user,
             status='en_cours'
         ).select_related('category').prefetch_related(
-            Prefetch('proposals', queryset=Proposal.objects.filter(status='accepted').select_related('provider'), to_attr='accepted_proposal')
+            Prefetch('proposals', queryset=Proposal.objects.filter(status='accepted').select_related('provider'), to_attr='accepted_proposal'),
+            Prefetch('disputes', queryset=Dispute.objects.only('id', 'mission_id', 'status')),
         ).order_by('-updated_at')
 
 class ClientRequestCreateView(ClientRequiredMixin, CreateView):
@@ -397,7 +407,7 @@ class ClientRequestCreateView(ClientRequiredMixin, CreateView):
         # Envoyer un email aux prestataires qualifiés
         try:
             from .email_service import send_new_request_email
-            send_new_request_email.delay(form.instance.id)
+            send_email_task_safely(send_new_request_email, form.instance.id)
         except Exception as e:
             import logging
             logging.getLogger(__name__).error(f"Erreur d'envoi d'email : {e}")
@@ -406,7 +416,7 @@ class ClientRequestCreateView(ClientRequiredMixin, CreateView):
         return response
         
     def form_invalid(self, form):
-        print("FORM VALIDATION FAILED:", form.errors)
+        logger.error("Validation du formulaire de demande échouée : %s", form.errors)
         return super().form_invalid(form)
 
 
@@ -574,7 +584,7 @@ class ConversationDetailView(ClientRequiredMixin, DetailView):
                     }
                 )
             except Exception as e:
-                print(f"Erreur broadcast WebSocket: {e}")
+                logger.warning("Erreur broadcast WebSocket : %s", e)
             
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'success'})
@@ -1123,7 +1133,7 @@ class ClientProposalAcceptView(ClientRequiredMixin, View):
         # Envoyer un email au prestataire
         from .email_service import send_proposal_accepted_email
         try:
-            send_proposal_accepted_email.delay(proposal.id)
+            send_email_task_safely(send_proposal_accepted_email, proposal.id)
         except Exception as e:
             import logging
             logging.getLogger(__name__).error(f"Erreur d'envoi d'email (accepted) : {e}")
@@ -1159,7 +1169,7 @@ class ClientProposalRejectView(ClientRequiredMixin, View):
         from .email_service import send_proposal_rejected_email
         try:
             try:
-                send_proposal_rejected_email.delay(proposal.id)
+                send_email_task_safely(send_proposal_rejected_email, proposal.id)
             except Exception as e:
                 import logging
                 logging.getLogger(__name__).error(f"Erreur d'envoi d'email (rejected) : {e}")
@@ -1185,7 +1195,7 @@ class ProviderSearchView(ClientRequiredMixin, ListView):
         ).select_related('provider_profile').prefetch_related(
             'provider_profile__competences'
         ).only(
-            'id', 'first_name', 'last_name', 'display_name', 'avatar',
+            'id', 'first_name', 'last_name', 'username', 'avatar',
             'city', 'is_verified_profile',
             'provider_profile__id', 'provider_profile__title',
             'provider_profile__reputation_score', 'provider_profile__experience_years',
@@ -1355,7 +1365,10 @@ class ProviderPublicProfileView(ClientRequiredMixin, DetailView):
         
         profile = getattr(provider_user, 'provider_profile', None)
         context['profile'] = profile
-            
+
+        # Taux de complétion : terminées / (terminées + annulées)
+        context['completion_stats'] = get_completion_rate_stats(provider_user)
+
         # Vérification de la mise en relation validée (proposition acceptée) pour afficher les données privées
         has_connection = Proposal.objects.filter(
             provider=provider_user, 
@@ -1421,9 +1434,26 @@ class ClientDeliveryListView(ClientRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['service_request'] = get_object_or_404(
+        service_request = get_object_or_404(
             ServiceRequest, id=self.kwargs.get('request_id'), client=self.request.user
         )
+        context['service_request'] = service_request
+
+        # Contexte du paiement partiel (livraison soumise, séquestre actif)
+        escrow_total = None
+        if service_request.payment_status == 'escrow':
+            txn = Transaction.objects.filter(
+                service_request=service_request,
+                status=Transaction.Status.ESCROW,
+            ).first()
+            if txn:
+                escrow_total = int(txn.amount)
+        context['escrow_total'] = escrow_total
+        context['has_pending_partial'] = PartialPaymentProposal.objects.filter(
+            mission=service_request,
+            status=PartialPaymentProposal.Status.PENDING,
+        ).exists()
+        context['has_pending_delivery'] = context['deliveries'].filter(is_accepted=False).exists()
         return context
 
 
@@ -1502,7 +1532,7 @@ class ClientDeliveryAcceptView(ClientRequiredMixin, View):
                     
                     # Email de fin de mission au client et au prestataire
                     from .email_service import send_mission_completed_email
-                    send_mission_completed_email.delay(service_request.id)
+                    send_email_task_safely(send_mission_completed_email, service_request.id)
                     
         review_url = reverse('client_review_create', kwargs={'request_id': service_request.id})
         

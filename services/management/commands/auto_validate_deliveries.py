@@ -31,6 +31,13 @@ class Command(BaseCommand):
             if has_active_issue:
                 self.stdout.write(self.style.WARNING(f"Mission #{service_request.id} ignorée (Litige en cours)."))
                 continue
+
+            # Une proposition de paiement partiel en attente suspend l'auto-validation
+            if service_request.partial_payment_proposals.filter(status='en_attente').exists():
+                self.stdout.write(self.style.WARNING(
+                    f"Mission #{service_request.id} ignorée (paiement partiel en attente)."
+                ))
+                continue
             
             # Valider automatiquement
             try:

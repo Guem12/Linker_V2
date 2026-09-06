@@ -18,6 +18,32 @@ def calculate_provider_reputation(provider_user):
     return round(avg_rating, 2)
 
 
+def get_completion_rate_stats(user):
+    """
+    Calcule le taux de complétion : missions terminées / (terminées + annulées).
+
+    - Côté client : missions dont il est le client.
+    - Côté prestataire : missions liées à ses propositions (cohérent avec
+      update_provider_stats / calculate_success_rate).
+
+    Retourne un dict : completed, cancelled, total (terminées + annulées), rate.
+    """
+    if getattr(user, 'role', None) == 'CLIENT':
+        qs = ServiceRequest.objects.filter(client=user)
+    else:
+        qs = ServiceRequest.objects.filter(proposals__provider=user)
+    completed = qs.filter(status='terminee').count()
+    cancelled = qs.filter(status='annulee').count()
+    total = completed + cancelled
+    rate = round(completed / total * 100, 1) if total else 0.0
+    return {
+        'completed': completed,
+        'cancelled': cancelled,
+        'total': total,
+        'rate': rate,
+    }
+
+
 def calculate_success_rate(provider_user):
     """
     Calcule le taux de réussite d'un prestataire.
