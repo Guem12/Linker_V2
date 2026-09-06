@@ -43,16 +43,16 @@
     <meta property="og:title" content="Linker | Recrutement Intelligent">
     <meta property="og:description" content="Trouvez les meilleurs experts pour vos projets en quelques secondes.">
     <meta property="og:image" content="{% static 'images/og-image.png' %}">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Outfit (titres) + Inter (texte) fusionnés en une seule requête pour réduire les allers-retours DNS/TLS -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{% static 'css/linker_design_system.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/linker_design_system.css' %}?v=3">
     <style>
         :root {
             /* 🎨 Surcharge des Variables Bootstrap 5 */
-            --bs-primary: #012b93;
-            --bs-primary-rgb: 16, 185, 129;
+            --bs-primary: #2563eb;
+            --bs-primary-rgb: 37, 99, 235;
             --bs-secondary: #312E81;
             --bs-secondary-rgb: 49, 46, 129;
             --bs-warning: #F59E0B;
@@ -64,7 +64,7 @@
             --bs-border-color: #E2E8F0;
 
             /* 🎨 Palette Personnalisée Linker (Harmonisée) */
-            --primary: #012b93;          /* Bleu */
+            --primary: #2563eb;          /* Bleu vif */
             --primary-light: #3b82f6;    /* Bleu Clair */
             --primary-dark: #1d4ed8;     /* Bleu Foncé */
             --secondary: #312E81;        /* Indigo foncé */
@@ -73,7 +73,7 @@
             --accent-color: #FFF1D6;     /* Alias legacy -> primary */
             --accent-glow: rgba(59,130,246, 0.25);
             --coral: #F59E0B;            /* Utilisé pour l'ambre maintenant */
-            --emerald: #012b93;          /* Alias legacy -> primary */
+            --emerald: #2563eb;          /* Alias legacy -> primary */
             
             --bg-body: #F8FAFC;          /* Fond de page très clair */
             --bg-card: #FFFFFF;
@@ -97,11 +97,11 @@
             --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
             
             /* Dégradés Signature */
-            --gradient-primary: linear-gradient(135deg, #012b93 0%, #002c96 100%);
+            --gradient-primary: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
             --gradient-accent: linear-gradient(135deg, #312E81 0%, #3b82f6 100%);
             --gradient-warm: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);
-            --gradient-success: linear-gradient(135deg, #3b82f6 0%, #93c5fd 100%);
-            --gradient-hero: linear-gradient(135deg, #001d6b 0%, #012b93 40%, #3b82f6 100%);
+            --gradient-success: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            --gradient-hero: linear-gradient(135deg, #2563eb 0%, #3b82f6 40%, #60a5fa 100%);
             
             /* Ombres Raffinées */
             --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -122,13 +122,13 @@
             --glass-border: var(--glass-border-dark);
             --glass-shadow: var(--glass-shadow-dark);
             
-            /* Assombrir le bleu en mode sombre */
-            --primary: #012b93;          /* Bleu foncé */
-            --primary-light: #1d4ed8;    /* Bleu moyen */
-            --primary-dark: #1d4ed8;     /* Bleu très foncé */
-            --gradient-primary: linear-gradient(135deg, #012b93 0%, #001d6b 100%);
+            /* Bleu vif également en mode sombre */
+            --primary: #3b82f6;          /* Bleu vif */
+            --primary-light: #60a5fa;    /* Bleu clair */
+            --primary-dark: #2563eb;     /* Bleu foncé */
+            --gradient-primary: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1d4ed8 100%);
-            --gradient-hero: linear-gradient(135deg, #012b93 0%, #002c96 50%, #002c96 100%);
+            --gradient-hero: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #3b82f6 100%);
             
             /* Override Bootstrap Variables */
             --bs-body-bg: var(--bg-body-dark);
@@ -568,7 +568,7 @@
             background-clip: text;
         }
         body.dark-mode .text-gradient {
-            background: linear-gradient(135deg, #60a5fa 0%, #93c5fd 100%);
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -663,7 +663,7 @@
 
         /* ═══════ Footer Premium ═══════ */
         .footer {
-          background: linear-gradient(135deg, #012b93 0%, #002c96 100%);
+          background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
             color: #FFFFFF;
             padding: 3rem 0 1.5rem;
             position: relative;
@@ -883,10 +883,13 @@
         }
 
         /* Notifications Toast */
+        /* Masquage par décalage `right` (et non transform) : un élément fixed transformé
+           qui dépasse du bord droit crée une zone de scroll horizontal blanche (bug Chrome).
+           Un élément fixed NON transformé positionné hors écran ne crée jamais de scroll. */
         .notification-toast {
             position: fixed;
             top: 20px;
-            right: 20px;
+            right: -480px;
             background: white;
             border: 1px solid rgba(59,130,246, 0.12);
             border-radius: 12px;
@@ -895,13 +898,12 @@
             min-width: 300px;
             max-width: 400px;
             z-index: 10000;
-            transform: translateX(100%);
             opacity: 0;
-            transition: all 0.3s ease;
+            transition: right 0.3s ease, opacity 0.3s ease;
         }
 
         .notification-toast.show {
-            transform: translateX(0);
+            right: 20px;
             opacity: 1;
         }
 
@@ -1050,7 +1052,7 @@
         }
 
         body.dark-mode .footer {
-            background: linear-gradient(135deg, #000f4a 0%, #001a6b 50%, #001a6b 100%) !important;
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #3b82f6 100%) !important;
             color: #FFFFFF;
         }
         body.dark-mode .footer a { color: #F8F5FF; }

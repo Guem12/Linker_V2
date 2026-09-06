@@ -127,6 +127,8 @@
                                 <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.7rem;">En attente</span>
                             {% elif withdrawal.status == 'approved' %}
                                 <span class="badge bg-info rounded-pill" style="font-size: 0.7rem;">Approuvée</span>
+                            {% elif withdrawal.status == 'auto_approved' %}
+                                <span class="badge bg-primary rounded-pill" style="font-size: 0.7rem;">Approuvée automatiquement</span>
                             {% elif withdrawal.status == 'processed' %}
                                 <span class="badge bg-success rounded-pill" style="font-size: 0.7rem;">Traitée</span>
                             {% elif withdrawal.status == 'rejected' %}

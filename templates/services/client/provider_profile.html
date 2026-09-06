@@ -77,9 +77,9 @@
         <span class="profile-stat-val">{{ profile.experience_years|default:0 }}</span>
         <span class="profile-stat-lbl">Ans exp.</span>
       </div>
-      <div class="profile-stat-item">
-        <span class="profile-stat-val">{{ profile.taux_succes|default:0 }}%</span>
-        <span class="profile-stat-lbl">Succès</span>
+      <div class="profile-stat-item" title="Missions terminées / (terminées + annulées)">
+        <span class="profile-stat-val">{{ completion_stats.rate|default:0 }}%</span>
+        <span class="profile-stat-lbl">Complétion</span>
       </div>
     </div>
 
@@ -195,21 +195,21 @@
             <span class="perf-val">{{ profile.reputation_score|default:"—" }}</span>
             <span class="perf-lbl">Note</span>
           </div>
-          <div class="perf-item">
-            <span class="perf-val">{{ profile.taux_succes|default:0 }}%</span>
-            <span class="perf-lbl">Succès</span>
+          <div class="perf-item" title="Missions terminées / (terminées + annulées)">
+            <span class="perf-val">{{ completion_stats.rate|default:0 }}%</span>
+            <span class="perf-lbl">Complétion</span>
           </div>
           <div class="perf-item">
-            <span class="perf-val">{{ profile.completed_missions|default:0 }}</span>
-            <span class="perf-lbl">Missions</span>
+            <span class="perf-val">{{ completion_stats.completed|default:0 }}</span>
+            <span class="perf-lbl">Terminées</span>
+          </div>
+          <div class="perf-item" title="Missions annulées">
+            <span class="perf-val">{{ completion_stats.cancelled|default:0 }}</span>
+            <span class="perf-lbl">Annulées</span>
           </div>
           <div class="perf-item">
             <span class="perf-val">{{ profile.experience_years|default:0 }}</span>
             <span class="perf-lbl">Ans exp.</span>
-          </div>
-          <div class="perf-item">
-            <span class="perf-val">{{ profile.nombre_missions_realisees|default:0 }}</span>
-            <span class="perf-lbl">Réalisées</span>
           </div>
           <div class="perf-item">
             <span class="perf-val" style="font-size:0.85rem;">

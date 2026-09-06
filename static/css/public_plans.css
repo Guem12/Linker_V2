@@ -10,15 +10,15 @@
     --bg-card: #fff;
     --bg-light: #f8fafc;
     --glass-border: #e2e8f0;
-    --primary: #012b93;
+    --primary: #2563eb;
     --primary-light: #93c5fd;
-    --primary-dark: #2563eb;
+    --primary-dark: #1d4ed8;
 }
 
 :root.dark-mode {
-    --primary: #012b93;         /* Vert assombri en mode sombre */
-    --primary-light: #1d4ed8;
-    --primary-dark: #1d4ed8;
+    --primary: #3b82f6;         /* Bleu vif en mode sombre */
+    --primary-light: #60a5fa;
+    --primary-dark: #2563eb;
 }
 
 /* ── HERO ─────────────────────────────────────────────────── */

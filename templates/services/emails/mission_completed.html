@@ -1,123 +1,25 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mission Terminée - Linker</title>
-    <style>
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #1E293B;
-            background: linear-gradient(135deg, #f0f9ff 0%, #f8f9fa 100%);
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.1);
-            overflow: hidden;
-        }
-        .header {
-            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-        .header h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: 800;
-        }
-        .content {
-            padding: 40px 30px;
-        }
-        .mission-card {
-            background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
-            border: 2px solid #dbeafe;
-            border-radius: 15px;
-            padding: 25px;
-            margin: 20px 0;
-            text-align: center;
-        }
-        .mission-card h3 {
-            margin: 0 0 10px 0;
-            color: #2563eb;
-            font-size: 22px;
-        }
-        .cta-section {
-            background: linear-gradient(135deg, #f0f9ff 0%, #f9fafb 100%);
-            border-radius: 15px;
-            padding: 25px;
-            text-align: center;
-            margin: 25px 0;
-        }
-        .btn {
-            display: inline-block;
-            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-            color: white;
-            text-decoration: none;
-            padding: 15px 30px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 16px;
-            margin: 10px;
-            transition: transform 0.3s ease;
-        }
-        .btn:hover {
-            transform: translateY(-2px);
-        }
-        .footer {
-            background: #f8f9fa;
-            padding: 30px;
-            text-align: center;
-            color: #64748B;
-            font-size: 14px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🎯 Mission Terminée !</h1>
-        </div>
-        
-        <div class="content">
-            <p>Bonjour,</p>
-            
-            <p>La mission <strong>"{{ service_request.title }}"</strong> a été marquée comme terminée avec succès.</p>
-            
-            <div class="mission-card">
-                <h3>{{ service_request.title }}</h3>
-                <p>Merci pour votre collaboration sur Linker !</p>
-            </div>
-            
-            <div class="cta-section">
-                <h3 style="margin-top: 0; color: #2563eb;">Laissez un avis</h3>
-                <p style="margin: 15px 0;">Les avis sont essentiels pour maintenir la confiance sur notre plateforme. Prenez un moment pour évaluer votre expérience.</p>
-                
-                <a href="{{ site_url }}/services/dashboard/" class="btn">
-                    Accéder à mon Dashboard
-                </a>
-            </div>
-            
-            <p style="color: #64748B; font-size: 14px; line-height: 1.6;">
-                Si vous avez des questions ou si vous avez besoin d'aide pour la suite, notre support est à votre disposition.
-            </p>
-        </div>
-        
-        <div class="footer">
-            <p>Cordialement,<br>L'équipe Linker</p>
-            <p style="font-size: 12px; margin-top: 20px;">
-                <a href="{{ site_url }}" style="color: #3b82f6; text-decoration: none;">Visiter Linker</a>
-            </p>
-        </div>
+{% extends "services/emails/base_email.html" %}
+
+{% block title %}Mission Terminée - Linker{% endblock %}
+
+{% block header_title %}🎯 Mission Terminée !{% endblock %}
+
+{% block content %}
+    <p>Bonjour,</p>
+
+    <p>La mission <strong>"{{ service_request.title }}"</strong> a été marquée comme terminée avec succès.</p>
+
+    <div class="mission-card">
+        <h3>{{ service_request.title }}</h3>
+        <p>Merci pour votre collaboration sur Linker !</p>
     </div>
-</body>
-</html>
+{% endblock %}
 
+{% block cta %}
+    <h3 style="margin-top: 0; color: #2563eb;">Laissez un avis</h3>
+    <p style="margin: 15px 0;">Les avis sont essentiels pour maintenir la confiance sur notre plateforme. Prenez un moment pour évaluer votre expérience.</p>
 
-
+    <a href="{{ site_url }}/services/dashboard/" class="btn">
+        Accéder à mon Dashboard
+    </a>
+{% endblock %}

@@ -1,90 +1,53 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Résumé Linker - Linker</title>
-    <style>
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #1E293B;
-            background: #f8f9fa;
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
-            overflow: hidden;
-        }
-        .header {
-            background: #1E293B;
-            color: white;
-            padding: 25px;
-            text-align: center;
-        }
-        .content {
-            padding: 30px;
-        }
-        .notif-item {
-            padding: 15px 0;
-            border-bottom: 1px solid #f3f4f6;
-        }
-        .notif-item:last-child {
-            border-bottom: none;
-        }
-        .notif-title {
-            font-weight: 700;
-            color: #3b82f6;
-            display: block;
-        }
-        .notif-msg {
-            font-size: 14px;
-            color: #64748B;
-        }
-        .footer {
-            background: #f8f9fa;
-            padding: 20px;
-            text-align: center;
-            font-size: 12px;
-            color: #94A3B8;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h2>📊 Votre résumé hebdomadaire</h2>
+{% extends "services/emails/base_email.html" %}
+
+{% block title %}Résumé Linker - Linker{% endblock %}
+
+{% block header_style %}background: #1E293B;{% endblock %}
+
+{% block header_title %}<h2>📊 Votre résumé hebdomadaire</h2>{% endblock %}
+
+{% block extra_style %}
+    .notif-item {
+        padding: 15px 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .notif-item:last-child {
+        border-bottom: none;
+    }
+    .notif-title {
+        font-weight: 700;
+        color: #3b82f6;
+        display: block;
+    }
+    .notif-msg {
+        font-size: 14px;
+        color: #64748B;
+    }
+{% endblock %}
+
+{% block content %}
+    <p>Bonjour <strong>{{ user.display_name }}</strong>,</p>
+    <p>Voici un récapitulatif de vos activités récentes sur Linker :</p>
+
+    <div style="margin: 20px 0;">
+        {% for notif in notifications %}
+        <div class="notif-item">
+            <span class="notif-title">{{ notif.title }}</span>
+            <span class="notif-msg">{{ notif.message }}</span>
         </div>
-        <div class="content">
-            <p>Bonjour <strong>{{ user.display_name }}</strong>,</p>
-            <p>Voici un récapitulatif de vos activités récentes sur Linker :</p>
-            
-            <div style="margin: 20px 0;">
-                {% for notif in notifications %}
-                <div class="notif-item">
-                    <span class="notif-title">{{ notif.title }}</span>
-                    <span class="notif-msg">{{ notif.message }}</span>
-                </div>
-                {% empty %}
-                <p style="text-align: center; color: #94A3B8;">Aucune nouvelle notification cette semaine.</p>
-                {% endfor %}
-            </div>
-            
-            <div style="text-align: center; margin-top: 30px;">
-                <a href="{{ site_url }}/services/dashboard/" style="background: #3b82f6; color: white; padding: 12px 25px; border-radius: 10px; text-decoration: none; font-weight: 700;">Aller sur mon dashboard</a>
-            </div>
-        </div>
-        <div class="footer">
-            <p>Vous recevez cet email car vous êtes inscrit sur Linker.</p>
-        </div>
+        {% empty %}
+        <p style="text-align: center; color: #94A3B8;">Aucune nouvelle notification cette semaine.</p>
+        {% endfor %}
     </div>
-</body>
-</html>
+{% endblock %}
 
+{% block cta %}
+    <h3 style="margin-top: 0; color: #2563eb;">Reste actif sur Linker</h3>
+    <a href="{{ site_url }}/services/dashboard/" class="btn">
+        Aller sur mon dashboard
+    </a>
+{% endblock %}
 
-
+{% block footer_content %}
+    <p>Vous recevez cet email car vous êtes inscrit sur Linker.</p>
+{% endblock %}

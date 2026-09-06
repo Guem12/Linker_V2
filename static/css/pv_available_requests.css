@@ -360,7 +360,9 @@
 
     ============================================ */
 
-    .bg-primary.bg-opacity-10 { background-color: rgba(59,130,246, 0.08); color: #1d4ed8; }
+    .bg-primary.bg-opacity-10 { background-color: var(--primary-pro, #2563eb) !important; color: #ffffff !important; }
+
+    .bg-primary.bg-opacity-10 i { color: #ffffff !important; }
 
     .bg-soft-primary { background-color: rgba(59,130,246, 0.1); color: var(--primary); }
 

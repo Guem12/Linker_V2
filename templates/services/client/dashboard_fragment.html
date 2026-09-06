@@ -27,7 +27,7 @@
 
                         <h2 class="display-6 fw-800 mb-2">
                             {% now "H" as current_hour %}
-                            {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.first_name }} {{ user.last_name }} ! 👋
+                            {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.display_name }} ! 👋
                         </h2>
 
                         <p class="lead opacity-80 mb-0">Prêt à lancer votre prochain grand projet ? Des centaines d'experts vous attendent.</p>

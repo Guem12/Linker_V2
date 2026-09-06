@@ -12,7 +12,7 @@
 {% block title %}Tableau de Bord Client | Linker{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cl_dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/cl_dashboard.css' %}?v=2">
 {% endblock %}
 
 
@@ -31,7 +31,7 @@
                     <div class="col-lg-7 text-center text-lg-start">
                         <h2 class="fw-900 mb-2" style="color: var(--text-main); letter-spacing: -0.04em; font-size: clamp(1.5rem, 4vw, 2.2rem);">
                             {% now "H" as current_hour %}
-                            {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.first_name }} {{ user.last_name }} ! <span class="d-inline-block animate-wave">👋</span>
+                            {% if current_hour >= "18" or current_hour < "05" %}Bonsoir{% else %}Bonjour{% endif %}, {{ user.display_name }} ! <span class="d-inline-block animate-wave">👋</span>
                         </h2>
                         <p class="text-muted fw-500 mb-4 fs-6">Pilotez vos missions et développez votre activité avec les meilleurs talents.</p>
                         <a href="{% url 'client_request_create' %}" class="btn btn-primary rounded-pill w-100 w-sm-auto px-4 py-3 shadow-sm fw-800 d-inline-flex justify-content-center align-items-center gap-2 hover-lift">
@@ -71,7 +71,7 @@
                 <div class="row align-items-center g-4">
                     <div class="col-lg-7">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
+                            <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
                                 <i class="fa-solid fa-shield-halved"></i>
                                 <span class="verification-ping" style="position: absolute; inset: -3px; border-radius: 18px; border: 2px solid rgba(59,130,246,0.3); animation: verification-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
                             </div>

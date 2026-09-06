@@ -39,7 +39,7 @@
 
                 </div>
 
-                <p class="small opacity-80 mb-0">Basé sur {{ reviews.count }} avis vérifiés</p>
+                <p class="small opacity-80 mb-0">Basé sur {{ reviews_count }} avis vérifiés</p>
 
             </div>
 
@@ -59,7 +59,7 @@
 
                     <div class="rating-bar flex-grow-1">
 
-                        <div class="rating-bar-fill js-progress" data-width="{% if reviews.count > 0 %}{% widthratio 100 reviews.count 100 %}{% else %}0{% endif %}"></div>
+                        <div class="rating-bar-fill js-progress" data-width="{% if reviews_count > 0 %}{% widthratio 100 reviews_count 100 %}{% else %}0{% endif %}"></div>
 
                     </div>
 

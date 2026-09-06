@@ -24,6 +24,49 @@
 
 
 
+    {% if escrow_total and has_pending_delivery %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+            <div class="card-body p-4">
+                {% if has_pending_partial %}
+                    <div class="alert rounded-3 mb-0" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                        <i class="fa-solid fa-hourglass-half me-2" style="color: #f59e0b;"></i>
+                        Une proposition de paiement partiel est déjà en attente de réponse du prestataire.
+                    </div>
+                {% else %}
+                    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-3">
+                        <div>
+                            <h5 class="fw-800 mb-1" style="color: var(--text-main);">
+                                <i class="fa-solid fa-hand-holding-dollar me-2" style="color: var(--primary);"></i>Proposer un paiement partiel
+                            </h5>
+                            <p class="mb-0 small" style="color: var(--text-muted);">
+                                La livraison vous semble incomplète ? Proposez un montant réduit au
+                                prestataire :                                s'il accepte, la livraison sera validée, ce montant lui sera
+                                versé et le solde restant sera remboursé sur votre portefeuille
+                                (séquestre total : {{ escrow_total|floatformat:0 }} FCFA).
+                            </p>
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'partial_payment_propose' service_request.id %}" class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small mb-1" style="color: var(--text-main);">Montant à verser (FCFA)</label>
+                            <input type="number" name="amount" class="form-control" min="1" max="{{ escrow_total|add:"-1" }}" step="100" required placeholder="Ex: 50000">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small mb-1" style="color: var(--text-main);">Justification (optionnel)</label>
+                            <input type="text" name="note" class="form-control" maxlength="500" placeholder="Pourquoi ce montant ? (travail partiel, qualité...)">
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-warning rounded-pill fw-800">
+                                <i class="fa-solid fa-paper-plane me-1"></i>Envoyer au prestataire
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
     {% if deliveries %}
 
         <div class="row">

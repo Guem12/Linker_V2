@@ -54,7 +54,7 @@
         <div id="conv-list-items">
           {% for conv in conversations %}
           <a href="{% url 'provider_conversation_detail' conv.id %}"
-             class="conv-item {% if conv.messages.last and not conv.messages.last.is_read and conv.messages.last.sender != request.user %}unread{% endif %}"
+             class="conv-item {% if conv.last_message_content and not conv.last_message_is_read and conv.last_message_sender_id != request.user.id %}unread{% endif %}"
              data-name="{{ conv.client.get_full_name|default:conv.client.display_name|lower }}"
              data-online="{% if conv.client.is_online %}true{% else %}false{% endif %}"
              data-presence-user="{{ conv.client.id }}">
@@ -83,9 +83,9 @@
                 {{ conv.service_request.title|truncatechars:30 }}
               </div>
               <p class="conv-preview">
-                {% if conv.messages.last %}
-                  {% if conv.messages.last.sender == request.user %}Vous : {% endif %}
-                  {{ conv.messages.last.content|truncatechars:55 }}
+                {% if conv.last_message_content %}
+                  {% if conv.last_message_sender_id == request.user.id %}Vous : {% endif %}
+                  {{ conv.last_message_content|truncatechars:55 }}
                 {% else %}
                   Aucun message pour l'instant...
                 {% endif %}
@@ -95,7 +95,7 @@
             <!-- Meta -->
             <div class="conv-meta">
               <span class="conv-time">{{ conv.updated_at|timesince|slice:":8" }}</span>
-              {% if conv.messages.last and not conv.messages.last.is_read and conv.messages.last.sender != request.user %}
+              {% if conv.last_message_content and not conv.last_message_is_read and conv.last_message_sender_id != request.user.id %}
               <span class="conv-unread-count">!</span>
               {% else %}
               <i class="fa-solid fa-chevron-right" style="color:var(--linker-text-muted,#94a3b8);font-size:0.75rem;"></i>

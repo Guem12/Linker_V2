@@ -41,7 +41,7 @@
     z-index: 1;
 }
 .sub-hero h1 .text-em {
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -111,7 +111,7 @@
 }
 .quota-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--primary), #93c5fd);
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
     border-radius: 50px;
     transition: width 0.8s cubic-bezier(.22,1,.36,1);
 }
@@ -153,7 +153,7 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 4px;
-    background: linear-gradient(90deg, var(--primary), #93c5fd);
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
     opacity: 0;
     transition: opacity 0.3s ease;
     border-radius: 28px 28px 0 0;
@@ -187,7 +187,7 @@
     position: absolute;
     top: -1px; left: 50%;
     transform: translateX(-50%);
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     color: #fff;
     font-size: 0.68rem;
     font-weight: 800;
@@ -203,7 +203,7 @@
     position: absolute;
     top: -1px; left: 50%;
     transform: translateX(-50%);
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     color: #fff;
     font-size: 0.68rem;
     font-weight: 800;
@@ -263,7 +263,7 @@
     line-height: 1;
 }
 .plan-card.featured .price-value {
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -321,10 +321,10 @@
 .plan-cta { padding: 1.5rem 2rem; margin-top: auto; }
 .plan-select-btn {
     width: 100%;
-    padding: 0.95rem 1.5rem;
-    border-radius: 16px;
+    padding: 0.6rem 1.1rem;
+    border-radius: 12px;
     font-weight: 800;
-    font-size: 0.92rem;
+    font-size: 0.82rem;
     text-align: center;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(.22,1,.36,1);
@@ -344,7 +344,7 @@
     box-shadow: 0 4px 15px rgba(59,130,246,0.15);
 }
 .plan-card.featured .plan-select-btn {
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     border-color: transparent;
     color: #fff;
     box-shadow: 0 6px 20px rgba(59,130,246,0.35);
@@ -572,7 +572,7 @@
 .btn-pay-main {
     display: flex; align-items: center; justify-content: center; gap: 0.8rem;
     width: 100%; padding: 1.1rem 1.75rem;
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     border: none; border-radius: 60px;
     color: #fff; font-size: 1rem; font-weight: 900;
     cursor: pointer; letter-spacing: -0.01em;
@@ -662,7 +662,7 @@ body.dark-mode .plan-select-btn:hover {
     color: #fff;
 }
 body.dark-mode .plan-card.featured .plan-select-btn {
-    background: linear-gradient(135deg, var(--primary), #93c5fd);
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
     color: #fff;
 }
 body.dark-mode .pay-panel {

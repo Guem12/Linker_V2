@@ -219,7 +219,7 @@
     white-space: nowrap;
 }
 .pp-badge-pending  { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-.pp-badge-accepted { background: rgba(59,130,246, 0.12);  color: #1d4ed8; }
+.pp-badge-accepted { background: var(--primary-pro, #2563eb);  color: #ffffff; }
 .pp-badge-rejected { background: rgba(239, 68, 68, 0.1);    color: #ef4444; }
 .pp-badge-cancelled{ background: rgba(100, 116, 139, 0.1);  color: #64748b; }
 .pp-badge-done     { background: rgba(14, 165, 233, 0.12);  color: #0284c7; }

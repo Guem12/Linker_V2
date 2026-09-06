@@ -3,7 +3,7 @@
 /* ═══ MODE SOMBRE : AUCUN VERT ═══ */
 
 .offer-hero {
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%));
+    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #3b82f6 100%));
     border-radius: 30px;
     padding: 4rem 2rem;
     color: white;
@@ -15,7 +15,7 @@
 /* ★ Garder le bleu en mode sombre */
 body.dark-mode .role-prestataire .offer-hero,
 body.dark-mode .offer-hero {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
 }
 
 .offer-hero::after {
@@ -82,7 +82,7 @@ body.dark-mode .offer-card-main {
 }
 
 .pricing-card {
-    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%));
+    background: var(--gradient-primary, linear-gradient(135deg, #2563eb 0%, #3b82f6 100%));
     color: white;
     border-radius: 24px;
     padding: 2rem;
@@ -92,7 +92,7 @@ body.dark-mode .offer-card-main {
 /* ★ FORCE la pricing card en slate en mode sombre */
 body.dark-mode .role-prestataire .pricing-card,
 body.dark-mode .pricing-card {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
     box-shadow: 0 15px 35px rgba(4, 120, 87, 0.35);
 }
 
@@ -170,7 +170,7 @@ body.dark-mode .offer-card-main .text-primary {
 }
 
 .offer-card-main .bg-primary {
-    background-color: #1d4ed8 !important;
+    background-color: #2563eb !important;
 }
 
 .offer-card-main .btn-outline-primary {

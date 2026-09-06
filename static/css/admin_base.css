@@ -609,3 +609,22 @@ body.dark-mode .text-success,
 body.dark-mode .text-success i {
     color: #6b7280 !important;
 }
+
+
+/* ── Badge « Taux de conversion » (dashboard) ─────────────────────────── */
+.conversion-badge {
+    font-size: .78rem;
+    color: var(--txt, #0f172a);
+    background: rgba(59, 130, 246, .12);
+    border: 1px solid rgba(59, 130, 246, .25);
+    border-radius: 999px;
+    padding: .25rem .7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+body.dark-mode .conversion-badge {
+    color: #e2e8f0;
+    background: rgba(59, 130, 246, .18);
+    border-color: rgba(59, 130, 246, .35);
+}

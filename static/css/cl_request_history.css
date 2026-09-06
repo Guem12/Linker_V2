@@ -1,6 +1,7 @@
 /* CSS extrait de templates\services\client\request_history.html */
 
-.bg-primary bg-opacity-10 { background-color: rgba(59,130,246, 0.1); color: #3b82f6; }
+/* Règle morte supprimée : le sélecteur ".bg-primary bg-opacity-10" (sans point) ne matchait aucun élément.
+   Les badges utilisent désormais le fond bleu vif plein avec texte blanc (voir dashboard.css .role-prestataire .bg-primary). */
 
     .bg-soft-danger { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
 

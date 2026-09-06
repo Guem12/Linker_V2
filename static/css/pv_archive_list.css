@@ -56,8 +56,6 @@
 
 
 
-    .bg-primary.bg-opacity-10 { background-color: rgba(59,130,246, 0.08); color: #1d4ed8; }
-
     .bg-soft-danger { background-color: rgba(239, 68, 68, 0.08); color: #EF4444; }
 
     .bg-soft-indigo { background-color: rgba(59,130,246, 0.08); color: var(--primary); }

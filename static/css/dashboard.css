@@ -16,23 +16,23 @@
   --sb-bg: rgba(255, 255, 255, 0.95);
   --sb-txt: #64748b;
   --hd-bg: rgba(255, 255, 255, 0.85);
-  /* ══ PALETTE BLEU PROFESSIONNEL ══ */
-  --primary: #012b93;
+  /* ══ PALETTE BLEU VIF ══ */
+  --primary: #2563eb;
   --primary-color: #3b82f6;
-  --primary-hover: #001d6b;
+  --primary-hover: #3b82f6;
   --primary-light: #dbeafe;
-  --primary-dark: #001d6b;
-  --gradient-primary: linear-gradient(135deg, #012b93 0%, #002c96 100%);
-  --gradient-success: linear-gradient(135deg, #012b93 0%, #002c96 100%);
-  --gradient-hero: linear-gradient(135deg, #001d6b, #012b93);
-  --gradient-accent: linear-gradient(135deg, #012b93, #002c96);
+  --primary-dark: #2563eb;
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-success: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-hero: linear-gradient(135deg, #3b82f6, #60a5fa);
+  --gradient-accent: linear-gradient(135deg, #2563eb, #3b82f6);
   --accent: #f59e0b;
   --success: #3b82f6;
   --danger: #ef4444;
   --warning: #f59e0b;
   /* Design system Linker */
   --linker-primary: #2563eb;
-  --linker-primary-hover: #1d4ed8;
+  --linker-primary-hover: #3b82f6;
   --linker-primary-light: rgba(37, 99, 235, 0.15);
 }
 
@@ -45,18 +45,18 @@ body.dark-mode {
   --text-main: #f8fafc;
   --text-muted: #cbd5e1;
   --text-dim: #94a3b8;
-  /* ══ BLEU LOGO ASSOMBRI EN MODE SOMBRE ══ */
-  --primary: #012b93;
-  --primary-color: #3b82f6;
-  --primary-hover: #001d6b;
-  --primary-light: rgba(1, 43, 147, 0.2);
-  --primary-dark: #001d6b;
-  --gradient-primary: linear-gradient(135deg, #012b93 0%, #001d6b 100%);
-  --gradient-success: linear-gradient(135deg, #012b93 0%, #001d6b 100%);
-  --gradient-hero: linear-gradient(135deg, #001d6b, #012b93);
-  --gradient-accent: linear-gradient(135deg, #012b93, #001d6b);
-  --linker-primary: #012b93;
-  --linker-primary-hover: #001d6b;
+  /* ══ BLEU VIF EN MODE SOMBRE ══ */
+  --primary: #3b82f6;
+  --primary-color: #60a5fa;
+  --primary-hover: #2563eb;
+  --primary-light: rgba(59, 130, 246, 0.2);
+  --primary-dark: #2563eb;
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-success: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-hero: linear-gradient(135deg, #3b82f6, #60a5fa);
+  --gradient-accent: linear-gradient(135deg, #2563eb, #3b82f6);
+  --linker-primary: #3b82f6;
+  --linker-primary-hover: #2563eb;
   --linker-primary-light: rgba(1, 43, 147, 0.15);
   --success: #3b82f6;
   --warning: #d97706;
@@ -160,7 +160,7 @@ body.dark-mode {
 body.dark-mode .role-prestataire,
 :root.dark-mode .role-prestataire {
   --primary-pro:       #2563eb;
-  --primary-hover-pro: #1d4ed8;
+  --primary-hover-pro: #3b82f6;
   --accent-light-pro:  rgba(59,130,246, 0.15);
   --accent-text-pro:   #ffffff;
   --text-main-pro:     #f8fafc;
@@ -177,6 +177,17 @@ body.dark-mode .top-navbar,
 body.dark-mode .role-prestataire .top-navbar {
   background: var(--hd-bg) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+/* ══ PROTECTION FINALE ANTI-DÉBORDEMENT HORIZONTAL (toutes largeurs) ══
+   `clip` ne crée pas de conteneur de scroll : le scroll vertical et le
+   position: sticky de la navbar restent intacts ; les éléments position:fixed
+   (sidebar, tooltips, toasts) ne sont pas affectés. Repli sur hidden. */
+html {
+  overflow-x: clip;
+}
+@supports not (overflow-x: clip) {
+  html { overflow-x: hidden; }
 }
 
 /* ══ RESET ══ */
@@ -571,12 +582,12 @@ body.dark-mode .avatar-frame .avatar-container {
   .user-profile-trigger { padding: 4px; }
 }
 
-/* ══ THÈME PRESTATAIRE (vert) ══ */
+/* ══ THÈME PRESTATAIRE (bleu vif) ══ */
 .role-prestataire {
-  --primary-pro:       #3b82f6;
-  --primary-hover-pro: #1d4ed8;
-  --accent-light-pro:  #e6f7f0;
-  --accent-text-pro:   #1d4ed8;
+  --primary-pro:       #2563eb;
+  --primary-hover-pro: #3b82f6;
+  --accent-light-pro:  #dbeafe;
+  --accent-text-pro:   #2563eb;
   --text-main-pro:     #1e293b;
   --text-muted-pro:    #64748b;
   --sb-bg-pro:         #ffffff;
@@ -698,6 +709,10 @@ body.dark-mode .avatar-frame .avatar-container {
 .role-prestataire .text-primary  { color: var(--primary-pro) !important; }
 .role-prestataire .bg-primary    { background-color: var(--primary-pro) !important; }
 .role-prestataire .bg-gradient-primary { background: var(--primary-pro) !important; }
+/* Badges de catégorie : fond bleu vif plein + texte blanc (surcharge la règle
+   "color: #1d4ed8 !important" de base.html, plus générale donc moins spécifique) */
+.role-prestataire .bg-primary.bg-opacity-10 { background-color: var(--primary-pro) !important; color: #ffffff !important; }
+.role-prestataire .bg-primary.bg-opacity-10 i { color: #ffffff !important; }
 
 .role-prestataire .btn-outline-primary {
   color: var(--primary-pro) !important;
@@ -973,13 +988,13 @@ body.dark-mode .fb-9 {
   background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
 }
 
-/* ══ MODE SOMBRE — ESPACE PRESTATAIRE : AUCUN VERT ══ */
-/* Palette du rôle prestataire → neutre */
+/* ══ MODE SOMBRE — ESPACE PRESTATAIRE : BLEU VIF ══ */
+/* Palette du rôle prestataire → bleu vif */
 body.dark-mode .role-prestataire {
-  --primary: #012b93 !important;
-  --primary-pro: #1e40af !important;
-  --primary-hover-pro: #1e3a8a !important;
-  --accent-light-pro: rgba(30, 64, 175, 0.2) !important;
+  --primary: #3b82f6 !important;
+  --primary-pro: #3b82f6 !important;
+  --primary-hover-pro: #2563eb !important;
+  --accent-light-pro: rgba(59, 130, 246, 0.2) !important;
   --accent-text-pro: #93c5fd !important;
   --text-main-pro: #f1f5f9 !important;
   --text-muted-pro: #94a3b8 !important;
@@ -989,15 +1004,15 @@ body.dark-mode .role-prestataire {
   --bg-body-pro: #0f172a !important;
   --bg-hover-pro: #2a2f3a !important;
   --bg-card-pro: #1e293b !important;
-  --primary-light: rgba(30, 64, 175, 0.2) !important;
-  --bs-primary: #1e40af !important;
-  --gradient-primary: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
-  --gradient-success: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%) !important;
+  --primary-light: rgba(59, 130, 246, 0.2) !important;
+  --bs-primary: #3b82f6 !important;
+  --gradient-primary: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
+  --gradient-success: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
   --gradient-hero: linear-gradient(135deg, #0f172a, #1e293b) !important;
-  --gradient-accent: linear-gradient(135deg, #1e40af, #1e3a8a 100%) !important;
-  --linker-primary: #1e40af !important;
-  --linker-primary-hover: #1e3a8a !important;
-  --linker-primary-light: rgba(30, 64, 175, 0.15) !important;
+  --gradient-accent: linear-gradient(135deg, #2563eb, #3b82f6 100%) !important;
+  --linker-primary: #3b82f6 !important;
+  --linker-primary-hover: #2563eb !important;
+  --linker-primary-light: rgba(59, 130, 246, 0.15) !important;
 }
 
 /* Top navbar prestataire : fini le vert */
@@ -1053,7 +1068,7 @@ body.dark-mode .progress-bar.bg-primary,
 body.dark-mode .progress-bar.bg-success,
 body.dark-mode div.progress-bar.bg-primary,
 body.dark-mode div.progress-bar.bg-success {
-  background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 100%) !important;
+  background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%) !important;
   background-color: #3b82f6 !important;
 }
 
@@ -1145,4 +1160,36 @@ body.dark-mode .role-prestataire .form-card::before {
 body.dark-mode .role-prestataire .custom-form-control:focus {
   border-color: rgba(255, 255, 255, 0.4) !important;
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ── Pagination Bootstrap : lisibilité en mode sombre (client & prestataire) ── */
+body.dark-mode .pagination .page-link {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+body.dark-mode .pagination .page-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+body.dark-mode .pagination .page-link:focus {
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25);
+  color: #ffffff;
+}
+body.dark-mode .pagination .page-item.active .page-link {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #0f172a;
+}
+body.dark-mode .pagination .page-item.disabled .page-link {
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ── Textes codés en dur `color: var(--primary)` (inline) → bleu clair lisible ──
+   (--primary reste un navy sombre en mode sombre : illisible sur fond sombre) */
+body.dark-mode [style*="color: var(--primary)"],
+body.dark-mode [style*="color:var(--primary)"],
+body.dark-mode [style*="color: var(--primary )"] {
+  color: #93c5fd !important;
 }
