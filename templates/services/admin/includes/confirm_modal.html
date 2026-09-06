@@ -1,0 +1,228 @@
+{% comment %}
+══════════════════════════════════════════════════════════════════
+Modale de confirmation moderne — partagée par toutes les pages admin.
+
+Utilisation : remplacer le confirm() natif d'un formulaire par :
+  <form method="post" class="js-confirm-form"
+        data-theme="resolve"
+        data-title="Titre de la question ?"
+        data-subtitle="Conséquence de l'action."
+        data-cta="Oui, confirmer">
+    <span hidden data-ctx-label="Mission" data-ctx-value="#{{ mission.id }}"></span>
+    ...
+  </form>
+
+Thèmes : resolve (vert) · danger (rouge) · warn (ambre) · reject (gris) · primary (bleu)
+Lignes de contexte : éléments [data-ctx-label] dans le formulaire (optionnels).
+Valeur dynamique d'un champ : data-ctx-from="amount" data-ctx-suffix=" FCFA".
+Champ message optionnel : data-message="1" (+ data-message-name, data-message-label,
+data-message-placeholder, data-message-help).
+Panneau additionnel (ex. historique) : <template class="js-extra-panel">…</template>
+dans le formulaire — son contenu rendu côté serveur est injecté dans la modale.
+À la confirmation, le formulaire d'ORIGINE est soumis tel quel : tous ses champs
+(décision, notes, jetons CSRF...) sont préservés.
+Formulaire AJAX : ajouter la classe js-ajax-action — la page reçoit l'événement
+« rdm:confirmed » (detail.form) et fait le fetch elle-même, sans rechargement.
+{% endcomment %}
+<div class="modal fade rdm-modal" id="rdmConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4 text-center">
+        <div class="rdm-modal-icon" id="rdmIcon"><i class="fas fa-circle-question"></i></div>
+        <h5 class="modal-title mb-2" id="rdmTitle">Confirmer</h5>
+        <p class="rdm-modal-sub mb-3" id="rdmSubtitle"></p>
+        <div class="rdm-ctx-card mb-4 text-start" id="rdmCtxCard" style="display:none;"></div>
+        <div class="mb-4 text-start" id="rdmExtraPanel" style="display:none;"></div>
+        <div class="text-start mb-4" id="rdmMessageWrap" style="display:none;">
+          <label class="form-label small fw-800 mb-1" for="rdmCustomMessage" id="rdmMessageLabel" style="color:var(--txt);">
+            Message personnalisé <span class="fw-600" style="color:var(--txt-m);">(optionnel)</span>
+          </label>
+          <textarea class="form-control" id="rdmCustomMessage" rows="3" maxlength="1000"></textarea>
+          <div class="small mt-1" id="rdmMessageHelp" style="color:var(--txt-m);"></div>
+        </div>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Annuler</button>
+          <button type="button" class="btn rdm-cta rdm-cta-primary" id="rdmCta">Confirmer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+/* ══ Modale de confirmation modernisée (partagée admin) ══ */
+.rdm-modal .modal-content { background: var(--card); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,.25); overflow: hidden; }
+.rdm-modal-icon { width: 64px; height: 64px; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1rem; }
+.rdm-modal-icon.theme-resolve { background: rgba(4,120,87,.16); color: var(--success, #047857); }
+.rdm-modal-icon.theme-danger { background: rgba(220,38,38,.14); color: #dc2626; }
+.rdm-modal-icon.theme-warn { background: rgba(217,119,6,.14); color: #d97706; }
+.rdm-modal-icon.theme-reject { background: rgba(107,114,128,.15); color: #4b5563; }
+.rdm-modal-icon.theme-primary { background: rgba(37,99,235,.14); color: var(--primary, #2563eb); }
+.rdm-modal .modal-title { font-weight: 800; color: var(--txt); font-size: 1.05rem; }
+.rdm-modal-sub { color: var(--txt-m); font-size: .88rem; line-height: 1.5; }
+.rdm-ctx-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: .9rem 1rem; font-size: .85rem; }
+.rdm-ctx-row { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; }
+.rdm-ctx-row .k { color: var(--txt-m); font-weight: 600; white-space: nowrap; }
+.rdm-ctx-row .v { color: var(--txt); font-weight: 700; text-align: right; word-break: break-word; }
+.rdm-extra-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: .9rem 1rem; font-size: .8rem; text-align: left; }
+.rdm-extra-panel .rdm-extra-title { font-weight: 800; color: var(--txt); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .5rem; }
+.rdm-repeat-badge { display: inline-flex; align-items: center; gap: .35rem; font-size: .68rem; font-weight: 800; padding: .3rem .7rem; border-radius: 20px; background: rgba(220,38,38,.15); color: #dc2626; }
+.rdm-repeat-badge.neutral { background: rgba(217,119,6,.15); color: #d97706; }
+.rdm-repeat-badge.ok { background: rgba(4,120,87,.15); color: var(--success, #047857); }
+.rdm-modal .btn-cancel { background: transparent; border: 1px solid var(--border); color: var(--txt-m); font-weight: 600; border-radius: 12px; padding: .55rem 1.2rem; }
+.rdm-modal .rdm-cta { border: 0; color: #fff; font-weight: 700; border-radius: 12px; padding: .55rem 1.4rem; }
+.rdm-modal .rdm-cta:hover { filter: brightness(1.1); }
+.rdm-modal .rdm-cta-resolve { background: linear-gradient(135deg, #047857 0%, #10b981 100%); }
+.rdm-modal .rdm-cta-danger { background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%); }
+.rdm-modal .rdm-cta-warn { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); }
+.rdm-modal .rdm-cta-reject { background: linear-gradient(135deg, #4b5563 0%, #6b7280 100%); }
+.rdm-modal .rdm-cta-primary { background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); }
+</style>
+
+<script>
+(function() {
+  var modalEl = document.getElementById('rdmConfirmModal');
+  if (!modalEl) return;
+
+  var THEMES = {
+    resolve: { icon: 'fa-check-circle',         cls: 'theme-resolve', btn: 'rdm-cta-resolve' },
+    danger:  { icon: 'fa-triangle-exclamation', cls: 'theme-danger',  btn: 'rdm-cta-danger' },
+    warn:    { icon: 'fa-exclamation-triangle', cls: 'theme-warn',    btn: 'rdm-cta-warn' },
+    reject:  { icon: 'fa-circle-xmark',         cls: 'theme-reject',  btn: 'rdm-cta-reject' },
+    primary: { icon: 'fa-circle-question',      cls: 'theme-primary', btn: 'rdm-cta-primary' }
+  };
+
+  var currentForm = null;
+  var msgWrap = document.getElementById('rdmMessageWrap');
+  var msgInput = document.getElementById('rdmCustomMessage');
+  var extraPanel = document.getElementById('rdmExtraPanel');
+
+  /* API pour les pages : injecter un panneau additionnel (HTML) dans la modale,
+     ex. l'historique de l'utilisateur signalé avant un avertissement. */
+  window.rdmConfirmSetExtraPanel = function(html) {
+    if (html) { extraPanel.innerHTML = html; extraPanel.style.display = ''; }
+    else { extraPanel.innerHTML = ''; extraPanel.style.display = 'none'; }
+  };
+
+  function setCtx(card, label, value) {
+    var row = document.createElement('div');
+    row.className = 'rdm-ctx-row';
+    var k = document.createElement('span');
+    k.className = 'k';
+    k.textContent = label;
+    var v = document.createElement('span');
+    v.className = 'v';
+    v.textContent = value;
+    row.appendChild(k); row.appendChild(v);
+    card.appendChild(row);
+  }
+
+  function openModal(form) {
+    currentForm = form;
+    var cfg = THEMES[form.dataset.theme] || THEMES.primary;
+
+    var icon = document.getElementById('rdmIcon');
+    icon.className = 'rdm-modal-icon ' + cfg.cls;
+    icon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+
+    var cta = document.getElementById('rdmCta');
+    cta.className = 'btn rdm-cta ' + cfg.btn;
+    cta.textContent = form.dataset.cta || 'Confirmer';
+
+    document.getElementById('rdmTitle').textContent = form.dataset.title || 'Confirmer ?';
+    document.getElementById('rdmSubtitle').textContent = form.dataset.subtitle || '';
+
+    var card = document.getElementById('rdmCtxCard');
+    card.innerHTML = '';
+    var hasCtx = false;
+    form.querySelectorAll('[data-ctx-label]').forEach(function(el) {
+      hasCtx = true;
+      var val = el.dataset.ctxValue || '';
+      /* Valeur tirée dynamiquement d'un champ du formulaire :
+         data-ctx-from="amount" data-ctx-suffix=" FCFA". */
+      if (el.dataset.ctxFrom) {
+        var inp = form.querySelector('[name="' + el.dataset.ctxFrom + '"]');
+        if (inp) {
+          var n = parseFloat(String(inp.value).replace(/\s/g, ''));
+          val = isNaN(n) ? (el.dataset.ctxFallback || '—')
+                         : n.toLocaleString('fr-FR') + (el.dataset.ctxSuffix || '');
+        }
+      }
+      setCtx(card, el.dataset.ctxLabel, val);
+    });
+    card.style.display = hasCtx ? '' : 'none';
+
+    /* Champ message optionnel (ex. avertissement personnalisé). */
+    if (form.dataset.message === '1') {
+      msgWrap.style.display = '';
+      msgInput.value = '';
+      msgInput.name = form.dataset.messageName || 'custom_message';
+      document.getElementById('rdmMessageLabel').innerHTML =
+        (form.dataset.messageLabel || 'Message personnalisé') +
+        ' <span class="fw-600" style="color:var(--txt-m);">(optionnel)</span>';
+      msgInput.placeholder = form.dataset.messagePlaceholder || 'Laissez vide pour le message standard.';
+      document.getElementById('rdmMessageHelp').textContent = form.dataset.messageHelp || '';
+    } else {
+      msgWrap.style.display = 'none';
+      msgInput.value = '';
+    }
+
+    /* Panneau additionnel : un <template class="js-extra-panel"> dans le
+       formulaire (rendu côté serveur, spécifique à la ligne) est injecté
+       dans la modale, ex. l'historique de l'utilisateur signalé. */
+    if (window.rdmConfirmSetExtraPanel) {
+      var tpl = form.querySelector('template.js-extra-panel');
+      window.rdmConfirmSetExtraPanel(tpl ? tpl.innerHTML : '');
+    }
+
+    if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } else {
+      modalEl.style.display = 'block';
+      modalEl.classList.add('show');
+      modalEl.style.background = 'rgba(0,0,0,.5)';
+    }
+  }
+
+  /* Délégation en capture : intercepte aussi les formulaires ajoutés
+     dynamiquement (lignes re-rendues en AJAX). */
+  document.addEventListener('submit', function(e) {
+    var form = e.target;
+    if (!form.classList || !form.classList.contains('js-confirm-form')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openModal(form);
+  }, true);
+
+  modalEl.addEventListener('hidden.bs.modal', function() {
+    currentForm = null;
+  });
+
+  document.getElementById('rdmCta').addEventListener('click', function() {
+    if (!currentForm) return;
+    /* Joindre le message personnalisé au formulaire d'origine si renseigné. */
+    if (msgWrap.style.display !== 'none' && msgInput.value.trim()) {
+      var existing = currentForm.querySelector('input[name="' + msgInput.name + '"]');
+      if (existing) { existing.value = msgInput.value.trim(); }
+      else {
+        var field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = msgInput.name;
+        field.value = msgInput.value.trim();
+        currentForm.appendChild(field);
+      }
+    }
+    /* Formulaire AJAX (classe js-ajax-action) : déléguer à la page via
+       l'événement rdm:confirmed — pas de rechargement.
+       Sinon : soumission native du formulaire d'origine. */
+    if (currentForm.classList.contains('js-ajax-action')) {
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      }
+      document.dispatchEvent(new CustomEvent('rdm:confirmed', { detail: { form: currentForm } }));
+    } else {
+      currentForm.submit();
+    }
+  });
+})();
+</script>

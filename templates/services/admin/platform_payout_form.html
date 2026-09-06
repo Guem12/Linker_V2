@@ -30,7 +30,10 @@
         <i class="fas fa-wallet me-1"></i> Solde disponible : <strong>{{ wallet.balance|floatformat:0|fcfa }} FCFA</strong>
       </div>
 
-      <form method="POST">
+      <form method="POST" class="js-confirm-form"
+            data-theme="{% if direct_mode %}warn{% else %}primary{% endif %}"
+            data-title="{% if direct_mode %}Confirmer le retrait immédiat ?{% else %}Confirmer la demande de virement ?{% endif %}"
+            data-subtitle="{% if direct_mode %}L'argent sera viré immédiatement du portefeuille plateforme, sans validation supplémentaire.{% else %}Une demande de virement sera enregistrée pour traitement.{% endif %}">
         {% csrf_token %}
 
         <div class="mb-3">
@@ -65,7 +68,9 @@
           <input type="text" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
         </div>
 
-        <button type="submit" class="btn {% if direct_mode %}btn-warning{% else %}btn-primary{% endif %} fw-700 px-4 rounded-3" onclick="return confirm('{% if direct_mode %}Confirmer le retrait ? L'argent sera viré immédiatement.{% else %}Confirmer le virement ?{% endif %}')">
+        <span hidden data-ctx-label="Montant" data-ctx-from="amount" data-ctx-suffix=" FCFA" data-ctx-fallback="—"></span>
+
+        <button type="submit" class="btn {% if direct_mode %}btn-warning{% else %}btn-primary{% endif %} fw-700 px-4 rounded-3">
           {% if direct_mode %}<i class="fas fa-bolt me-1"></i> Virer maintenant{% else %}<i class="fas fa-paper-plane me-1"></i> Envoyer la demande{% endif %}
         </button>
       </form>

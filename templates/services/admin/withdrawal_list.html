@@ -15,6 +15,7 @@
 
 .b-pending{background: var(--warning);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
 .b-approved{background: var(--info);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
+.b-auto{background: rgba(37, 99, 235, 0.14);color: var(--info, #2563eb);padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;border:1px solid rgba(37, 99, 235, 0.35);}
 .b-processed{background: var(--success);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
 .b-rejected{background: var(--danger);color:#fff;padding:.28rem .75rem;border-radius:20px;font-size:.6rem;font-weight:800;}
 
@@ -43,6 +44,7 @@
     color: #fff;
     border-color: transparent;
 }
+
 </style>
 {% endblock %}
 
@@ -63,6 +65,7 @@
     <a href="{% url 'admin_withdrawals' %}" class="filter-btn {% if not current_status %}active{% endif %}">Toutes</a>
     <a href="{% url 'admin_withdrawals' %}?status=pending" class="filter-btn {% if current_status == 'pending' %}active{% endif %}">En Attente</a>
     <a href="{% url 'admin_withdrawals' %}?status=approved" class="filter-btn {% if current_status == 'approved' %}active{% endif %}">Approuvées</a>
+    <a href="{% url 'admin_withdrawals' %}?status=auto_approved" class="filter-btn {% if current_status == 'auto_approved' %}active{% endif %}">Auto-approuvées</a>
     <a href="{% url 'admin_withdrawals' %}?status=processed" class="filter-btn {% if current_status == 'processed' %}active{% endif %}">Traitées</a>
     <a href="{% url 'admin_withdrawals' %}?status=rejected" class="filter-btn {% if current_status == 'rejected' %}active{% endif %}">Rejetées</a>
 </div>
@@ -97,6 +100,8 @@
           <td class="text-center">
             {% if w.status == 'pending' %}<span class="b-pending">EN ATTENTE</span>
             {% elif w.status == 'approved' %}<span class="b-approved">APPROUVÉE</span>
+            {% elif w.status == 'auto_approved' %}<span class="b-auto" title="Sous le seuil d'auto-approbation — aucun vote admin requis."><i class="fas fa-bolt me-1"></i>AUTO-APPROUVÉE</span>
+            {% elif w.status == 'processed' %}<span class="b-processed">TRAITÉE (PAYÉE)</span>
             {% elif w.status == 'processed' %}<span class="b-processed">TRAITÉE (PAYÉE)</span>
             {% elif w.status == 'rejected' %}<span class="b-rejected">REJETÉE</span>
             {% endif %}
@@ -104,21 +109,59 @@
           <td class="text-end pe-4">
             <div class="d-inline-flex">
                 {% if w.status == 'pending' %}
-                <form action="{% url 'admin_withdrawal_action' w.id 'approve' %}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir APPROUVER cette demande ?');" class="d-inline">
+                <form action="{% url 'admin_withdrawal_action' w.id 'approve' %}" method="post" class="d-inline js-confirm-form"
+                      data-theme="primary"
+                      data-title="Approuver cette demande de retrait ?"
+                      data-subtitle="Le prestataire sera notifié et la demande passera en attente de paiement."
+                      data-cta="Approuver">
                     {% csrf_token %}
+                    <span hidden data-ctx-label="Demande" data-ctx-value="#WDR-{{ w.id }}"></span>
+                    <span hidden data-ctx-label="Prestataire" data-ctx-value="{{ w.provider.display_name }}"></span>
+                    <span hidden data-ctx-label="Montant" data-ctx-value="{{ w.amount|fcfa }} CFA"></span>
+                    <span hidden data-ctx-label="Méthode" data-ctx-value="{{ w.get_payment_method_display }} — {{ w.payment_details }}"></span>
                     <button type="submit" class="act-btn approve" title="Approuver"><i class="fas fa-check"></i></button>
                 </form>
-                <form action="{% url 'admin_withdrawal_action' w.id 'reject' %}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir REJETER cette demande ? (Le montant sera remboursé sur le portefeuille du prestataire)');" class="d-inline">
+                <form action="{% url 'admin_withdrawal_action' w.id 'reject' %}" method="post" class="d-inline js-confirm-form"
+                      data-theme="danger"
+                      data-title="Rejeter cette demande ?"
+                      data-subtitle="Le montant sera remboursé sur le portefeuille du prestataire."
+                      data-cta="Rejeter">
                     {% csrf_token %}
+                    <span hidden data-ctx-label="Demande" data-ctx-value="#WDR-{{ w.id }}"></span>
+                    <span hidden data-ctx-label="Prestataire" data-ctx-value="{{ w.provider.display_name }}"></span>
+                    <span hidden data-ctx-label="Montant remboursé" data-ctx-value="{{ w.amount|fcfa }} CFA"></span>
+                    <span hidden data-ctx-label="Méthode" data-ctx-value="{{ w.get_payment_method_display }} — {{ w.payment_details }}"></span>
                     <button type="submit" class="act-btn reject" title="Rejeter"><i class="fas fa-times"></i></button>
                 </form>
-                {% elif w.status == 'approved' %}
-                <form action="{% url 'admin_withdrawal_action' w.id 'process' %}" method="post" onsubmit="return confirm('Avez-vous bien envoyé l\'argent via {{ w.get_payment_method_display }} ? Cette action est irréversible.');" class="d-inline">
+                {% elif w.status == 'approved' or w.status == 'auto_approved' %}
+                <form action="{% url 'admin_withdrawal_action' w.id 'process' %}" method="post" class="d-inline js-confirm-form"
+                      data-theme="resolve"
+                      data-title="Confirmer le paiement ?"
+                      data-subtitle="Avez-vous bien envoyé l'argent via {{ w.get_payment_method_display }} ? Cette action est irréversible."
+                      data-cta="Oui, marquer comme payé">
                     {% csrf_token %}
+                    <span hidden data-ctx-label="Demande" data-ctx-value="#WDR-{{ w.id }}"></span>
+                    <span hidden data-ctx-label="Prestataire" data-ctx-value="{{ w.provider.display_name }}"></span>
+                    <span hidden data-ctx-label="Montant payé" data-ctx-value="{{ w.amount|fcfa }} CFA"></span>
+                    <span hidden data-ctx-label="Méthode" data-ctx-value="{{ w.get_payment_method_display }} — {{ w.payment_details }}"></span>
+                    {% if w.status == 'auto_approved' %}
+                    <template class="js-extra-panel">
+                      <div class="rdm-extra-title"><i class="fas fa-bolt me-1"></i>Retrait auto-approuvé</div>
+                      <div class="small" style="color:var(--txt-m);">Cette demande a été approuvée automatiquement (sous le seuil). Ce paiement finalisera le dossier : la transaction de suivi sera créée si absente.</div>
+                    </template>
+                    {% endif %}
                     <button type="submit" class="act-btn process" title="Marquer comme payé"><i class="fas fa-check-double"></i></button>
                 </form>
-                <form action="{% url 'admin_withdrawal_action' w.id 'reject' %}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir REJETER cette demande ? (Le montant sera remboursé sur le portefeuille du prestataire)');" class="d-inline">
+                <form action="{% url 'admin_withdrawal_action' w.id 'reject' %}" method="post" class="d-inline js-confirm-form"
+                      data-theme="danger"
+                      data-title="Rejeter et annuler l'approbation ?"
+                      data-subtitle="L'approbation sera annulée et le montant remboursé sur le portefeuille du prestataire."
+                      data-cta="Rejeter">
                     {% csrf_token %}
+                    <span hidden data-ctx-label="Demande" data-ctx-value="#WDR-{{ w.id }}"></span>
+                    <span hidden data-ctx-label="Prestataire" data-ctx-value="{{ w.provider.display_name }}"></span>
+                    <span hidden data-ctx-label="Montant remboursé" data-ctx-value="{{ w.amount|fcfa }} CFA"></span>
+                    <span hidden data-ctx-label="Méthode" data-ctx-value="{{ w.get_payment_method_display }} — {{ w.payment_details }}"></span>
                     <button type="submit" class="act-btn reject" title="Rejeter et Annuler l'Approbation"><i class="fas fa-times"></i></button>
                 </form>
                 {% else %}
@@ -154,4 +197,5 @@
   </div>
   {% endif %}
 </div>
+
 {% endblock %}

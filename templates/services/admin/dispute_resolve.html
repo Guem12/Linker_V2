@@ -27,6 +27,7 @@
 
 .action-bar { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; box-shadow: var(--shadow); }
 .btn-arbitrate { padding: 0.6rem 1.2rem; font-weight: 700; border-radius: 10px; transition: all 0.2s; }
+.rdm-modal .rdm-ctx-card { max-height: 200px; overflow-y: auto; }
 </style>
 {% endblock %}
 
@@ -150,7 +151,11 @@
             <h5 class="fw-800 text-primary mb-3"><i class="fas fa-gavel me-2"></i>Rendre une décision</h5>
             <p class="small text-muted mb-4 fw-500">Examinez les preuves et tranchez le litige. Cette action libérera ou remboursera les fonds.</p>
             
-            <form method="post">
+            <form method="post" class="js-confirm-form"
+                  data-theme="primary"
+                  data-title="Confirmez-vous cette décision finale ?"
+                  data-subtitle="Cette action est définitive : les fonds séquestrés seront libérés ou remboursés selon votre arbitrage. Les deux parties recevront la notification."
+                  data-cta="Oui, valider la décision">
                 {% csrf_token %}
                 <div class="mb-3">
                     <label class="form-label fw-800" style="font-size: 0.8rem; color: var(--txt);">Décision Finale <span class="text-danger">*</span></label>
@@ -165,10 +170,10 @@
                 <div class="mb-3" id="splitDiv" style="display: none;">
                     <label class="form-label fw-800" style="font-size: 0.8rem; color: var(--txt);">Part du client (%)</label>
                     <div class="input-group">
-                        <input type="number" name="split_percentage" class="form-control border-0" min="1" max="99" placeholder="Ex: 50" style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 600;">
+                        <input type="number" name="split_percentage" id="splitInput" class="form-control border-0" min="1" max="99" placeholder="Ex: 50" disabled style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 600;">
                         <span class="input-group-text border-0" style="background: var(--bg);"><i class="fas fa-percent"></i></span>
                     </div>
-                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem; font-weight: 600;">Le reste ira au prestataire.</small>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem; font-weight: 600;">Le reste ira au prestataire. Vide = partage 50/50.</small>
                 </div>
 
                 <div class="mb-4">
@@ -176,7 +181,11 @@
                     <textarea name="notes" class="form-control border-0" rows="4" required placeholder="Justifiez votre décision de manière neutre..." style="background: var(--bg); box-shadow: var(--shadow-sm); font-weight: 500;"></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100 btn-arbitrate" onclick="return confirm('Confirmez-vous cette décision finale ?')">
+                <span hidden data-ctx-label="Litige" data-ctx-value="#{{ dispute.id }}"></span>
+                <span hidden data-ctx-label="Mission" data-ctx-value="{{ dispute.mission.title|truncatechars:40 }} (#{{ dispute.mission.id }})"></span>
+                <span hidden data-ctx-label="Montant séquestré" data-ctx-value="{{ dispute.mission.budget_fcfa|fcfa }} FCFA"></span>
+
+                <button type="submit" class="btn btn-primary w-100 btn-arbitrate">
                     <i class="fas fa-check-circle me-2"></i>Valider la décision
                 </button>
             </form>
@@ -184,7 +193,12 @@
         <script>
             function toggleSplit() {
                 var val = document.getElementById('decisionSelect').value;
-                document.getElementById('splitDiv').style.display = (val === 'resolu_partage') ? 'block' : 'none';
+                var isSplit = (val === 'resolu_partage');
+                document.getElementById('splitDiv').style.display = isSplit ? 'block' : 'none';
+                // Champ désactivé quand masqué : il n'est jamais soumis avec une
+                // valeur vide parasite pour les autres décisions.
+                var input = document.getElementById('splitInput');
+                if (input) input.disabled = !isSplit;
             }
         </script>
         {% else %}

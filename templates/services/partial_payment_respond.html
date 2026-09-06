@@ -1,0 +1,89 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% block title %}Proposition de paiement partiel | Linker{% endblock %}
+
+{% block user_content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 80px; height: 80px; background: rgba(245, 158, 11, 0.1);">
+                            <i class="fa-solid fa-hand-holding-dollar text-warning fs-1"></i>
+                        </div>
+                        <h1 class="fw-800 mb-2" style="color: var(--text-main);">Paiement partiel proposé</h1>
+                        <span class="badge {% if proposal.status == 'en_attente' %}bg-warning bg-opacity-10 text-warning{% elif proposal.status == 'acceptee' %}bg-success bg-opacity-10 text-success{% else %}bg-danger bg-opacity-10 text-danger{% endif %} rounded-pill px-3 py-2">
+                            {{ proposal.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="p-3 mb-4 rounded-3" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                        <div class="fw-800 fs-5" style="color: var(--text-main);">{{ mission.title }}</div>
+                        <div class="small mt-2" style="color: var(--text-muted);">
+                            <i class="fa-solid fa-user me-1"></i>
+                            Proposé par : {{ proposal.proposed_by.get_full_name|default:proposal.proposed_by.display_name }}
+                        </div>
+                        <div class="row g-3 mt-1 small">
+                            <div class="col-6">
+                                <div class="text-uppercase fw-700 mb-1" style="color: var(--text-dim); font-size: 0.75rem;">Montant proposé</div>
+                                <div class="fw-800 fs-5" style="color: var(--primary);">{{ proposal.proposed_amount|floatformat:0 }} FCFA</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-uppercase fw-700 mb-1" style="color: var(--text-dim); font-size: 0.75rem;">Statut</div>
+                                <div class="fw-700" style="color: var(--text-main);">{{ proposal.get_status_display }}</div>
+                            </div>
+                        </div>
+                        {% if proposal.note %}
+                        <div class="small mt-3 p-3 rounded-3" style="background: var(--bg-card); border: 1px solid var(--glass-border); color: var(--text-main);">
+                            <strong>Justification :</strong> {{ proposal.note }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if proposal.status == 'en_attente' and can_respond %}
+                        <div class="alert rounded-3 mb-4" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                            <i class="fa-solid fa-circle-info me-2" style="color: #f59e0b;"></i>
+                            <strong>En acceptant</strong>, la livraison sera validée, le montant
+                            proposé vous sera crédité (commission déduite) et le solde sera
+                            remboursé au client. <strong>En refusant</strong>, le client pourra
+                            ouvrir un litige.
+                        </div>
+                        <div class="d-grid gap-2">
+                            <form method="post" class="js-confirm-form" data-theme="resolve" data-title="Accepter ce paiement partiel ?" data-subtitle="En acceptant, la livraison sera validée, le montant vous sera crédité (commission déduite) et le solde restant remboursé au client." data-cta="Oui, accepter">
+                                <span hidden data-ctx-label="Mission" data-ctx-value="{{ mission.title }}"></span>
+                                <span hidden data-ctx-label="Montant" data-ctx-value="{{ proposal.proposed_amount|floatformat:0 }} FCFA"></span>
+                                <span hidden data-ctx-label="Proposé par" data-ctx-value="{{ proposal.proposed_by.get_full_name|default:proposal.proposed_by.display_name }}"></span>
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="accept">
+                                <button type="submit" class="btn btn-success rounded-pill w-100 fw-800 py-2">
+                                    <i class="fa-solid fa-check me-2"></i>Accepter {{ proposal.proposed_amount|floatformat:0 }} FCFA
+                                </button>
+                            </form>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="decline">
+                                <button type="submit" class="btn btn-light rounded-pill w-100 fw-700 py-2" style="background: var(--bg-body); color: var(--text-muted); border: 1px solid var(--glass-border);">
+                                    <i class="fa-solid fa-xmark me-2"></i>Refuser la proposition
+                                </button>
+                            </form>
+                        </div>
+                    {% elif proposal.status == 'en_attente' %}
+                        <div class="alert rounded-3 mb-0" style="background: rgba(100, 116, 139, 0.08); border: 1px solid var(--glass-border); color: var(--text-muted);">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            Cette proposition est en attente de réponse du prestataire.
+                        </div>
+                    {% else %}
+                        <div class="alert rounded-3 mb-0" style="background: rgba(100, 116, 139, 0.08); border: 1px solid var(--glass-border); color: var(--text-muted);">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            Cette proposition a déjà été traitée.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'services/includes/confirm_modal.html' %}
+{% endblock %}

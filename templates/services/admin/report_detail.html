@@ -25,6 +25,7 @@
 .rd-btn-reject:hover { background: rgba(107,114,128,.25); }
 .rd-btn-resolve { background: rgba(4,120,87,.18); color: var(--success); }
 .rd-btn-resolve:hover { background: rgba(59,130,246,.25); }
+
 </style>
 {% endblock %}
 
@@ -93,23 +94,61 @@
       {% if report.status != 'resolu' and report.status != 'rejete' %}
       <div class="d-flex flex-wrap gap-3">
         {% if report.reported_user %}
-        <form action="{% url 'admin_report_warn' report.id %}" method="post">
+        <form action="{% url 'admin_report_warn' report.id %}" method="post" class="js-confirm-form"
+              data-theme="warn"
+              data-title="Envoyer un avertissement officiel ?"
+              data-subtitle="L'utilisateur signalé recevra une notification d'avertissement et le signalement sera marqué comme justifié."
+              data-cta="Oui, envoyer l'avertissement"
+              data-message="1"
+              data-message-name="custom_message"
+              data-message-label="Message personnalisé"
+              data-message-placeholder="Laissez vide pour envoyer le message standard de modération."
+              data-message-help="Ce texte sera transmis à l'utilisateur dans sa notification d'avertissement.">
           {% csrf_token %}
-          <button type="submit" class="rd-btn rd-btn-warn" onclick="return confirm('Voulez-vous envoyer un avertissement officiel à cet utilisateur ?');">
+          <span hidden data-ctx-label="Signalement" data-ctx-value="#{{ report.id }}"></span>
+          <span hidden data-ctx-label="Utilisateur signalé" data-ctx-value="{{ report.reported_user.display_name }}"></span>
+          <span hidden data-ctx-label="Raison" data-ctx-value="{{ report.get_reason_display|default:report.reason }}"></span>
+          <template class="js-extra-panel">
+            <div class="rdm-extra-title"><i class="fas fa-clock-rotate-left me-1"></i>Historique de l'utilisateur</div>
+            {% if warn_count == 0 %}
+              <span class="rdm-repeat-badge ok"><i class="fas fa-circle-check"></i>Aucun avertissement antérieur — premier signe</span>
+            {% elif warn_count == 1 %}
+              <span class="rdm-repeat-badge neutral"><i class="fas fa-triangle-exclamation"></i>1 avertissement déjà reçu</span>
+              <div class="small mt-1" style="color:var(--txt-m);">Ce sera son 2ᵉ avertissement — sous le seuil de suspension.</div>
+            {% else %}
+              <span class="rdm-repeat-badge"><i class="fas fa-fire"></i>{{ warn_count }} avertissements déjà reçus — récidiviste</span>
+              <div class="small mt-1" style="color:var(--txt-m);">Ce sera son {{ warn_count|add:1 }}ᵉ avertissement. Envisagez une suspension du compte.</div>
+            {% endif %}
+          </template>
+          <button type="submit" class="rd-btn rd-btn-warn">
             <i class="fas fa-exclamation-triangle"></i> Envoyer un Avertissement
           </button>
         </form>
         {% endif %}
         
-        <form action="{% url 'admin_report_reject' report.id %}" method="post">
+        <form action="{% url 'admin_report_reject' report.id %}" method="post" class="js-confirm-form"
+              data-theme="reject"
+              data-title="Classer ce signalement sans suite ?"
+              data-subtitle="Le signalement sera rejeté sans notification à l'utilisateur signalé. Cette action clôture le dossier."
+              data-cta="Oui, classer sans suite">
           {% csrf_token %}
-          <button type="submit" class="rd-btn rd-btn-reject" onclick="return confirm('Voulez-vous classer ce signalement sans suite ?');">
+          <span hidden data-ctx-label="Signalement" data-ctx-value="#{{ report.id }}"></span>
+          {% if report.reported_user %}<span hidden data-ctx-label="Utilisateur signalé" data-ctx-value="{{ report.reported_user.display_name }}"></span>{% endif %}
+          <span hidden data-ctx-label="Raison" data-ctx-value="{{ report.get_reason_display|default:report.reason }}"></span>
+          <button type="submit" class="rd-btn rd-btn-reject">
             <i class="fas fa-archive"></i> Classer sans suite (Rejeter)
           </button>
         </form>
         
-        <form action="{% url 'admin_report_resolve' report.id %}" method="post">
+        <form action="{% url 'admin_report_resolve' report.id %}" method="post" class="js-confirm-form"
+              data-theme="resolve"
+              data-title="Marquer comme justifié ?"
+              data-subtitle="Le signalement sera résolu sans avertissement envoyé à l'utilisateur."
+              data-cta="Oui, marquer comme justifié">
           {% csrf_token %}
+          <span hidden data-ctx-label="Signalement" data-ctx-value="#{{ report.id }}"></span>
+          {% if report.reported_user %}<span hidden data-ctx-label="Utilisateur signalé" data-ctx-value="{{ report.reported_user.display_name }}"></span>{% endif %}
+          <span hidden data-ctx-label="Raison" data-ctx-value="{{ report.get_reason_display|default:report.reason }}"></span>
           <button type="submit" class="rd-btn rd-btn-resolve">
             <i class="fas fa-check"></i> Marquer comme Justifié (Résolu)
           </button>
@@ -185,4 +224,5 @@
     </div>
   </div>
 </div>
+
 {% endblock %}

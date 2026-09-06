@@ -1,0 +1,120 @@
+{% extends 'services/admin/admin_base.html' %}
+{% load humanize %}
+{% load fcfa_filters %}
+{% block title %}Paiements partiels | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.page-hero{background: var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(245,158,11,.3);margin-bottom:2rem;}
+.page-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:transparentanimation:orb 5s ease-in-out infinite;}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.mt-table {background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.mt-table thead th{background: var(--gradient-primary);color:rgba(199,210,254,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
+.mt-table tbody tr{border-bottom:1px solid var(--border);transition:background .2s;}
+.mt-table tbody tr:hover{background:rgba(245,158,11,.04);}
+.stat-box-hero{background:rgba(255,255,255,.08);border-radius:12px;padding:.6rem 1.25rem;}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-hero animate-up">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(254,243,199,.2);color:#fde68a;font-size:.6rem;"><i class="fas fa-hand-holding-dollar me-1"></i>MODÉRATION</span>
+        <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Paiements partiels</h1>
+        <p class="mb-0" style="color:rgba(254,243,199,.6);font-size:.9rem;font-weight:500;">Propositions de règlement partiel du séquestre (72 h) soumises par les clients.</p>
+      </div>
+      <div class="text-center stat-box-hero">
+        <div class="fw-900 text-white" style="font-size:1.6rem;">{{ pending_count }}</div>
+        <div class="stat-label" style="font-size:.6rem;color:rgba(255,255,255,.6);font-weight:700;text-transform:uppercase;">En attente</div>
+      </div>
+      <div>
+        <form method="get" class="d-flex gap-2 align-items-center" style="background: rgba(0,0,0,0.1); padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);">
+          <i class="fas fa-filter" style="color: rgba(255,255,255,0.7);"></i>
+          <select name="status" class="form-select form-select-sm" style="background: transparent; color: white; border: none; font-weight: 600; box-shadow: none;" onchange="this.form.submit()">
+            <option value="" style="color: black;">Tous les statuts</option>
+            <option value="en_attente" {% if current_status == 'en_attente' %}selected{% endif %} style="color: black;">En attente</option>
+            <option value="acceptee" {% if current_status == 'acceptee' %}selected{% endif %} style="color: black;">Acceptée</option>
+            <option value="refusee" {% if current_status == 'refusee' %}selected{% endif %} style="color: black;">Refusée</option>
+          </select>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-table animate-up" style="animation-delay:.05s;">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 text-nowrap">
+      <thead><tr>
+        <th class="ps-4">Mission</th><th>Proposé par (client)</th>
+        <th class="text-center">Montant proposé</th><th class="text-center">Séquestre</th>
+        <th class="text-center">Échéance (72 h)</th>
+        <th class="text-center">Statut</th><th class="text-center">Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for pp in partial_payments %}
+        <tr>
+          <td class="ps-4 py-3">
+            <a href="{% url 'admin_request_detail' pp.mission.id %}" class="fw-700 small text-decoration-none" style="color:var(--primary);">{{ pp.mission.title|truncatechars:35 }}</a>
+            <div class="small text-muted">#{{ pp.mission.id }} · {{ pp.created_at|date:"d M Y H:i" }}</div>
+          </td>
+          <td>
+            <a href="{% url 'admin_user_detail' pp.proposed_by.id %}" class="fw-700 small text-decoration-none" style="color:var(--txt);">{{ pp.proposed_by.display_name }}</a>
+            {% if pp.note %}<div class="small text-muted" style="max-width:220px;">« {{ pp.note|truncatechars:70 }} »</div>{% endif %}
+            {% if pp.responded_by %}<div class="small text-muted">Réponse : {{ pp.responded_by.display_name }} {{ pp.responded_at|date:"d M H:i" }}</div>{% endif %}
+            {% if pp.delivery %}<div class="small text-muted"><i class="fas fa-box me-1"></i>Livraison #{{ pp.delivery.id }}</div>{% endif %}
+          </td>
+          <td class="text-center"><span class="fw-900 text-primary">{{ pp.proposed_amount|floatformat:"0"|fcfa }} <small class="text-muted">FCFA</small></span></td>
+          <td class="text-center"><span class="small fw-700" style="color:var(--txt-m);">{{ pp.mission.budget_fcfa|default:0|fcfa }}</span></td>
+          <td class="text-center"><span class="small fw-700" style="color:var(--txt-m);">{{ pp.response_deadline|date:"d M Y H:i" }}</span></td>
+          <td class="text-center">
+            {% if pp.status == 'en_attente' %}
+              <span class="badge bg-warning text-dark rounded-pill small">EN ATTENTE</span>
+            {% elif pp.status == 'acceptee' %}
+              <span class="badge bg-success rounded-pill small">ACCEPTÉE</span>
+            {% else %}
+              <span class="badge bg-danger rounded-pill small">REFUSÉE</span>
+            {% endif %}
+          </td>
+          <td class="text-end pe-4">
+            {% if pp.status == 'en_attente' and request.user.is_superuser %}
+              <div class="d-flex justify-content-end gap-2">
+                <form method="post" action="{% url 'admin_partial_payment_decision' pp.id 'acceptee' %}" class="js-confirm-form"
+                      data-theme="danger"
+                      data-title="Accepter ce paiement partiel ?"
+                      data-subtitle="Le montant proposé sera versé au prestataire et le solde remboursé au client. Cette action est définitive."
+                      data-cta="Oui, accepter le paiement">
+                  {% csrf_token %}
+                  <span hidden data-ctx-label="Proposition" data-ctx-value="#{{ pp.id }}"></span>
+                  <span hidden data-ctx-label="Mission" data-ctx-value="{{ pp.mission.title|truncatechars:35 }} (#{{ pp.mission.id }})"></span>
+                  <span hidden data-ctx-label="Montant à verser" data-ctx-value="{{ pp.proposed_amount|floatformat:"0"|fcfa }} FCFA"></span>
+                  <span hidden data-ctx-label="Budget séquestré" data-ctx-value="{{ pp.mission.budget_fcfa|default:0|fcfa }} FCFA"></span>
+                  <button class="btn btn-sm btn-success rounded-pill fw-800 px-3"><i class="fas fa-check me-1"></i>Accepter</button>
+                </form>
+                <form method="post" action="{% url 'admin_partial_payment_decision' pp.id 'refusee' %}" class="js-confirm-form"
+                      data-theme="reject"
+                      data-title="Refuser cette proposition ?"
+                      data-subtitle="Le paiement partiel sera refusé et le demandeur sera notifié. La mission continue selon les termes initiaux."
+                      data-cta="Oui, refuser la proposition">
+                  {% csrf_token %}
+                  <span hidden data-ctx-label="Proposition" data-ctx-value="#{{ pp.id }}"></span>
+                  <span hidden data-ctx-label="Mission" data-ctx-value="{{ pp.mission.title|truncatechars:35 }} (#{{ pp.mission.id }})"></span>
+                  <span hidden data-ctx-label="Montant proposé" data-ctx-value="{{ pp.proposed_amount|floatformat:"0"|fcfa }} FCFA"></span>
+                  <button class="btn btn-sm btn-outline-danger rounded-pill fw-800 px-3"><i class="fas fa-xmark me-1"></i>Refuser</button>
+                </form>
+              </div>
+            {% else %}
+              <a href="{% url 'admin_request_detail' pp.mission.id %}" class="btn btn-sm btn-light rounded-pill fw-700"><i class="fas fa-eye me-1"></i>Voir</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5"><i class="fas fa-circle-check fa-3x mb-3 opacity-25" style="color:var(--txt-m);display:block;"></i><p class="fw-600 mb-0" style="color:var(--txt-m);">Aucune proposition de paiement partiel trouvée.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

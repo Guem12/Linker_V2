@@ -1,0 +1,100 @@
+{% extends 'user_dashboard_base.html' %}
+
+{% block title %}Demande d'annulation | Linker{% endblock %}
+
+{% block user_content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4" style="background: var(--bg-card); border: 1px solid var(--glass-border) !important;">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 80px; height: 80px; background: rgba(239, 68, 68, 0.1);">
+                            <i class="fa-solid fa-ban text-danger fs-1"></i>
+                        </div>
+                        <h1 class="fw-800 mb-2" style="color: var(--text-main);">Demande d'annulation</h1>
+                        <span class="badge {% if cancellation_request.status == 'en_attente' %}bg-warning bg-opacity-10 text-warning{% elif cancellation_request.status == 'acceptee' %}bg-success bg-opacity-10 text-success{% else %}bg-danger bg-opacity-10 text-danger{% endif %} rounded-pill px-3 py-2">
+                            {{ cancellation_request.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="p-3 mb-4 rounded-3" style="background: var(--bg-body); border: 1px solid var(--glass-border);">
+                        <div class="fw-800 fs-5" style="color: var(--text-main);">{{ mission.title }}</div>
+                        <div class="small mt-2" style="color: var(--text-muted);">
+                            <i class="fa-solid fa-user me-1"></i>
+                            Demandée par :
+                            {{ cancellation_request.requested_by.get_full_name|default:cancellation_request.requested_by.display_name }}
+                        </div>
+                        {% if cancellation_request.reason %}
+                        <div class="small mt-2 p-3 rounded-3" style="background: var(--bg-card); border: 1px solid var(--glass-border); color: var(--text-main);">
+                            <strong>Raison :</strong> {{ cancellation_request.reason }}
+                        </div>
+                        {% endif %}
+                        {% if cancellation_request.response_deadline and cancellation_request.status == 'en_attente' %}
+                        <div class="small mt-3 text-muted">
+                            <i class="fa-solid fa-clock me-1"></i>
+                            Vous avez jusqu'au {{ cancellation_request.response_deadline|date:"d/m/Y à H:i" }}
+                            pour répondre ({{ response_hours }} h). Sans réponse, la mission sera
+                            automatiquement annulée et l'escrow remboursé au client.
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if is_requester %}
+                        {% if cancellation_request.status == 'refusee' %}
+                        <div class="alert rounded-3" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);">
+                            <i class="fa-solid fa-circle-info me-2" style="color: var(--danger);"></i>
+                            Votre demande a été refusée. Si vous êtes en désaccord, vous pouvez
+                            ouvrir un litige : les fonds seront gelés jusqu'à la décision de
+                            l'administration.
+                        </div>
+                        <a href="{% url 'dispute_create' mission_id=mission.id %}" class="btn btn-warning rounded-pill w-100 fw-800 py-2">
+                            <i class="fa-solid fa-scale-balanced me-2"></i>Ouvrir un litige
+                        </a>
+                        {% else %}
+                        <div class="alert rounded-3 mb-0" style="background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.2);">
+                            <i class="fa-solid fa-circle-info me-2" style="color: var(--primary);"></i>
+                            Cette demande vous attend ou a été traitée. Vous pouvez suivre son
+                            statut depuis vos missions en cours.
+                        </div>
+                        {% endif %}
+                    {% elif is_responder and cancellation_request.status == 'en_attente' %}
+                        <div class="alert rounded-3 mb-4" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                            <i class="fa-solid fa-circle-info me-2" style="color: #f59e0b;"></i>
+                            <strong>Si vous acceptez</strong>, la mission sera annulée et l'escrow
+                            intégralement remboursé au client. <strong>Si vous refusez</strong>, la
+                            mission continue et le demandeur pourra ouvrir un litige.
+                        </div>
+                        <div class="d-grid gap-2">
+                            <form method="post" class="js-confirm-form" data-theme="danger" data-title="Confirmer l'annulation de la mission ?" data-subtitle="La mission sera définitivement annulée et l'escrow intégralement remboursé au client." data-cta="Oui, annuler la mission">
+                                <span hidden data-ctx-label="Mission" data-ctx-value="{{ mission.title }}"></span>
+                                <span hidden data-ctx-label="Demandée par" data-ctx-value="{{ cancellation_request.requested_by.get_full_name|default:cancellation_request.requested_by.display_name }}"></span>
+                                <span hidden data-ctx-label="Remboursement" data-ctx-value="Intégralité de l'escrow au client"></span>
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="accept">
+                                <button type="submit" class="btn btn-danger rounded-pill w-100 fw-800 py-2">
+                                    <i class="fa-solid fa-check me-2"></i>Accepter l'annulation
+                                </button>
+                            </form>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="decline">
+                                <button type="submit" class="btn btn-light rounded-pill w-100 fw-700 py-2" style="background: var(--bg-body); color: var(--text-muted); border: 1px solid var(--glass-border);">
+                                    <i class="fa-solid fa-xmark me-2"></i>Refuser la demande
+                                </button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="alert rounded-3 mb-0" style="background: rgba(100, 116, 139, 0.08); border: 1px solid var(--glass-border); color: var(--text-muted);">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            Cette demande n'est plus ouverte à réponse.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'services/includes/confirm_modal.html' %}
+{% endblock %}

@@ -1,11 +1,12 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login
 from django.urls import reverse_lazy, reverse
-from django.views.generic import ListView, DetailView, View, TemplateView, DeleteView, UpdateView, CreateView
+from django.views.generic import ListView, DetailView, View, TemplateView, DeleteView, UpdateView
 from django.contrib.auth.mixins import UserPassesTestMixin
 
 from django.contrib import messages
-from django.db.models import Count, Avg, Q, Sum, OuterRef, Subquery, Exists
+from django.db.models import Count, Avg, Q, Sum, OuterRef, Subquery, Exists, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -16,12 +17,21 @@ from .models import (
     ClientReview, SupportTicket, SupportMessage, Region,
     Subscription, SubscriptionPlan, AdminPreferences, Message,
     Transaction, PlatformConfig, PlatformWallet, PlatformPayout,
+    CancellationRequest, PartialPaymentProposal, Dispute,
 )
 from accounts.models import User, ProviderProfile
 from django.contrib.sessions.models import Session
-from .utils import detect_fraudulent_activity, compute_verification_eligibility
+from .utils import (
+    detect_fraudulent_activity, compute_verification_eligibility,
+    get_completion_rate_stats,
+)
 import csv
 from django.http import HttpResponse, JsonResponse
+
+
+def _fmt_fcfa(amount):
+    """Formate un montant décimal pour l'affichage admin : 50000 → « 50 000 FCFA »."""
+    return f"{int(amount):,}".replace(",", " ") + " FCFA"
 
 
 class SuperAdminRequiredMixin(UserPassesTestMixin):
@@ -171,7 +181,11 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             
             # 6. Autres métriques
             unresolved_reports = Report.objects.filter(status__in=[Report.Status.PENDING, Report.Status.IN_PROGRESS]).count()
-            active_disputes_count = IssueReport.objects.exclude(status='resolu').count()
+            active_disputes_count = Dispute.objects.filter(status__in=[
+                Dispute.Status.OPEN,
+                Dispute.Status.PENDING_RESPONSE,
+                Dispute.Status.IN_ARBITRATION,
+            ]).count()
             
             # 6bis. Demandes de vérification en attente
             from .models import VerificationRequest
@@ -179,10 +193,67 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                 status=VerificationRequest.Status.PENDING
             ).count()
 
+            # 6ter. Retraits auto-traités cette semaine (7 derniers jours) —
+            # flux traité sans intervention admin (sous le seuil d'auto-approbation).
+            from .models import WithdrawalRequest
+            auto_w_stats = WithdrawalRequest.objects.filter(
+                is_auto_approved=True,
+                status=WithdrawalRequest.Status.PROCESSED,
+                processed_at__gte=timezone.now() - timedelta(days=7),
+            ).aggregate(count=Count('id'), total=Sum('amount'))
+
             # 7. Satisfaction
             avg_rating = Review.objects.aggregate(avg=Avg('rating'))['avg']
             satisfaction_rate = round((avg_rating * 20), 1) if avg_rating else 0
             avg_stars = round(avg_rating, 1) if avg_rating else 0
+
+            # 7bis. Tendances réelles : comparaison au mois calendaire précédent.
+            # Croissance en % = (période − période précédente) / période précédente,
+            # ``None`` quand la base est nulle (pas de comparaison possible).
+            now_dt = timezone.now()
+            month_start = now_dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
+
+            def _pct_growth(current, previous):
+                if previous:
+                    return round((current - previous) / previous * 100, 1)
+                return None  # pas de base de comparaison
+
+            cur_users = User.objects.exclude(role='ADMIN').filter(
+                date_joined__gte=month_start).count()
+            prev_users = User.objects.exclude(role='ADMIN').filter(
+                date_joined__gte=prev_month_start, date_joined__lt=month_start).count()
+            users_growth = _pct_growth(cur_users, prev_users)
+
+            cur_requests = ServiceRequest.objects.filter(
+                created_at__gte=month_start).count()
+            prev_requests = ServiceRequest.objects.filter(
+                created_at__gte=prev_month_start, created_at__lt=month_start).count()
+            requests_growth = _pct_growth(cur_requests, prev_requests)
+
+            cur_revenue = Transaction.objects.filter(
+                status=Transaction.Status.RELEASED,
+                updated_at__gte=month_start,
+            ).aggregate(total=Sum('amount'))['total'] or 0
+            prev_revenue = Transaction.objects.filter(
+                status=Transaction.Status.RELEASED,
+                updated_at__gte=prev_month_start, updated_at__lt=month_start,
+            ).aggregate(total=Sum('amount'))['total'] or 0
+            revenue_growth = _pct_growth(cur_revenue, prev_revenue)
+
+            # Libellés de tendance affichés sur les cartes (fallback « Stable »).
+            def _trend_label(growth):
+                if growth is None:
+                    return ('Stable — pas de données le mois dernier', 'muted')
+                if growth > 0:
+                    return (f'+{growth} % vs mois dernier', 'up')
+                if growth < 0:
+                    return (f'{growth} % vs mois dernier', 'down')
+                return ('Stable vs mois dernier', 'muted')
+
+            users_trend_label, users_trend_dir = _trend_label(users_growth)
+            requests_trend_label, requests_trend_dir = _trend_label(requests_growth)
+            revenue_trend_label, revenue_trend_dir = _trend_label(revenue_growth)
             
             # 8. Tops et erreurs
             top_providers = list(User.objects.filter(role='PRESTATAIRE').annotate(proposal_count=Count('proposals')).order_by('-proposal_count')[:5])
@@ -212,19 +283,39 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                 'active_disputes_count': active_disputes_count,
                 'satisfaction_rate': satisfaction_rate,
                 'avg_stars': avg_stars,
+                'users_growth': users_growth,
+                'requests_growth': requests_growth,
+                'revenue_growth': revenue_growth,
+                'users_trend_label': users_trend_label,
+                'requests_trend_label': requests_trend_label,
+                'revenue_trend_label': revenue_trend_label,
+                'users_trend_dir': users_trend_dir,
+                'requests_trend_dir': requests_trend_dir,
+                'revenue_trend_dir': revenue_trend_dir,
                 'top_providers': top_providers,
                 'top_active_clients': top_active_clients,
                 'system_errors_count': system_errors_count,
                 'top_categories': top_categories,
                 'pending_verifications_count': pending_verifications_count,
+                'auto_withdrawals_week_count': auto_w_stats['count'] or 0,
+                'auto_withdrawals_week_total': auto_w_stats['total'] or 0,
             }
             cache.set(cache_key, metrics, 120) # Cache pendant 2 minutes (120s)
 
         context.update(metrics)
-        
+
+        # Modération : demandes d'annulation & paiements partiels en attente
+        context['pending_cancellations'] = CancellationRequest.objects.filter(
+            status=CancellationRequest.Status.PENDING
+        ).count()
+        context['pending_partial_payments'] = PartialPaymentProposal.objects.filter(
+            status=PartialPaymentProposal.Status.PENDING
+        ).count()
+
         # Security: Hide financial data from standard admins
         if not self.request.user.is_superuser:
             context['total_revenue'] = None
+            context['auto_withdrawals_week_total'] = None
         
         # Les listes récentes doivent être chargées en temps réel (ou avec un cache très court)
         context['recent_requests'] = ServiceRequest.objects.select_related('client', 'category').order_by('-created_at')[:10]
@@ -234,7 +325,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
         context['recent_reviews'] = Review.objects.select_related('client', 'provider', 'service_request').order_by('-created_at')[:6]
         context['recent_notifications'] = Notification.objects.filter(user=self.request.user).order_by('-created_at')[:5]
         context['business_metrics'] = {
-            'growth': 12.5,
+            'growth': context.get('users_growth'),
             'retention': 85.0,
             'active_rate': context['user_active_percent']
         }
@@ -430,7 +521,10 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.get_object()
-        
+
+        # Taux de complétion (terminées / terminées+annulées) & compteurs
+        context['completion_stats'] = get_completion_rate_stats(user)
+
         if user.role == 'PRESTATAIRE':
             try:
                 context['provider_profile'] = user.provider_profile
@@ -445,6 +539,15 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
                 pass
         
         context['requests'] = ServiceRequest.objects.filter(client=user).order_by('-created_at')
+
+        # Missions où cet utilisateur est prestataire assigné (proposition acceptée)
+        if user.role == 'PRESTATAIRE':
+            provider_request_ids = Proposal.objects.filter(
+                provider=user, status='accepted'
+            ).values_list('service_request_id', flat=True)
+            context['provider_requests'] = ServiceRequest.objects.filter(
+                id__in=provider_request_ids
+            ).order_by('-created_at')
         
         # Données spécifiques aux CLIENTS
         if user.role == 'CLIENT':
@@ -505,6 +608,30 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
 
         # Éligibilité à la vérification (conditions préalables)
         context['verification_eligibility'] = compute_verification_eligibility(user)
+
+        # ─── Historique admin : décisions d'arbitrage impliquant l'utilisateur ───
+        # Missions où l'utilisateur est impliqué (client ou prestataire assigné)
+        involved_mission_ids = ServiceRequest.objects.filter(
+            Q(client=user) | Q(proposals__provider=user, proposals__status='accepted')
+        ).distinct().values_list('id', flat=True)
+
+        context['admin_history_cancellations'] = CancellationRequest.objects.filter(
+            mission_id__in=involved_mission_ids
+        ).select_related('mission', 'requested_by', 'responded_by').order_by('-created_at')
+
+        context['admin_history_partial_payments'] = PartialPaymentProposal.objects.filter(
+            mission_id__in=involved_mission_ids
+        ).select_related('mission', 'delivery', 'proposed_by', 'responded_by').order_by('-created_at')
+
+        context['admin_history_disputes'] = Dispute.objects.filter(
+            mission_id__in=involved_mission_ids
+        ).select_related('mission', 'opened_by', 'resolved_by').order_by('-created_at')
+
+        context['admin_history_total'] = (
+            context['admin_history_cancellations'].count()
+            + context['admin_history_partial_payments'].count()
+            + context['admin_history_disputes'].count()
+        )
         return context
 
 
@@ -793,6 +920,21 @@ class AdminUserCreateView(SuperAdminRequiredMixin, View):
         return redirect(target)
 
 
+WARNING_NOTIFICATION_TITLE = "Avertissement de modération"
+WARNING_STANDARD_MESSAGE = ("Votre comportement a fait l'objet d'un signalement "
+                            "qui s'est avéré justifié. Merci de respecter les règles "
+                            "de la plateforme.")
+
+
+def _warned_users_subquery():
+    """Sous-requête : nombre d'avertissements (notifications de modération)
+    reçus par l'utilisateur signalé d'un Report."""
+    return Notification.objects.filter(
+        user=OuterRef('reported_user'),
+        title=WARNING_NOTIFICATION_TITLE,
+    ).values('user').annotate(c=Count('id')).values('c')[:1]
+
+
 class AdminReportListView(AdminRequiredMixin, ListView):
     """Liste des signalements"""
     model = Report
@@ -801,7 +943,9 @@ class AdminReportListView(AdminRequiredMixin, ListView):
     paginate_by = 20
     
     def get_queryset(self):
-        queryset = Report.objects.select_related('reporter', 'reported_user', 'reported_request').all().order_by('-created_at')
+        queryset = (Report.objects.select_related('reporter', 'reported_user', 'reported_request')
+                    .annotate(warn_count=Coalesce(_warned_users_subquery(), Value(0)))
+                    .all().order_by('-created_at'))
         
         # Filtres
         status_filter = self.request.GET.get('status')
@@ -841,6 +985,11 @@ class AdminReportResolveView(AdminRequiredMixin, View):
         )
         
         messages.success(request, 'Signalement résolu.')
+        # Actions rapides AJAX : la liste met à jour la ligne sans rechargement.
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'ok': True, 'report_id': report.id,
+                                 'status': report.status,
+                                 'message': 'Signalement résolu.'})
         return redirect('admin_reports')
 
 
@@ -857,6 +1006,13 @@ class AdminReportDetailView(AdminRequiredMixin, DetailView):
             context['other_reports'] = Report.objects.filter(
                 reported_user=self.object.reported_user
             ).exclude(id=self.object.id).order_by('-created_at')[:5]
+            # Historique d'avertissements de l'utilisateur signalé,
+            # affiché dans la modale de confirmation avant l'envoi.
+            context['warn_count'] = Notification.objects.filter(
+                user=self.object.reported_user,
+                title=WARNING_NOTIFICATION_TITLE,
+            ).count()
+            context['is_repeat_offender'] = context['warn_count'] >= 2
         return context
 
 
@@ -867,14 +1023,41 @@ class AdminReportWarnView(AdminRequiredMixin, View):
         report = get_object_or_404(Report, id=kwargs.get('pk'))
         
         if report.reported_user:
+            # Message personnalisé éventuellement saisi dans la modale de
+            # confirmation ; sinon message standard de modération.
+            custom_message = (request.POST.get('custom_message') or '').strip()
+            if custom_message:
+                warning_message = custom_message[:1000]
+            else:
+                warning_message = WARNING_STANDARD_MESSAGE
+
+            # Avertissement déjà reçu(s) par cet utilisateur ? (avant création)
+            previous_warnings = Notification.objects.filter(
+                user=report.reported_user,
+                title=WARNING_NOTIFICATION_TITLE,
+            ).count()
+
             # Envoyer la notification à l'utilisateur signalé
             Notification.objects.create(
                 user=report.reported_user,
-                title="Avertissement de modération",
-                message="Votre comportement a fait l'objet d'un signalement qui s'est avéré justifié. Merci de respecter les règles de la plateforme.",
+                title=WARNING_NOTIFICATION_TITLE,
+                message=warning_message,
                 type='warning',
                 link='/services/client/archives/' # Optionnel
             )
+
+            # Récidive : alerte complémentaire quand ce n'est pas le premier
+            # avertissement, pour que l'utilisateur mesure l'accumulation.
+            if previous_warnings >= 1:
+                Notification.objects.create(
+                    user=report.reported_user,
+                    title="Avertissement répété",
+                    message=(f"Ceci est votre avertissement n°{previous_warnings + 1}. "
+                             "De nouveaux avertissements pourraient entraîner la "
+                             "suspension de votre compte."),
+                    type='warning',
+                    link='/services/client/archives/'
+                )
             
             # Mettre à jour le signalement
             report.status = Report.Status.RESOLVED
@@ -891,6 +1074,11 @@ class AdminReportWarnView(AdminRequiredMixin, View):
         else:
             messages.error(request, "Impossible d'avertir : aucun utilisateur n'est lié à ce signalement.")
             
+        # Actions rapides AJAX : la liste met à jour la ligne sans rechargement.
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'ok': True, 'report_id': report.id,
+                                 'status': report.status,
+                                 'message': 'Avertissement envoyé, signalement résolu.'})
         return redirect('admin_report_detail', pk=report.id)
 
 
@@ -912,6 +1100,11 @@ class AdminReportRejectView(AdminRequiredMixin, View):
         )
         
         messages.success(request, "Signalement classé sans suite (rejeté).")
+        # Actions rapides AJAX : la liste met à jour la ligne sans rechargement.
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'ok': True, 'report_id': report.id,
+                                 'status': report.status,
+                                 'message': 'Signalement classé sans suite.'})
         return redirect('admin_report_detail', pk=report.id)
 
 
@@ -984,7 +1177,7 @@ class AdminProviderListView(AdminRequiredMixin, ListView):
     paginate_by = 50
     
     def get_queryset(self):
-        queryset = ProviderProfile.objects.select_related('user').filter(user__is_deleted=False)
+        queryset = ProviderProfile.objects.select_related('user').filter(user__is_deleted=False).prefetch_related('competences')
         
         # Filtres
         search = self.request.GET.get('search')
@@ -1035,15 +1228,43 @@ class AdminRequestDetailView(AdminRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        mission = self.get_object()
+
         # Prestataires disponibles pour l'assignation manuelle
         context['available_providers'] = User.objects.filter(
             role=User.Role.PRESTATAIRE, is_active=True
         ).select_related('provider_profile').order_by('first_name')[:50]
+
+        # Finances de la mission : séquestre, remboursements, libérations
+        mission_txns = Transaction.objects.filter(service_request=mission)
+        context['transactions'] = mission_txns.order_by('-created_at')
+        escrow_txn = mission_txns.filter(status=Transaction.Status.ESCROW).first()
+        context['escrow_amount'] = escrow_txn.amount if escrow_txn else 0
+        context['refunded_total'] = mission_txns.filter(
+            transaction_type=Transaction.Type.REFUND,
+            status=Transaction.Status.SUCCESS,
+        ).aggregate(t=Sum('amount'))['t'] or 0
+        context['released_total'] = mission_txns.filter(
+            transaction_type=Transaction.Type.PROJECT_PAYMENT,
+            status=Transaction.Status.RELEASED,
+        ).aggregate(t=Sum('amount'))['t'] or 0
+
+        # Arbitrages : demandes d'annulation, paiements partiels, litiges
+        context['cancellation_requests'] = mission.cancellation_requests.select_related(
+            'requested_by', 'responded_by'
+        ).order_by('-created_at')
+        context['partial_payment_proposals'] = mission.partial_payment_proposals.select_related(
+            'delivery', 'proposed_by', 'responded_by'
+        ).order_by('-created_at')
+        context['disputes'] = mission.disputes.select_related(
+            'opened_by', 'resolved_by'
+        ).order_by('-created_at')
         return context
 
 class AdminRequestDeleteView(SuperAdminRequiredMixin, DeleteView):
     """Supprimer une mission"""
     model = ServiceRequest
+    template_name = 'services/admin/request_delete_confirm.html'
     success_url = reverse_lazy('admin_requests')
     
     def delete(self, request, *args, **kwargs):
@@ -1147,6 +1368,7 @@ class AdminSettingsView(SuperAdminRequiredMixin, TemplateView):
         user = self.request.user
         context['admin_user'] = user
         context['prefs'] = self._get_or_create_prefs(user)
+        context['withdrawal_threshold'] = PlatformConfig.get_withdrawal_auto_approval_threshold()
 
         # Journal : 10 dernières actions avec IP réelle
         context['admin_activity'] = ActivityLog.objects.filter(
@@ -1242,6 +1464,38 @@ class AdminSettingsView(SuperAdminRequiredMixin, TemplateView):
             request.session['admin_langue'] = prefs.langue
             _log_admin_action(request, 'UPDATE_PREFERENCES', "Préférences mises à jour.")
             messages.success(request, "⚙️ Préférences enregistrées avec succès.")
+            return redirect(f"{reverse('admin_settings')}?tab=prefs")
+
+        # ── Seuil d'auto-approbation des retraits (super admin) ───────────────
+        elif action == 'update_withdrawal_threshold':
+            from .models import PlatformConfig as _PlatformConfig
+            threshold_str = (request.POST.get('withdrawal_threshold', '').strip()
+                             .replace('\u00a0', '').replace(' ', '').replace(',', '.'))
+            try:
+                threshold = Decimal(threshold_str)
+                if threshold < 0:
+                    raise ValueError
+            except (InvalidOperation, ValueError):
+                messages.error(request, "Seuil invalide. Entrez un montant positif en FCFA (ex : 50000).")
+                return redirect(f"{reverse('admin_settings')}?tab=prefs")
+
+            config, _ = PlatformConfig.objects.get_or_create(id=1)
+            old_threshold = config.withdrawal_auto_approval_threshold
+            config.withdrawal_auto_approval_threshold = threshold
+            config.updated_by = request.user
+            config.save()
+
+            _log_admin_action(
+                request,
+                'UPDATE_WITHDRAWAL_THRESHOLD',
+                f"Seuil d'auto-approbation des retraits modifié : "
+                f"{_fmt_fcfa(old_threshold)} → {_fmt_fcfa(threshold)}"
+            )
+            messages.success(
+                request,
+                f"💰 Seuil d'auto-approbation mis à jour : {_fmt_fcfa(threshold)}. "
+                f"Les retraits strictement inférieurs seront approuvés automatiquement."
+            )
             return redirect(f"{reverse('admin_settings')}?tab=prefs")
 
         # Redirect keeping the active tab when available
@@ -1964,7 +2218,7 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
         
         withdrawal = get_object_or_404(WithdrawalRequest, pk=pk)
         
-        if withdrawal.status in ['pending', 'approved'] and action_type == 'reject':
+        if withdrawal.status in ['pending', 'approved', 'auto_approved'] and action_type == 'reject':
             withdrawal.status = 'rejected'
             
             # Re-créditer le portefeuille du prestataire
@@ -2002,24 +2256,24 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
             withdrawal.save()
             
             # Création de la transaction de retrait pour le suivi
+            # (référence WDR-<id>, même format que le traitement automatique)
             Transaction.objects.create(
                 user=withdrawal.provider,
                 amount=withdrawal.amount,
                 transaction_type=Transaction.Type.WITHDRAWAL,
                 status=Transaction.Status.SUCCESS,
-                payment_id=f"WDR-{withdrawal.id}-{timezone.now().strftime('%y%m%d%H%M')}"
+                payment_id=f"WDR-{withdrawal.id}"
             )
             
-            messages.success(request, f"Demande de retrait #{withdrawal.id} marquée comme traitée (payée).")
-            
-            Notification.objects.create(
-                user=withdrawal.provider,
-                type=Notification.NotificationType.PAYMENT_RECEIVED,
-                title="Retrait Effectué",
-                message=f"Votre demande de retrait de {withdrawal.amount} FCFA a été traitée avec succès. Veuillez vérifier votre compte.",
-                link="/services/provider/transactions/"
-            )
-            
+        elif withdrawal.status == 'auto_approved' and action_type == 'process':
+            # Cas auto-approuvé (sous le seuil) : finalisation manuelle —
+            # réutilise la logique idempotente du modèle.
+            if withdrawal.apply_auto_processing():
+                messages.success(request, f"Retrait #{withdrawal.id} finalisé : marqué payé avec transaction de suivi.")
+            else:
+                messages.warning(request, f"Retrait #{withdrawal.id} déjà traité ou dans un état non finalisable.")
+            return redirect('admin_withdrawals')
+
         return redirect('admin_withdrawals')
 
 
@@ -2600,3 +2854,128 @@ class AdminForgotPasswordView(View):
             return redirect('admin_login')
 
         return redirect('admin_forgot_password')
+
+
+# ---------------------------------------------------------
+# MODÉRATION : demandes d'annulation & paiements partiels
+# ---------------------------------------------------------
+
+class AdminCancellationRequestsView(AdminRequiredMixin, ListView):
+    """Liste back-office des demandes d'annulation de mission (bilan 48 h)."""
+    model = CancellationRequest
+    template_name = 'services/admin/cancellation_request_list.html'
+    context_object_name = 'cancellation_requests'
+    paginate_by = 25
+
+    def get_queryset(self):
+        qs = CancellationRequest.objects.select_related(
+            'mission', 'requested_by', 'responded_by'
+        )
+        status = self.request.GET.get('status', '')
+        if status:
+            qs = qs.filter(status=status)
+        return qs.order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['current_status'] = self.request.GET.get('status', '')
+        context['pending_count'] = CancellationRequest.objects.filter(
+            status=CancellationRequest.Status.PENDING
+        ).count()
+        return context
+
+
+class AdminCancellationDecisionView(SuperAdminRequiredMixin, View):
+    """L'admin tranche une demande d'annulation en attente.
+
+    - decision='acceptee' : annule la mission (remboursement escrow client).
+    - decision='refusee'  : refuse la demande ; le demandeur est orienté litige.
+    """
+
+    def post(self, request, pk, decision):
+        cancellation = get_object_or_404(CancellationRequest, pk=pk)
+        from .cancel_logic import respond_to_cancellation_request
+        try:
+            respond_to_cancellation_request(
+                cancellation_request=cancellation,
+                user=request.user,
+                accept=(decision == 'acceptee'),
+                admin_user=request.user,
+            )
+            if decision == 'acceptee':
+                messages.success(
+                    request,
+                    f"Demande d'annulation #{cancellation.id} acceptée : la mission "
+                    f"« {cancellation.mission.title} » a été annulée "
+                    f"(escrow remboursé au client)."
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Demande d'annulation #{cancellation.id} refusée : le demandeur "
+                    f"a été orienté vers un litige."
+                )
+        except Exception as e:
+            messages.error(request, str(e))
+        return redirect('admin_cancellation_requests')
+
+
+class AdminPartialPaymentsView(AdminRequiredMixin, ListView):
+    """Liste back-office des propositions de paiement partiel (72 h)."""
+    model = PartialPaymentProposal
+    template_name = 'services/admin/partial_payment_list.html'
+    context_object_name = 'partial_payments'
+    paginate_by = 25
+
+    def get_queryset(self):
+        qs = PartialPaymentProposal.objects.select_related(
+            'mission', 'delivery', 'proposed_by', 'responded_by'
+        )
+        status = self.request.GET.get('status', '')
+        if status:
+            qs = qs.filter(status=status)
+        return qs.order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['current_status'] = self.request.GET.get('status', '')
+        context['pending_count'] = PartialPaymentProposal.objects.filter(
+            status=PartialPaymentProposal.Status.PENDING
+        ).count()
+        return context
+
+
+class AdminPartialPaymentDecisionView(SuperAdminRequiredMixin, View):
+    """L'admin tranche une proposition de paiement partiel en attente.
+
+    - decision='acceptee' : règle le séquestre (montant au prestataire, solde
+      remboursé au client), valide la livraison et termine la mission.
+    - decision='refusee'  : refuse la proposition ; le client est orienté litige.
+    """
+
+    def post(self, request, pk, decision):
+        proposal = get_object_or_404(PartialPaymentProposal, pk=pk)
+        from .partial_settlement_logic import respond_to_partial_payment
+        try:
+            respond_to_partial_payment(
+                proposal=proposal,
+                user=request.user,
+                accept=(decision == 'acceptee'),
+                admin_user=request.user,
+            )
+            if decision == 'acceptee':
+                messages.success(
+                    request,
+                    f"Proposition #{proposal.id} acceptée : {proposal.proposed_amount} "
+                    f"FCFA versés au prestataire, solde remboursé au client, "
+                    f"mission « {proposal.mission.title} » terminée."
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Proposition #{proposal.id} refusée : le client a été orienté "
+                    f"vers un litige."
+                )
+        except Exception as e:
+            messages.error(request, str(e))
+        return redirect('admin_partial_payments')

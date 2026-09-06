@@ -122,6 +122,8 @@
           <ul class="sb-sub">
             <li><a href="{% url 'admin_reports' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
             <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_dispute_list' %}active{% endif %}"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
+            <li><a href="{% url 'admin_cancellation_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_cancellation_requests' %}active{% endif %}"><i class="fa-solid fa-ban"></i> <span>Demandes d'annulation</span>{% if pending_cancellations %}<span class="badge bg-danger ms-1 rounded-pill" style="font-size:0.55rem;">{{ pending_cancellations }}</span>{% endif %}</a></li>
+            <li><a href="{% url 'admin_partial_payments' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_partial_payments' %}active{% endif %}"><i class="fa-solid fa-hand-holding-dollar"></i> <span>Paiements partiels</span>{% if pending_partial_payments %}<span class="badge bg-warning ms-1 rounded-pill" style="font-size:0.55rem;">{{ pending_partial_payments }}</span>{% endif %}</a></li>
             <li><a href="{% url 'admin_conversations' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_conversations' %}active{% endif %}"><i class="fa-solid fa-comments"></i> <span>Conversations</span></a></li>
             {% if request.user.is_superuser %}
             <li><a href="{% url 'admin_fraud' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_fraud' %}active{% endif %}"><i class="fa-solid fa-user-shield"></i> <span>Sécurité &amp; Fraude</span></a></li>
@@ -141,12 +143,11 @@
           (function(){
             var sb = document.getElementById('sidebar');
             var mc = document.getElementById('mainContent');
-            if (window.innerWidth < 992) {
-              if (localStorage.getItem('sidebar_mobile_open') === 'true') {
-                sb.classList.add('mobile-open');
-                mc.classList.add('mobile-open');
-              }
-            } else {
+            /* Mobile : la barre latérale démarre TOUJOURS fermée — elle
+               s'ouvre via le bouton hamburger et se referme automatiquement
+               après chaque navigation (sinon elle reste fixe sur le contenu). */
+            localStorage.removeItem('sidebar_mobile_open');
+            if (window.innerWidth >= 992) {
               if (localStorage.getItem('sidebar_desktop_collapsed') === 'true') {
                 sb.classList.add('collapsed');
                 mc.classList.add('sb-collapsed');
@@ -234,6 +235,8 @@
         </section>
 
         {% block admin_footer %}{% endblock %}
+
+        {% include 'services/admin/includes/confirm_modal.html' %}
       </main>
     </div>
   {% endblock %}
@@ -332,10 +335,10 @@
       if (!sb || !mc) return;
 
       if (window.innerWidth < 992) {
-        /* Mobile : slide in/out */
+        /* Mobile : slide in/out — état volontairement NON persisté entre les pages */
         const isMobileOpen = sb.classList.toggle('mobile-open');
         document.body.classList.toggle('mobile-open', isMobileOpen);
-        localStorage.setItem('sidebar_mobile_open', isMobileOpen);
+        localStorage.removeItem('sidebar_mobile_open');
       } else {
         /* Desktop : collapse sidebar + adapt main content */
         const isCollapsed = sb.classList.toggle('collapsed');
@@ -404,11 +407,16 @@
       
       // Fermer le sidebar si on clique en dehors (sur mobile)
       document.addEventListener('click', function(e) {
-        if (window.innerWidth < 992 && document.body.classList.contains('mobile-open')) {
+        if (window.innerWidth < 992) {
           var sb = document.getElementById('sidebar');
           var toggleBtn = document.getElementById('sb-toggle-btn');
-          
-          if (sb && !sb.contains(e.target) && toggleBtn && !toggleBtn.contains(e.target)) {
+          var closeBtn = document.getElementById('sb-close-btn');
+
+          /* La classe du sidebar est la source de vérité (le body seul peut être désynchronisé) */
+          if (sb && sb.classList.contains('mobile-open')
+              && !sb.contains(e.target)
+              && toggleBtn && !toggleBtn.contains(e.target)
+              && !(closeBtn && closeBtn.contains(e.target))) {
             toggleSidebar();
           }
         }
@@ -426,6 +434,14 @@
           if (item) {
             e.preventDefault();
             toggleSub(item);
+            return;
+          }
+          /* Mobile : refermer la barre dès qu'on clique un lien de navigation,
+             pour que la page de destination soit visible immédiatement. */
+          var link = e.target.closest('a');
+          if (link && window.innerWidth < 992 && sidebar.classList.contains('mobile-open')) {
+            sidebar.classList.remove('mobile-open');
+            document.body.classList.remove('mobile-open');
           }
         });
       }
