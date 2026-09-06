@@ -53,6 +53,7 @@ body.dark-mode .dash-hero {
 .card-blue:hover { border-color: rgba(59,130,246,0.4); box-shadow: 0 20px 40px -15px rgba(59,130,246,0.25); }
 .card-amber:hover { border-color: rgba(245,158,11,0.4); box-shadow: 0 20px 40px -15px rgba(245,158,11,0.25); }
 .card-rose:hover { border-color: rgba(244,63,94,0.4); box-shadow: 0 20px 40px -15px rgba(244,63,94,0.25); }
+.card-green:hover { border-color: rgba(16,185,129,0.4); box-shadow: 0 20px 40px -15px rgba(16,185,129,0.25); }
 
 .card-glow {
   position: absolute;
@@ -71,6 +72,7 @@ body.dark-mode .dash-hero {
 .card-blue .card-glow { background: #3b82f6; }
 .card-amber .card-glow { background: #f59e0b; }
 .card-rose .card-glow { background: #f43f5e; }
+.card-green .card-glow { background: #10b981; }
 
 .card:hover .card-glow { opacity: 0.4; transform: scale(1.2); }
 
@@ -144,10 +146,49 @@ body.dark-mode .dash-hero {
 .card-blue .progress-bar { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
 .card-amber .progress-bar { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
 .card-rose .progress-bar { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+.card-green .progress-bar { background: linear-gradient(90deg, #10b981, #34d399); }
 
 .card-violet .value { color: #8b5cf6; }
 .card-blue .value { color: #3b82f6; }
 .card-amber .value { color: #f59e0b; }
+.card-green .value { color: #10b981; }
+
+/* Actions Rapides : grille compacte 3×2 */
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 0.4rem;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  transition: all 0.2s;
+  position: relative;
+  text-align: center;
+}
+.quick-action:hover { transform: translateY(-2px); border-color: rgba(16,185,129,.4); background: rgba(16,185,129,.06); }
+.quick-action i { font-size: 1rem; color: #10b981; }
+.quick-action span { font-size: 0.62rem; font-weight: 800; color: var(--txt); }
+.quick-action .qa-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  padding: 0.1rem 0.4rem;
+  line-height: 1.4;
+}
 .card-rose .value { color: #f43f5e; }
 
 .card-violet .trend { color: #8b5cf6; }
@@ -435,11 +476,6 @@ body.dark-mode .dash-hero {
         <h1 class="admin-title mb-1 hero-title">Vue d'ensemble</h1>
         <p class="mb-0 hero-text">Surveillance opérationnelle au {% now "d M Y, H:i" %}</p>
       </div>
-      <div class="d-flex gap-2">
-        <button class="btn btn-white btn-sm fw-700 rounded-3 px-3 btn-small-text" title="Voir les données de cette semaine">
-          <i class="fas fa-calendar-alt me-2 text-primary"></i>Cette semaine
-        </button>
-      </div>
     </div>
   </div>
 </div>
@@ -457,9 +493,26 @@ body.dark-mode .dash-hero {
 </div>
 {% endif %}
 
-<!-- Stat Cards -->
+{% if pending_cancellations or pending_partial_payments %}
+<!-- Alerte modération annulations / paiements partiels -->
+<div class="alert d-flex align-items-center justify-content-between flex-wrap gap-2 animate-up" style="background:rgba(220,38,38,.10);border:1px solid rgba(220,38,38,.30);color:var(--txt);border-radius:16px;">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <i class="fa-solid fa-scale-balanced" style="color:#dc2626;"></i>
+    <span class="fw-700 small">
+      {{ pending_cancellations }} demande{{ pending_cancellations|pluralize }} d'annulation
+      &amp; {{ pending_partial_payments }} paiement{{ pending_partial_payments|pluralize }} partiel{{ pending_partial_payments|pluralize }} en attente
+    </span>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'admin_cancellation_requests' %}" class="btn btn-outline-danger btn-sm fw-800 rounded-pill px-3"><i class="fas fa-ban me-1"></i>Annulations</a>
+    <a href="{% url 'admin_partial_payments' %}" class="btn btn-outline-warning btn-sm fw-800 rounded-pill px-3"><i class="fas fa-hand-holding-dollar me-1"></i>Paiements partiels</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stat Cards : rangée 1 — KPIs principaux -->
 <div class="row g-3 mb-3 animate-up stat-cards-row">
-  <div class="col-12 col-sm-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-4">
     <div class="card card-violet">
       <div class="card-glow"></div>
       <div class="card-content">
@@ -468,14 +521,14 @@ body.dark-mode .dash-hero {
           <div class="icon"><i class="fas fa-users"></i></div>
         </div>
         <div class="value">{{ active_users_month|default:0|fcfa }}</div>
-        <div class="trend">+12.5% ce mois</div>
+        <div class="trend">sur {{ total_users|default:0|fcfa }} comptes · {{ total_providers|default:0 }} prestataires · {{ total_clients|default:0 }} clients</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ user_active_percent|default:0 }}%;"></div>
         </div>
       </div>
     </div>
   </div>
-  <div class="col-12 col-sm-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-4">
     <div class="card card-blue">
       <div class="card-glow"></div>
       <div class="card-content">
@@ -484,14 +537,14 @@ body.dark-mode .dash-hero {
           <div class="icon"><i class="fas fa-rocket"></i></div>
         </div>
         <div class="value">{{ open_requests|default:0|fcfa }}</div>
-        <div class="trend">Statut Stable</div>
+        <div class="trend {% if requests_trend_dir == 'down' %}text-danger{% elif requests_trend_dir == 'up' %}text-success{% endif %}">{{ requests_trend_label }}</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ request_open_percent|default:0 }}%;"></div>
         </div>
       </div>
     </div>
   </div>
-  <div class="col-12 col-sm-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-4">
     {% if request.user.is_superuser %}
     <div class="card card-amber">
       <div class="card-glow"></div>
@@ -501,8 +554,8 @@ body.dark-mode .dash-hero {
           <div class="icon"><i class="fas fa-wallet"></i></div>
         </div>
         <div class="value big-value">{{ total_revenue|default:0|fcfa }}</div>
-        <div class="trend">+8.2% croissance</div>
-        <div class="progress-track">
+        <div class="trend {% if revenue_trend_dir == 'down' %}text-danger{% elif revenue_trend_dir == 'up' %}text-success{% endif %}">{{ revenue_trend_label }}</div>
+        <div class="progress-track" title="{{ request_completed_percent|floatformat:0 }} % des missions sont terminées">
           <div class="progress-bar" style="--width: {{ request_completed_percent|default:0 }}%;"></div>
         </div>
       </div>
@@ -524,7 +577,11 @@ body.dark-mode .dash-hero {
     </div>
     {% endif %}
   </div>
-  <div class="col-12 col-sm-6 col-xl-3">
+</div>
+
+<!-- Stat Cards : rangée 2 — qualité, finances automatiques & actions rapides -->
+<div class="row g-3 mb-3 animate-up stat-cards-row">
+  <div class="col-12 col-sm-6 col-xl-4">
     <div class="card card-rose">
       <div class="card-glow"></div>
       <div class="card-content">
@@ -536,7 +593,67 @@ body.dark-mode .dash-hero {
         <div class="trend">{{ avg_stars|default:0 }}/5 étoiles</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ satisfaction_rate|default:0 }}%;"></div>
-
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-4">
+    <div class="card card-blue">
+      <div class="card-glow"></div>
+      <div class="card-content">
+        <div class="card-header">
+          <span class="label">Retraits Auto-Traités</span>
+          <div class="icon"><i class="fas fa-bolt"></i></div>
+        </div>
+        {% if request.user.is_superuser %}
+        <div class="value big-value">{{ auto_withdrawals_week_total|default:0|fcfa }}</div>
+        <div class="trend" style="color:var(--info)">{{ auto_withdrawals_week_count|default:0 }} retrait{{ auto_withdrawals_week_count|pluralize }} cette semaine — sans intervention admin</div>
+        {% else %}
+        <div class="value">{{ auto_withdrawals_week_count|default:0 }}</div>
+        <div class="trend">retraits auto-traités (7 derniers jours)</div>
+        {% endif %}
+        <div class="progress-track">
+          <div class="progress-bar" style="--width: 100%; background:var(--info)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-4">
+    <div class="card card-green">
+      <div class="card-glow"></div>
+      <div class="card-content">
+        <div class="card-header">
+          <span class="label">Actions Rapides</span>
+          <div class="icon"><i class="fas fa-arrow-pointer"></i></div>
+        </div>
+        <div class="quick-actions-grid">
+          <a href="{% url 'admin_verifications' %}" class="quick-action" title="Vérifications de profil en attente">
+            {% if pending_verifications_count %}<span class="qa-badge">{{ pending_verifications_count }}</span>{% endif %}
+            <i class="fas fa-shield-halved"></i><span>Vérifications</span>
+          </a>
+          <a href="{% url 'admin_dispute_list' %}" class="quick-action" title="Litiges à arbitrer">
+            {% if active_disputes_count %}<span class="qa-badge">{{ active_disputes_count }}</span>{% endif %}
+            <i class="fas fa-scale-balanced"></i><span>Litiges</span>
+          </a>
+          <a href="{% url 'admin_reports' %}" class="quick-action" title="Signalements non résolus">
+            {% if unresolved_reports %}<span class="qa-badge">{{ unresolved_reports }}</span>{% endif %}
+            <i class="fas fa-flag"></i><span>Signalements</span>
+          </a>
+          <a href="{% url 'admin_withdrawals' %}" class="quick-action" title="Demandes de retrait">
+            <i class="fas fa-money-bill-transfer"></i><span>Retraits</span>
+          </a>
+          <a href="{% url 'admin_requests' %}" class="quick-action" title="Toutes les missions">
+            <i class="fas fa-briefcase"></i><span>Missions</span>
+          </a>
+          {% if request.user.is_superuser %}
+          <a href="{% url 'admin_accounting' %}" class="quick-action" title="Comptabilité plateforme">
+            <i class="fas fa-chart-line"></i><span>Comptabilité</span>
+          </a>
+          {% else %}
+          <a href="{% url 'admin_users' %}" class="quick-action" title="Gestion des utilisateurs">
+            <i class="fas fa-users-gear"></i><span>Utilisateurs</span>
+          </a>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -551,6 +668,11 @@ body.dark-mode .dash-hero {
         <div>
           <h6 class="fw-800 mb-1 chart-header-title">Flux d'Activité</h6>
           <p class="small mb-0 chart-header-subtitle">Évolution hebdomadaire</p>
+        </div>
+        <div class="text-end">
+          <div class="fw-800 conversion-badge" title="Propositions acceptées / total des propositions">
+            <i class="fas fa-arrow-right-arrow-left me-1"></i>Conversion : {{ conversion_rate|default:0|floatformat:1 }} %
+          </div>
         </div>
         <div class="btn-group p-1 rounded-3 btn-group-custom">
           <button class="btn btn-sm fw-700 btn-group-item" title="Vue 7 jours">7J</button>
@@ -572,7 +694,7 @@ body.dark-mode .dash-hero {
         </div>
         <div class="d-flex justify-content-between small fw-700">
           <span class="chart-legend-item"><span class="chart-legend-dot legend-dot-progress"></span>En cours</span>
-          <span class="chart-legend-value">{{ inprogress_requests|default:0 }}</span>
+          <span class="chart-legend-value">{{ in_progress_requests|default:0 }}</span>
         </div>
         <div class="d-flex justify-content-between small fw-700">
           <span class="chart-legend-item"><span class="chart-legend-dot legend-dot-completed"></span>Terminées</span>
@@ -697,7 +819,7 @@ body.dark-mode .dash-hero {
 
 {% block extra_js %}
 {{ block.super }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 {{ chart_labels|json_script:"cl" }}
 {{ chart_user_data|json_script:"cu" }}
 {{ chart_request_data|json_script:"cr" }}
@@ -705,6 +827,9 @@ body.dark-mode .dash-hero {
 document.addEventListener('DOMContentLoaded', () => {
   // Progress bars
   document.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
+
+  // Chart.js est chargé en defer : initialiser les graphiques une fois disponible
+  function initAdminCharts() {
 
   const labels = JSON.parse(document.getElementById('cl').textContent);
   const uData  = JSON.parse(document.getElementById('cu').textContent);
@@ -732,7 +857,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ctx2 = document.getElementById('statusChart').getContext('2d');
   const statusData = [
     Number("{{ open_requests|default:0 }}"),
-    Number("{{ inprogress_requests|default:0 }}"),
+    Number("{{ in_progress_requests|default:0 }}"),
     Number("{{ completed_requests|default:0 }}")
   ];
 
@@ -752,6 +877,13 @@ document.addEventListener('DOMContentLoaded', () => {
       cutout:'72%'
     }
   });
+  }
+
+  if (window.Chart) {
+    initAdminCharts();
+  } else {
+    window.addEventListener('load', initAdminCharts);
+  }
 });
 </script>
 {% endblock %}
