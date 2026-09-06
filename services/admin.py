@@ -3,7 +3,8 @@ from accounts.models import ProviderProfile, Education
 from .models import (
     Category, SubCategory, Competence, ServiceRequest, Proposal, 
     Review, SubscriptionPlan, Subscription, Wallet, Transaction,
-    Quartier, Region, WithdrawalRequest
+    Quartier, Region, WithdrawalRequest, CancellationRequest,
+    PartialPaymentProposal, Dispute, DisputeEvidence, Delivery, IssueReport,
 )
 
 class EducationInline(admin.TabularInline):
@@ -13,14 +14,87 @@ class EducationInline(admin.TabularInline):
 
 @admin.register(ProviderProfile)
 class ProviderProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'title', 'experience_years', 'flat_rate_fcfa', 'reputation_score')
+    list_display = ('user', 'title', 'experience_years', 'flat_rate_fcfa', 'reputation_score',
+                    'completed_missions', 'cancelled_missions')
     search_fields = ('user__email', 'user__first_name', 'user__last_name', 'title')
-    inlines = [EducationInline]
 
 @admin.register(Education)
 class EducationAdmin(admin.ModelAdmin):
     list_display = ('diplome', 'etablissement', 'annee_obtention', 'provider_profile')
     search_fields = ('diplome', 'etablissement', 'provider_profile__user__email')
+
+@admin.register(ServiceRequest)
+class ServiceRequestAdmin(admin.ModelAdmin):
+    list_display = ('id', 'title', 'client', 'status', 'payment_status', 'budget_fcfa',
+                    'is_frozen', 'created_at')
+    list_filter = ('status', 'payment_status', 'is_frozen', 'category')
+    search_fields = ('title', 'description', 'client__email', 'client__username')
+    readonly_fields = ('created_at', 'updated_at')
+    list_per_page = 50
+
+
+class DisputeEvidenceInline(admin.TabularInline):
+    model = DisputeEvidence
+    extra = 0
+    fields = ('submitted_by', 'file', 'created_at')
+    readonly_fields = ('created_at',)
+
+
+@admin.register(Dispute)
+class DisputeAdmin(admin.ModelAdmin):
+    list_display = ('id', 'mission', 'opened_by', 'reason', 'status',
+                    'resolution_split_percentage', 'resolved_by', 'created_at')
+    list_filter = ('status', 'reason')
+    search_fields = ('mission__title', 'opened_by__email', 'opened_by__username',
+                     'description', 'resolution_notes')
+    inlines = [DisputeEvidenceInline]
+    readonly_fields = ('created_at', 'updated_at', 'resolved_at')
+
+
+@admin.register(CancellationRequest)
+class CancellationRequestAdmin(admin.ModelAdmin):
+    list_display = ('id', 'mission', 'requested_by', 'status', 'response_deadline',
+                    'responded_by', 'created_at')
+    list_filter = ('status',)
+    search_fields = ('mission__title', 'requested_by__email', 'requested_by__username',
+                     'reason')
+    readonly_fields = ('created_at', 'updated_at', 'responded_at')
+    date_hierarchy = 'created_at'
+
+
+@admin.register(PartialPaymentProposal)
+class PartialPaymentProposalAdmin(admin.ModelAdmin):
+    list_display = ('id', 'mission', 'delivery', 'proposed_by', 'proposed_amount',
+                    'status', 'response_deadline', 'responded_by', 'created_at')
+    list_filter = ('status',)
+    search_fields = ('mission__title', 'proposed_by__email', 'proposed_by__username',
+                     'note')
+    readonly_fields = ('created_at', 'updated_at', 'responded_at')
+
+
+@admin.register(Transaction)
+class TransactionAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'transaction_type', 'amount', 'commission_fcfa',
+                    'status', 'service_request', 'payment_id', 'created_at')
+    list_filter = ('transaction_type', 'status')
+    search_fields = ('user__email', 'user__username', 'payment_id',
+                     'service_request__title')
+    readonly_fields = ('created_at', 'updated_at')
+
+
+@admin.register(Delivery)
+class DeliveryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'service_request', 'provider', 'is_accepted', 'created_at')
+    list_filter = ('is_accepted',)
+    search_fields = ('service_request__title', 'provider__email', 'provider__username')
+
+
+@admin.register(IssueReport)
+class IssueReportAdmin(admin.ModelAdmin):
+    list_display = ('id', 'service_request', 'reporter', 'issue_type', 'status', 'created_at')
+    list_filter = ('status', 'issue_type')
+    search_fields = ('service_request__title', 'reporter__email', 'description')
+
 
 @admin.register(SubscriptionPlan)
 class SubscriptionPlanAdmin(admin.ModelAdmin):
@@ -60,14 +134,12 @@ class WithdrawalRequestAdmin(admin.ModelAdmin):
         queryset.update(status='rejected')
     reject_requests.short_description = "🔴 Rejeter les retraits sélectionnés"
 
-# Enregistrement basique des autres modèles utiles pour la soutenance
+# Enregistrement basique des modèles restants
 admin.site.register(Category)
 admin.site.register(SubCategory)
 admin.site.register(Competence)
-admin.site.register(ServiceRequest)
 admin.site.register(Proposal)
 admin.site.register(Review)
 admin.site.register(Wallet)
-admin.site.register(Transaction)
 admin.site.register(Quartier)
 admin.site.register(Region)

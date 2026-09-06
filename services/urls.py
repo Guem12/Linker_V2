@@ -182,12 +182,18 @@ from .admin_views import (
     AdminPlatformPayoutDirectView,
     AdminPlatformPayoutActionView,
     AdminForgotPasswordView,
+    AdminCancellationRequestsView,
+    AdminCancellationDecisionView,
+    AdminPartialPaymentsView,
+    AdminPartialPaymentDecisionView,
 )
 
 from .dispute_views import (
     DisputeListView, DisputeCreateView, DisputeDetailView, ReportCreateView,
     AdminDisputeListView, AdminDisputeResolveView
 )
+from .mission_cancel_views import MissionCancelView, CancellationRequestRespondView
+from .partial_settlement_views import PartialPaymentProposeView, PartialPaymentRespondView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -263,6 +269,10 @@ urlpatterns = [
     path('disputes/', DisputeListView.as_view(), name='dispute_list'),
     path('disputes/<int:pk>/', DisputeDetailView.as_view(), name='dispute_detail'),
     path('request/<int:mission_id>/dispute/new/', DisputeCreateView.as_view(), name='dispute_create'),
+    path('request/<int:mission_id>/cancel/', MissionCancelView.as_view(), name='mission_cancel'),
+    path('cancellation/<int:pk>/respond/', CancellationRequestRespondView.as_view(), name='cancellation_request_respond'),
+    path('client/request/<int:mission_id>/partial-payment/propose/', PartialPaymentProposeView.as_view(), name='partial_payment_propose'),
+    path('partial-payment/<int:pk>/respond/', PartialPaymentRespondView.as_view(), name='partial_payment_respond'),
     path('report/new/', ReportCreateView.as_view(), name='report_create'),
     
     # Dashboard Analytics
@@ -356,6 +366,11 @@ urlpatterns = [
     
     path('admin-panel/disputes/', AdminDisputeListView.as_view(), name='admin_dispute_list'),
     path('admin-panel/disputes/<int:pk>/resolve/', AdminDisputeResolveView.as_view(), name='admin_dispute_resolve'),
+
+    path('admin-panel/moderation/cancellations/', AdminCancellationRequestsView.as_view(), name='admin_cancellation_requests'),
+    path('admin-panel/moderation/cancellations/<int:pk>/<str:decision>/', AdminCancellationDecisionView.as_view(), name='admin_cancellation_decision'),
+    path('admin-panel/moderation/partial-payments/', AdminPartialPaymentsView.as_view(), name='admin_partial_payments'),
+    path('admin-panel/moderation/partial-payments/<int:pk>/<str:decision>/', AdminPartialPaymentDecisionView.as_view(), name='admin_partial_payment_decision'),
     
     path('admin-panel/logs/', AdminActivityLogView.as_view(), name='admin_logs'),
     path('admin-panel/fraud/', AdminFraudDetectionView.as_view(), name='admin_fraud'),

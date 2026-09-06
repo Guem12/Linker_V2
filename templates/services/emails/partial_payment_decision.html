@@ -1,0 +1,77 @@
+{% extends "services/emails/base_email.html" %}
+
+{% block title %}Paiement partiel - Linker{% endblock %}
+
+{% block header_title %}
+    {% if auto %}Paiement partiel refusé automatiquement{% elif accepted %}✅ Paiement partiel accepté{% else %}Paiement partiel refusé{% endif %}
+{% endblock %}
+
+{% block content %}
+    <p>Bonjour <strong>{{ recipient.get_full_name|default:recipient.display_name }}</strong>,</p>
+
+    {% if accepted and is_client %}
+        <p>{% if is_admin %}{{ actor_label }} a validé{% else %}Le prestataire a accepté{% endif %} votre proposition de <strong>{{ proposed_amount }} FCFA</strong> pour la mission <strong>"{{ mission.title }}"</strong>.</p>
+        {% if refunded %}
+        <p><strong>{{ refunded }} FCFA</strong> ont été remboursés sur votre portefeuille.</p>
+        {% endif %}
+    {% elif accepted %}
+        <p>La proposition de paiement partiel pour la mission <strong>"{{ mission.title }}"</strong> a été acceptée.</p>
+        {% if provider_net %}
+        <p><strong>{{ provider_net }} FCFA</strong> ont été crédités sur votre portefeuille{% if commission %} (commission de {{ commission }} FCFA déduite){% endif %}.</p>
+        {% endif %}
+    {% elif is_client %}
+        {% if auto %}
+        <p>Le prestataire n'a pas répondu à votre proposition de paiement partiel de <strong>{{ proposed_amount }} FCFA</strong> pour la mission <strong>"{{ mission.title }}"</strong> dans le délai de 72 h : elle a été refusée d'office.</p>
+        {% else %}
+        <p>{{ actor_label }} a refusé votre proposition de <strong>{{ proposed_amount }} FCFA</strong> pour la mission <strong>"{{ mission.title }}"</strong>.</p>
+        {% endif %}
+        <p>Les fonds restent en séquestre et la mission se poursuit. Vous pouvez ouvrir un litige pour trancher le différend.</p>
+    {% else %}
+        <p>{{ actor_label }} a refusé la proposition de paiement partiel de <strong>{{ proposed_amount }} FCFA</strong> du client pour la mission <strong>"{{ mission.title }}"</strong>.</p>
+        <p>Les fonds restent en séquestre et la mission se poursuit.</p>
+    {% endif %}
+
+    <div class="mission-card">
+        <h3>{{ mission.title }}</h3>
+        {% if total %}
+        <p>Montant séquestré : <strong>{{ total }} FCFA</strong></p>
+        {% endif %}
+    </div>
+
+    {% if accepted %}
+    <div class="details">
+        <div class="detail-row">
+            <span class="detail-label">Versé au prestataire</span>
+            <span class="detail-value">{{ proposed_amount }} FCFA</span>
+        </div>
+        {% if provider_net %}
+        <div class="detail-row">
+            <span class="detail-label">Net reçu (commission déduite)</span>
+            <span class="detail-value">{{ provider_net }} FCFA</span>
+        </div>
+        {% endif %}
+        {% if refunded %}
+        <div class="detail-row">
+            <span class="detail-label">Remboursé au client</span>
+            <span class="detail-value">{{ refunded }} FCFA</span>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}
+
+{% block cta %}
+    {% if not accepted and is_client %}
+        <h3 style="margin-top: 0; color: #2563eb;">Besoin d'un arbitrage ?</h3>
+        <p style="margin: 15px 0;">Si vous estimez que la livraison ne justifie pas le montant séquestré, vous pouvez ouvrir un litige.</p>
+        <a href="{{ site_url }}/services/request/{{ mission.id }}/dispute/new/" class="btn">
+            Ouvrir un litige
+        </a>
+    {% else %}
+        <h3 style="margin-top: 0; color: #2563eb;">Suivez votre mission</h3>
+        <p style="margin: 15px 0;">Retrouvez tous les détails de cette décision dans votre tableau de bord.</p>
+        <a href="{{ site_url }}/services/dashboard/" class="btn">
+            Accéder à mon Dashboard
+        </a>
+    {% endif %}
+{% endblock %}

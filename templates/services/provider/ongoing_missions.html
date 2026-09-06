@@ -116,9 +116,17 @@
                             <i class="fa-solid fa-message"></i>
                         </a>
 
+                        {% if not proposal.service_request.is_frozen and not proposal.service_request.funds_settled %}
+                        <a href="{% url 'mission_cancel' proposal.service_request.id %}" class="btn btn-sm rounded-pill px-3 shadow-sm" style="background: rgba(239, 68, 68, 0.06); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.45);" title="Demander l'annulation (réponse sous 48h)">
+                            <i class="fa-solid fa-handshake-angle"></i>
+                        </a>
+                        {% endif %}
+
+                        {% if not proposal.service_request.disputes.exists %}
                         <a href="{% url 'dispute_create' mission_id=proposal.service_request.id %}" class="btn btn-sm rounded-pill px-3 shadow-sm" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2);" title="Signaler un problème avec cette mission">
                             <i class="fa-solid fa-balance-scale"></i>
                         </a>
+                        {% endif %}
                     </div>
 
                 </div>

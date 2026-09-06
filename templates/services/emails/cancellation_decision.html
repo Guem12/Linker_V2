@@ -1,0 +1,62 @@
+{% extends "services/emails/base_email.html" %}
+
+{% block title %}Demande d'annulation - Linker{% endblock %}
+
+{% block header_title %}
+    {% if auto %}✅ Demande d'annulation acceptée automatiquement{% elif accepted %}✅ Demande d'annulation acceptée{% else %}Demande d'annulation refusée{% endif %}
+{% endblock %}
+
+{% block content %}
+    <p>Bonjour <strong>{{ recipient.get_full_name|default:recipient.display_name }}</strong>,</p>
+
+    {% if accepted and is_requester %}
+        {% if auto %}
+        <p>Votre demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> a été automatiquement acceptée, aucune réponse n'ayant été donnée dans le délai de 48 h.</p>
+        {% elif is_admin %}
+        <p>{{ actor_label }} a accepté votre demande d'annulation de la mission <strong>"{{ mission.title }}"</strong>.</p>
+        {% else %}
+        <p>Votre demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> a été acceptée.</p>
+        {% endif %}
+        <p>La mission est désormais annulée{% if refunded %} et les fonds séquestrés ont été intégralement remboursés sur votre portefeuille{% endif %}.</p>
+    {% elif accepted %}
+        {% if auto %}
+        <p>La demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> formulée par {{ requester_name }} a été automatiquement acceptée, aucune réponse n'ayant été donnée dans le délai de 48 h.</p>
+        {% elif is_admin %}
+        <p>{{ actor_label }} a accepté la demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> formulée par {{ requester_name }}.</p>
+        {% else %}
+        <p>La demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> formulée par {{ requester_name }} a été acceptée.</p>
+        {% endif %}
+        <p>La mission est désormais annulée{% if refunded %} et les fonds séquestrés ont été remboursés au client{% endif %}.</p>
+    {% elif is_requester %}
+        <p>{{ actor_label }} a refusé votre demande d'annulation de la mission <strong>"{{ mission.title }}"</strong>.</p>
+        <p>La mission reste en cours et les fonds séquestrés sont conservés. Vous pouvez ouvrir un litige pour trancher le différend.</p>
+    {% else %}
+        <p>{{ actor_label }} a refusé la demande d'annulation de la mission <strong>"{{ mission.title }}"</strong> formulée par {{ requester_name }}.</p>
+        <p>La mission reste en cours et les fonds séquestrés sont conservés.</p>
+    {% endif %}
+
+    {% if reason %}
+        <p><em>Raison indiquée : {{ reason }}</em></p>
+    {% endif %}
+
+    <div class="mission-card">
+        <h3>{{ mission.title }}</h3>
+        <p>Merci pour votre confiance sur Linker.</p>
+    </div>
+{% endblock %}
+
+{% block cta %}
+    {% if not accepted and is_requester %}
+        <h3 style="margin-top: 0; color: #2563eb;">Besoin d'un arbitrage ?</h3>
+        <p style="margin: 15px 0;">Si vous estimez que la mission ne peut pas se poursuivre, vous pouvez ouvrir un litige. Notre équipe l'examinera rapidement.</p>
+        <a href="{{ site_url }}/services/request/{{ mission.id }}/dispute/new/" class="btn">
+            Ouvrir un litige
+        </a>
+    {% else %}
+        <h3 style="margin-top: 0; color: #2563eb;">Suivez votre mission</h3>
+        <p style="margin: 15px 0;">Retrouvez tous les détails de cette décision dans votre tableau de bord.</p>
+        <a href="{{ site_url }}/services/dashboard/" class="btn">
+            Accéder à mon Dashboard
+        </a>
+    {% endif %}
+{% endblock %}

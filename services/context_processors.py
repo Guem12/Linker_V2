@@ -18,9 +18,19 @@ def admin_stats(request):
                 'unresolved_reports': Report.objects.filter(status__in=['en_attente', 'en_cours_examen']).count(),
             }
             cache.set(cache_key, cached, 60)
+        from .models import CancellationRequest, PartialPaymentProposal
+        # Modération en attente (léger, non mis en cache : doit rester à jour)
+        pending_cancellations = CancellationRequest.objects.filter(
+            status=CancellationRequest.Status.PENDING
+        ).count()
+        pending_partial_payments = PartialPaymentProposal.objects.filter(
+            status=PartialPaymentProposal.Status.PENDING
+        ).count()
         return {
             'unresolved_reports': cached['unresolved_reports'],
             'unread_admin_notifications': Notification.objects.filter(user=request.user, is_read=False).count(),
+            'pending_cancellations': pending_cancellations,
+            'pending_partial_payments': pending_partial_payments,
             'prefs': prefs,
         }
     return {}

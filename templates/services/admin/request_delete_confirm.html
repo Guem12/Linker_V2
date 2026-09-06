@@ -1,0 +1,66 @@
+{% extends 'services/admin/admin_base.html' %}
+{% block title %}Confirmer la Suppression de la mission | Linker Admin{% endblock %}
+
+{% block extra_css %}{{ block.super }}
+<style>
+.del-wrap{max-width:620px;margin:4rem auto;}
+.del-card{background:var(--card);border:1px solid rgba(220,38,38,.3);border-radius:20px;box-shadow:0 20px 40px rgba(220,38,38,.12);padding:2.5rem;text-align:center;}
+.del-icon{width:80px;height:80px;border-radius:50%;background:rgba(220,38,38,.12);display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;border:2px solid rgba(220,38,38,.2);}
+.del-icon i{font-size:2rem;color:#dc2626;}
+.del-title{color:#dc2626;font-size:1.4rem;}
+.del-subtitle{color:var(--txt-m);font-size:.9rem;}
+.mission-card{background:var(--bg);border:1px solid var(--border);border-radius:14px;}
+.mission-title{font-size:1rem;font-weight:900;color:var(--txt);}
+.mission-meta{font-size:.82rem;color:var(--txt-m);font-weight:600;}
+.warn-box{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);border-radius:12px;padding:1rem 1.25rem;margin:1.5rem 0;text-align:left;}
+.warn-box p{font-size:.82rem;color:var(--txt-m);margin:0;font-weight:600;}
+.warn-box p i{color:#dc2626;margin-right:.5rem;}
+.del-btn-danger{background:linear-gradient(135deg,#dc2626,#e11d48);color:#fff;box-shadow:0 8px 20px rgba(220,38,38,.3);}
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<div class="del-wrap animate-up">
+  <div class="del-card">
+    <div class="del-icon"><i class="fas fa-trash-alt"></i></div>
+    <h2 class="fw-900 mb-2 del-title">Confirmer la suppression</h2>
+    <p class="mb-4 del-subtitle">Vous êtes sur le point de supprimer définitivement cette mission.</p>
+
+    <div class="text-start p-3 rounded-3 mb-3 mission-card">
+      <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div class="mission-title">{{ object.title }}</div>
+        <span class="badge bg-danger bg-opacity-10 text-danger fw-700 text-uppercase px-3 py-2 rounded-pill">{{ object.get_status_display|default:object.status }}</span>
+      </div>
+      <div class="d-flex flex-wrap gap-4 mt-2 mission-meta">
+        <span><i class="fas fa-user me-1"></i>{{ object.client.display_name|default:object.client.username }}</span>
+        {% if object.budget_fcfa %}
+        <span><i class="fas fa-money-bill-wave me-1"></i>{{ object.budget_fcfa|floatformat:0 }} FCFA</span>
+        {% endif %}
+        {% if object.category %}
+        <span><i class="fas fa-tag me-1"></i>{{ object.category }}</span>
+        {% endif %}
+        {% if object.created_at %}
+        <span><i class="fas fa-calendar me-1"></i>Créée le {{ object.created_at|date:"d M Y" }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="warn-box">
+      <p><i class="fas fa-exclamation-triangle"></i>Cette action est <strong>irréversible</strong>.</p>
+      <p class="mt-1"><i class="fas fa-database"></i>Les propositions, livraisons et transactions liées seront supprimées.</p>
+    </div>
+
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{% url 'admin_request_detail' object.id %}" class="btn btn-white fw-700 rounded-3 px-4 py-2">
+        <i class="fas fa-arrow-left me-2"></i>Annuler
+      </a>
+      <form method="POST" action="{% url 'admin_request_delete' object.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn fw-800 rounded-3 px-4 py-2 del-btn-danger">
+          <i class="fas fa-trash me-2"></i>Supprimer définitivement
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
