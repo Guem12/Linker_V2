@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -9,6 +11,8 @@ from datetime import timedelta
 import uuid
 from django.contrib import messages
 from django.template.loader import render_to_string
+
+logger = logging.getLogger(__name__)
 
 
 class InitiateProjectPaymentView(LoginRequiredMixin, View):
@@ -30,6 +34,16 @@ class InitiateProjectPaymentView(LoginRequiredMixin, View):
         accepted_proposal = service_request.proposals.filter(status='accepted').first()
         if not accepted_proposal:
             messages.error(request, "Vous devez d'abord accepter une proposition.")
+            return redirect('client_proposals', request_id=request_id)
+
+        # Fonds déjà réglés (libérés ou remboursés, notamment après un litige)
+        # : tout nouveau paiement serait incohérent.
+        if service_request.funds_settled:
+            messages.error(
+                request,
+                "Les fonds de cette mission ont déjà été réglés (versés ou "
+                "remboursés) : impossible de payer à nouveau.",
+            )
             return redirect('client_proposals', request_id=request_id)
 
         amount_to_pay = accepted_proposal.price_fcfa
@@ -379,9 +393,23 @@ class DemoActivateSubscriptionView(LoginRequiredMixin, View):
 
 
 class DownloadReceiptView(LoginRequiredMixin, View):
-    """Génère et renvoie le reçu PDF d'une transaction"""
+    """Génère et renvoie le reçu PDF d'une transaction.
+
+    Accessible au propriétaire de la transaction (le client qui a payé)
+    OU au prestataire de la mission concernée (paiements liés à ses missions).
+    """
     def get(self, request, transaction_id):
-        transaction = get_object_or_404(Transaction, id=transaction_id, user=request.user)
+        from django.db.models import Q
+        user_filter = Q(user=request.user)
+        if getattr(request.user, 'role', '') == 'PRESTATAIRE':
+            # Le prestataire peut télécharger les reçus des paiements de SES missions
+            user_filter |= Q(
+                service_request__proposals__provider=request.user,
+                service_request__proposals__status='accepted',
+            )
+        transaction = get_object_or_404(
+            Transaction.objects.filter(user_filter).distinct(), id=transaction_id
+        )
         
         if transaction.status not in [Transaction.Status.SUCCESS, Transaction.Status.ESCROW, Transaction.Status.RELEASED]:
             messages.error(request, "Reçu non disponible pour ce statut de transaction.")
@@ -395,7 +423,6 @@ class DownloadReceiptView(LoginRequiredMixin, View):
         try:
             from io import BytesIO
             from xhtml2pdf import pisa
-            from xhtml2pdf.document import pisaDocument
             
             result = BytesIO()
             pdf = pisa.pisaDocument(
@@ -414,7 +441,7 @@ class DownloadReceiptView(LoginRequiredMixin, View):
             
         except Exception as e:
             import traceback
-            print(f"PDF generation error: {traceback.format_exc()}")
+            logger.error("Erreur de génération PDF : %s", traceback.format_exc())
             messages.error(request, f"Erreur de génération PDF: {str(e)}")
             return redirect('transaction_history')
 
@@ -432,7 +459,7 @@ class ClientWithdrawalCreateView(LoginRequiredMixin, View):
         })
 
     def post(self, request):
-        from .models import WithdrawalRequest, ActivityLog, Notification
+        from .models import WithdrawalRequest, ActivityLog, Notification, PlatformConfig
         from .forms import WithdrawalRequestForm
         wallet, _ = Wallet.objects.get_or_create(user=request.user)
         form = WithdrawalRequestForm(request.POST)
@@ -455,12 +482,13 @@ class ClientWithdrawalCreateView(LoginRequiredMixin, View):
             withdrawal = form.save(commit=False)
             withdrawal.provider = request.user
             
-            # Mode hybride : auto-approuver si < 50,000 FCFA
-            if amount < WithdrawalRequest.AUTO_APPROVAL_THRESHOLD:
+            # Mode hybride : traitement automatique complet si < seuil configurable
+            # (PlatformConfig) : statut TRAITÉE + transaction de suivi, sans admin.
+            if amount < PlatformConfig.get_withdrawal_auto_approval_threshold():
                 withdrawal.status = WithdrawalRequest.Status.AUTO_APPROVED
                 withdrawal.is_auto_approved = True
                 withdrawal.processed_at = timezone.now()
-                msg = f"Votre retrait de {amount} FCFA a été approuvé automatiquement et sera traité sous 24h."
+                msg = f"Votre retrait de {amount} FCFA a été approuvé et traité automatiquement."
                 action_log = "Retrait auto-approuvé"
             else:
                 withdrawal.status = WithdrawalRequest.Status.PENDING
@@ -468,6 +496,8 @@ class ClientWithdrawalCreateView(LoginRequiredMixin, View):
                 action_log = "Demande de retrait client"
             
             withdrawal.save()
+            # Traitement automatique complet : statut TRAITÉE + transaction de suivi.
+            withdrawal.apply_auto_processing()
             
             ActivityLog.objects.create(
                 user=request.user,

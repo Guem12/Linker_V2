@@ -4,7 +4,7 @@ from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch
+from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch, OuterRef, Subquery
 from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, ClientReview, Notification, Conversation, Region, Favorite, Wallet, Message
 from accounts.models import User, Education
 from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, ClientReviewForm, ReviewReplyForm, EducationForm, VerificationRequestForm
@@ -386,8 +386,21 @@ class ProviderServiceOfferCreateView(ProviderRequiredMixin, CreateView):
     form_class = ServiceOfferForm
     template_name = 'services/provider/service_offer_form.html'
     success_url = reverse_lazy('provider_services')
-    
+
+    def get(self, request, *args, **kwargs):
+        # Vérifie le quota AVANT d'afficher le formulaire : un utilisateur à la
+        # limite (ex : plan Gratuit à 0 offre/mois) ne doit pas remplir tout le
+        # formulaire pour perdre sa saisie. Redirection directe vers l'upgrade.
+        from .utils import check_user_subscription_limits
+
+        allowed, limit_message = check_user_subscription_limits(request.user, 'service_offers')
+        if not allowed:
+            messages.warning(request, limit_message)
+            return redirect('subscription_upgrade')
+        return super().get(request, *args, **kwargs)
+
     def form_valid(self, form):
+        # Défense en profondeur : le quota peut être atteint entre-temps.
         from .utils import check_user_subscription_limits
 
         allowed, limit_message = check_user_subscription_limits(self.request.user, 'service_offers')
@@ -602,9 +615,9 @@ class ProviderProposalCreateView(ProviderRequiredMixin, CreateView):
             response = super().form_valid(form)
             
             # Envoyer un email au client APRÈS avoir sauvegardé la proposition (pour avoir l'ID)
-            from .email_service import send_new_proposal_email
+            from .email_service import send_new_proposal_email, send_email_task_safely
             try:
-                send_new_proposal_email.delay(self.object.id)
+                send_email_task_safely(send_new_proposal_email, self.object.id)
             except Exception as e:
                 logger.error(f"ProviderProposalCreateView: Failed to trigger email task - {str(e)}")
             
@@ -626,12 +639,16 @@ class ProviderOngoingMissionsView(ProviderRequiredMixin, ListView):
     context_object_name = 'current_missions'
     
     def get_queryset(self):
+        # Performances : prefetch des litiges par mission pour éviter un N+1
+        # sur le garde « Ouvrir un litige » du template.
         return Proposal.objects.filter(
             Q(service_request__status='en_cours') | 
             Q(service_request__status='terminee', service_request__client_evaluation__isnull=True),
             provider=self.request.user,
             status='accepted'
-        ).select_related('service_request', 'service_request__client').order_by('-updated_at')
+        ).select_related('service_request', 'service_request__client').prefetch_related(
+            'service_request__disputes',
+        ).order_by('-updated_at')
 
 
 class ProviderProposalListView(ProviderRequiredMixin, ListView):
@@ -697,6 +714,8 @@ class ProviderReviewListView(ProviderRequiredMixin, ListView):
         context['avg_rating'] = Review.objects.filter(
             provider=self.request.user
         ).aggregate(avg=Avg('rating'))['avg'] or 0
+        # Évite les COUNT répétés dans le template (barres de distribution)
+        context['reviews_count'] = context['reviews'].count()
         return context
 
 
@@ -706,13 +725,17 @@ class ProviderConversationListView(ProviderRequiredMixin, ListView):
     context_object_name = 'conversations'
 
     def get_queryset(self):
-        # Optimisation N+1 : prefetch des messages (utilises via .last dans le template)
+        # Optimisation N+1 : sous-requête pour le dernier message (comme côté client)
         # + select_related sur le client et la mission
+        last_message = Message.objects.filter(conversation=OuterRef('pk')).order_by('-created_at')
         return Conversation.objects.filter(provider=self.request.user)\
             .select_related('client', 'service_request')\
-            .prefetch_related(
-                Prefetch('messages', queryset=Message.objects.order_by('created_at'))
-            )
+            .annotate(
+                last_message_content=Subquery(last_message.values('content')[:1]),
+                last_message_is_read=Subquery(last_message.values('is_read')[:1]),
+                last_message_sender_id=Subquery(last_message.values('sender_id')[:1]),
+            )\
+            .order_by('-updated_at')
 
 
 class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
@@ -985,7 +1008,7 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
     success_url = reverse_lazy('provider_transaction_history')
 
     def form_valid(self, form):
-        from .models import ActivityLog, Notification, WithdrawalRequest
+        from .models import ActivityLog, Notification, WithdrawalRequest, PlatformConfig
         from django.contrib import messages
         from django.utils import timezone
         
@@ -1002,12 +1025,13 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
 
         form.instance.provider = self.request.user
         
-        # Mode hybride : auto-approuver si < 50,000 FCFA
-        if amount < WithdrawalRequest.AUTO_APPROVAL_THRESHOLD:
+        # Mode hybride : traitement automatique complet si < seuil configurable
+        # (PlatformConfig) : statut TRAITÉE + transaction de suivi, sans admin.
+        if amount < PlatformConfig.get_withdrawal_auto_approval_threshold():
             form.instance.status = WithdrawalRequest.Status.AUTO_APPROVED
             form.instance.is_auto_approved = True
             form.instance.processed_at = timezone.now()
-            msg = f"Votre retrait de {amount} FCFA a été approuvé automatiquement et sera traité sous 24h."
+            msg = f"Votre retrait de {amount} FCFA a été approuvé et traité automatiquement."
             action_log = "Retrait auto-approuvé"
         else:
             form.instance.status = WithdrawalRequest.Status.PENDING
@@ -1029,7 +1053,11 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
         )
         
         messages.success(self.request, msg)
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        # Une fois la demande persistée (id connu) : statut TRAITÉE + transaction
+        # de suivi automatiques — aucun passage par l'admin pour un retrait sous seuil.
+        form.instance.apply_auto_processing()
+        return response
 
 
 class ProviderTransactionHistoryView(ProviderRequiredMixin, TemplateView):

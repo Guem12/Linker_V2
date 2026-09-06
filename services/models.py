@@ -15,6 +15,8 @@ Chaque modèle représente une table en base de données.
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from decimal import Decimal
 
 class Quartier(models.Model):
@@ -280,6 +282,12 @@ class ServiceRequest(models.Model):
         default='pending'
     )
     is_frozen = models.BooleanField(default=False, verbose_name="Paiement gelé (Litige)")
+
+    # Statuts de paiement où les fonds ne sont plus « en jeu » : libérés au
+    # prestataire ('paid') ou remboursés au client ('refunded'), notamment
+    # après une décision de litige tranché par l'administration.
+    FUNDS_SETTLED_PAYMENT_STATUSES = ('paid', 'refunded')
+
     subcategory = models.ForeignKey(SubCategory, on_delete=models.SET_NULL, null=True, blank=True)
     competences_requises = models.ManyToManyField(Competence, blank=True, verbose_name="Compétences requises")
     experience_years_required = models.IntegerField(default=0, verbose_name="Années d'expérience requises")
@@ -298,6 +306,15 @@ class ServiceRequest(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN, db_index=True)
     attachment = models.FileField(upload_to='requests/attachments/', null=True, blank=True, verbose_name="Pièce jointe")
     completed_at = models.DateTimeField(null=True, blank=True, verbose_name="Date de fin de mission")
+
+    @property
+    def funds_settled(self):
+        """
+        True si les fonds du séquestre ont été réglés (versés au prestataire
+        ou remboursés au client). Aucune action financière (annulation,
+        litige, paiement) n'a alors plus de sens côté utilisateur.
+        """
+        return self.payment_status in self.FUNDS_SETTLED_PAYMENT_STATUSES
 
     class Meta:
         constraints = [
@@ -421,6 +438,11 @@ class Transaction(models.Model):
     class Meta:
         verbose_name = "Transaction"
         verbose_name_plural = "Transactions"
+        # Performances : recherche de l'escrow actif d'une mission (split_escrow,
+        # résolution de litige) et historiques filtrés par statut.
+        indexes = [
+            models.Index(fields=['service_request', 'status'], name='idx_txn_sr_status'),
+        ]
 
     @property
     def net_amount(self):
@@ -676,6 +698,13 @@ class Notification(models.Model):
         DISPUTE_OPENED = 'litige_ouvert', 'Litige ouvert'
         DISPUTE_RESPONSE_DUE = 'litige_rappel', 'Rappel de réponse au litige'
         DISPUTE_RESOLVED = 'litige_resolu', 'Litige résolu'
+        MISSION_CANCELLED = 'mission_annulee', 'Mission annulée'
+        CANCELLATION_REQUESTED = 'annulation_demandee', "Demande d'annulation"
+        CANCELLATION_ACCEPTED = 'annulation_acceptee', 'Annulation acceptée'
+        CANCELLATION_DECLINED = 'annulation_refusee', 'Annulation refusée'
+        PARTIAL_PAYMENT_PROPOSED = 'paiement_partiel_propose', 'Paiement partiel proposé'
+        PARTIAL_PAYMENT_ACCEPTED = 'paiement_partiel_accepte', 'Paiement partiel accepté'
+        PARTIAL_PAYMENT_DECLINED = 'paiement_partiel_refuse', 'Paiement partiel refusé'
         REPORT_SUBMITTED = 'signalement_soumis', 'Signalement soumis'
         VERIFICATION_REJECTED = 'verification_refusee', 'Vérification refusée'
 
@@ -898,9 +927,14 @@ class ServiceOffer(models.Model):
         blank=True,
         verbose_name="Catégorie"
     )
-    price_fcfa = models.IntegerField(default=0, verbose_name="Prix en FCFA")
+    price_fcfa = models.IntegerField(
+        default=0,
+        validators=[MinValueValidator(0, "Le prix ne peut pas être négatif.")],
+        verbose_name="Prix en FCFA"
+    )
     delivery_days = models.IntegerField(
         help_text="Délai de livraison en jours",
+        validators=[MinValueValidator(1, "Le délai doit être d'au moins 1 jour.")],
         verbose_name="Délai (jours)"
     )
     is_active = models.BooleanField(default=True, verbose_name="Actif")
@@ -958,6 +992,12 @@ class Proposal(models.Model):
     class Meta:
         ordering = ['-created_at']
         unique_together = ['provider', 'service_request']
+        # Performances : filtres et jointures très fréquents (listes de
+        # missions, propositions, dashboards).
+        indexes = [
+            models.Index(fields=['service_request', 'status'], name='idx_prop_sr_status'),
+            models.Index(fields=['provider', 'status', '-created_at'], name='idx_prop_provider_status'),
+        ]
 
     def __str__(self):
         return f"{self.provider.username} → {self.service_request.title} ({self.status})"
@@ -1135,6 +1175,11 @@ class Dispute(models.Model):
         ordering = ['-created_at']
         verbose_name = "Litige"
         verbose_name_plural = "Litiges"
+        # Performances : les gardes « litige actif ? » sur la mission filtrent
+        # par (mission, status) à chaque affichage de liste.
+        indexes = [
+            models.Index(fields=['mission', 'status'], name='idx_dispute_mission_status'),
+        ]
 
     def __str__(self):
         return f"Litige #{self.id} sur {self.mission.title} ({self.get_status_display()})"
@@ -1185,6 +1230,147 @@ class Delivery(models.Model):
 
     def __str__(self):
         return f"Livraison pour {self.service_request.title} par {self.provider.username}"
+
+
+class CancellationRequest(models.Model):
+    """
+    Demande bilatérale d'annulation d'une mission en cours (modèle Fiverr).
+
+    L'une des deux parties demande l'annulation ; l'autre dispose de
+    `response_deadline` (48 h) pour accepter ou refuser. Sans réponse, une
+    tâche planifiée considère la demande comme acceptée et annule la mission
+    (remboursement de l'escrow au client). En cas de refus, le demandeur est
+    orienté vers l'ouverture d'un litige.
+    """
+    class Status(models.TextChoices):
+        PENDING = 'en_attente', 'En attente'
+        ACCEPTED = 'acceptee', 'Acceptée'
+        DECLINED = 'refusee', 'Refusée'
+
+    mission = models.ForeignKey(
+        ServiceRequest,
+        on_delete=models.CASCADE,
+        related_name='cancellation_requests',
+        verbose_name='Mission concernée'
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='cancellation_requests_made',
+        verbose_name='Demande envoyée par'
+    )
+    reason = models.TextField(blank=True, verbose_name="Raison de l'annulation")
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+        verbose_name='Statut'
+    )
+    response_deadline = models.DateTimeField(verbose_name='Date limite de réponse')
+    responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='cancellation_requests_handled',
+        verbose_name='Réponse donnée par'
+    )
+    responded_at = models.DateTimeField(null=True, blank=True, verbose_name='Date de réponse')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Demande d'annulation"
+        verbose_name_plural = "Demandes d'annulation"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['mission'],
+                condition=models.Q(status='en_attente'),
+                name='unique_pending_cancellation_per_mission',
+            )
+        ]
+
+    def __str__(self):
+        return f"Annulation de {self.mission.title} par {self.requested_by.username}"
+
+
+class PartialPaymentProposal(models.Model):
+    """
+    Proposition de paiement partiel émise par le client lorsque le prestataire
+    a soumis une livraison jugée incomplète / non conforme.
+
+    Le client propose de libérer seulement `proposed_amount` (au lieu du
+    séquestre complet). Si le prestataire accepte, la livraison est validée,
+    le montant proposé est versé (commission déduite) et le solde est
+    remboursé au client. En cas de refus, le client est orienté vers un litige.
+    """
+    class Status(models.TextChoices):
+        PENDING = 'en_attente', 'En attente'
+        ACCEPTED = 'acceptee', 'Acceptée'
+        DECLINED = 'refusee', 'Refusée'
+
+    mission = models.ForeignKey(
+        ServiceRequest,
+        on_delete=models.CASCADE,
+        related_name='partial_payment_proposals',
+        verbose_name='Mission concernée'
+    )
+    delivery = models.ForeignKey(
+        Delivery,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='partial_payment_proposals',
+        verbose_name='Livraison concernée'
+    )
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='partial_payment_proposals_made',
+        verbose_name='Proposé par (client)'
+    )
+    proposed_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        verbose_name='Montant proposé au prestataire (FCFA)'
+    )
+    note = models.TextField(blank=True, verbose_name='Justification (optionnel)')
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+        verbose_name='Statut'
+    )
+    response_deadline = models.DateTimeField(verbose_name='Date limite de réponse')
+    responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='partial_payment_proposals_handled',
+        verbose_name='Réponse donnée par (prestataire)'
+    )
+    responded_at = models.DateTimeField(null=True, blank=True, verbose_name='Date de réponse')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Proposition de paiement partiel'
+        verbose_name_plural = 'Propositions de paiement partiel'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['mission'],
+                condition=models.Q(status='en_attente'),
+                name='unique_pending_partial_payment_per_mission',
+            )
+        ]
+
+    def __str__(self):
+        return f"Paiement partiel {self.proposed_amount} FCFA sur {self.mission.title}"
 
 
 class ClientReview(models.Model):
@@ -1356,11 +1542,21 @@ class SupportMessage(models.Model):
 
 
 class PlatformConfig(models.Model):
-    """Configuration globale de la plateforme (taux de commission, etc.)."""
+    """Configuration globale de la plateforme (taux de commission, seuil de retrait, etc.)."""
     commission_rate = models.DecimalField(
         max_digits=5, decimal_places=4, default=0.1000,
         verbose_name="Taux de commission (0.10 = 10 %)",
         help_text="Pourcentage prélevé sur chaque transaction libérée. Ex : 0.1000 = 10 %",
+    )
+    withdrawal_auto_approval_threshold = models.DecimalField(
+        max_digits=12, decimal_places=2, default=50000,
+        verbose_name="Seuil d'auto-approbation des retraits (FCFA)",
+        help_text=(
+            "Montant au-delà duquel une demande de retrait exige l'approbation "
+            "d'un administrateur. Un retrait strictement inférieur à ce seuil est "
+            "approuvé automatiquement. Ex : 50000 = les retraits de moins de 50 000 FCFA "
+            "sont automatiques, à partir de 50 000 FCFA l'admin doit approuver."
+        ),
     )
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
@@ -1380,6 +1576,18 @@ class PlatformConfig(models.Model):
         """Retourne le taux de commission actuel (ou 10 % par défaut)."""
         config = cls.objects.first()
         return config.commission_rate if config else Decimal('0.1000')
+
+    @classmethod
+    def get_withdrawal_auto_approval_threshold(cls):
+        """Retourne le seuil d'auto-approbation des retraits (50 000 FCFA par défaut).
+
+        Un retrait dont le montant est strictement inférieur à ce seuil est
+        approuvé automatiquement ; à partir du seuil, l'admin doit l'approuver.
+        """
+        config = cls.objects.first()
+        if config and config.withdrawal_auto_approval_threshold is not None:
+            return config.withdrawal_auto_approval_threshold
+        return Decimal('50000')
 
 
 class PlatformWallet(models.Model):
@@ -1524,12 +1732,13 @@ class WithdrawalRequest(models.Model):
     """
     Demande de retrait de fonds (du wallet vers le compte bancaire / mobile money du prestataire)
 
-    Mode hybride :
-    - Montant < AUTO_APPROVAL_THRESHOLD → Approuvé automatiquement
-    - Montant >= AUTO_APPROVAL_THRESHOLD → Approbation admin requise
+    Mode hybride (seuil configurable via PlatformConfig) :
+    - Montant < seuil → Approuvé automatiquement
+    - Montant >= seuil → Approbation admin requise
     """
 
-    # Seuil d'auto-approbation (en FCFA)
+    # Seuil par défaut si aucune configuration plateforme n'existe
+    # (valeur réelle : PlatformConfig.get_withdrawal_auto_approval_threshold())
     AUTO_APPROVAL_THRESHOLD = 50000
 
     class Status(models.TextChoices):
@@ -1565,8 +1774,40 @@ class WithdrawalRequest(models.Model):
 
     @property
     def can_auto_approve(self):
-        """Vérifie si ce retrait peut être approuvé automatiquement."""
-        return self.amount < self.AUTO_APPROVAL_THRESHOLD
+        """Vérifie si ce retrait peut être approuvé automatiquement (seuil PlatformConfig)."""
+        return self.amount < PlatformConfig.get_withdrawal_auto_approval_threshold()
+
+    def apply_auto_processing(self):
+        """Traite entièrement un retrait auto-approuvé, sans intervention admin.
+
+        Passe la demande directement au statut TRAITÉE (« processed ») et crée
+        la transaction de suivi (type « withdrawal », statut SUCCESS, référence
+        WDR-<id>-<timestamp>), comme le ferait l'action « marquer comme payé »
+        de l'admin. Idempotent : ne fait rien si la demande n'est pas en
+        statut AUTO_APPROVED, et ne duplique jamais la transaction de suivi.
+        """
+        if self.status != self.Status.AUTO_APPROVED:
+            return False
+        if self.processed_at is None:
+            self.processed_at = timezone.now()
+        self.status = self.Status.PROCESSED
+        self.save(update_fields=['status', 'processed_at'])
+
+        # Transaction de suivi — créée une seule fois (idempotence)
+        already_tracked = Transaction.objects.filter(
+            user=self.provider,
+            transaction_type=Transaction.Type.WITHDRAWAL,
+            payment_id=f"WDR-{self.id}",
+        ).exists()
+        if not already_tracked:
+            Transaction.objects.create(
+                user=self.provider,
+                amount=self.amount,
+                transaction_type=Transaction.Type.WITHDRAWAL,
+                status=Transaction.Status.SUCCESS,
+                payment_id=f"WDR-{self.id}",
+            )
+        return True
 
 
 class VerificationRequest(models.Model):

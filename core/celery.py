@@ -14,7 +14,3 @@ app.config_from_object('django.conf:settings', namespace='CELERY')
 
 # Charger les modules de tâches à partir de toutes les configurations d'applications Django enregistrées.
 app.autodiscover_tasks()
-
-@app.task(bind=True, ignore_result=True)
-def debug_task(self):
-    print(f'Request: {self.request!r}')

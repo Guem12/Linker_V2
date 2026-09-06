@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.postgres',
     'django.contrib.humanize',
+    'core.apps.CoreConfig',
     'accounts',
     'services',
     'widget_tweaks',
@@ -59,6 +60,7 @@ MIDDLEWARE = [
     'django.middleware.gzip.GZipMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.http.ConditionalGetMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -110,7 +112,10 @@ if db_url:
             'PASSWORD': url.password,
             'HOST': url.hostname,
             'PORT': str(url.port or '5432'),
+            # Performances : connexions persistantes (pas de re-connexion TCP
+            # à chaque requête).
             'CONN_MAX_AGE': 600,
+            'CONN_HEALTH_CHECKS': True,
         }
     }
 else:
@@ -120,6 +125,11 @@ else:
             'NAME': BASE_DIR / 'db_debug.sqlite3',
             'OPTIONS': {
                 'timeout': 20,
+                # Performances : mode WAL (lectures/écritures concurrentes) +
+                # synchronous NORMAL — réduit fortement la latence locale.
+                # Django 5.2+ accepte 'init_command'/'transaction_mode' dans
+                # OPTIONS ; en 4.2 on active WAL directement via la PRAGMA au
+                # premier accès (signal, voir core/apps.py).
             }
         }
     }
@@ -240,7 +250,22 @@ LOGOUT_REDIRECT_URL = 'home'
 SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000')
 
 # Email Settings
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Backend : console en développement, SMTP en production (MAIL_* ou EMAIL_*).
+# L'envoi est fait de façon non bloquante (voir services/email_utils.py) : un
+# SMTP injoignable ne doit jamais faire échouer une action utilisateur.
+if not DEBUG:
+    EMAIL_BACKEND = os.getenv(
+        'EMAIL_BACKEND',
+        'django.core.mail.backends.smtp.EmailBackend',
+    )
+    EMAIL_HOST = os.getenv('MAIL_HOST', os.getenv('EMAIL_HOST', 'smtp.gmail.com'))
+    EMAIL_PORT = int(os.getenv('MAIL_PORT', os.getenv('EMAIL_PORT', '587')))
+    EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
+    EMAIL_HOST_USER = os.getenv('MAIL_USERNAME', os.getenv('EMAIL_HOST_USER', ''))
+    EMAIL_HOST_PASSWORD = os.getenv('MAIL_PASSWORD', os.getenv('EMAIL_HOST_PASSWORD', ''))
+    EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '10'))
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
@@ -292,6 +317,8 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 if DEBUG:
+    # Déjà forcé à console ci-dessus ; une variable EMAIL_BACKEND de l'environnement
+    # peut la surcharger explicitement si nécessaire.
     EMAIL_BACKEND = os.getenv(
         'EMAIL_BACKEND',
         'django.core.mail.backends.console.EmailBackend',
@@ -299,16 +326,11 @@ if DEBUG:
 else:
     EMAIL_BACKEND = os.getenv(
         'EMAIL_BACKEND',
-        'django.core.mail.backends.console.EmailBackend',
+        'django.core.mail.backends.smtp.EmailBackend',
     )
 
-# Email Configuration (Environment Variables)
-EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
-EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
-EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'beidydia99@gmail.com')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'kkuoxrttzawfxgro')
+# Mot de passe SMTP jamais codé en dur : uniquement via l'environnement.
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 
 # Password Reset Configuration
 PASSWORD_RESET_TIMEOUT = 3600  # 1 hour expiration (as requested)
@@ -420,6 +442,21 @@ CELERY_BEAT_SCHEDULE = {
     'auto-validate-deliveries-daily': {
         'task': 'services.email_service.auto_validate_deliveries',
         'schedule': crontab(hour=2, minute=0),  # Tous les jours à 2h00
+    },
+    # Annulations bilatérales : sans réponse sous 48 h, la demande d'annulation
+    # est automatiquement acceptée (modèle Fiverr) ; les propositions de
+    # paiement partiel expirées (72 h) sont automatiquement refusées.
+    'auto-process-cancellation-requests': {
+        'task': 'services.email_service.process_overdue_cancellation_requests',
+        'schedule': crontab(minute='*/30'),  # Toutes les 30 minutes
+    },
+    # Retraits automatiques : finalise tout retrait auto-approuvé resté bloqué
+    # en AUTO_APPROVED (statut TRAITÉE + transaction de suivi) — les retraits
+    # PENDING ne sont jamais touchés. En dev sans worker Beat, équivalent via
+    # `python manage.py auto_process_withdrawals`.
+    'auto-process-stuck-withdrawals': {
+        'task': 'services.tasks.process_stuck_withdrawals',
+        'schedule': crontab(minute='*/30'),  # Toutes les 30 minutes
     },
 }
 
