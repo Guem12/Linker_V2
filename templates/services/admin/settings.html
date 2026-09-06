@@ -331,6 +331,32 @@
         {% if prefs.two_fa_enabled %}<input type="hidden" name="two_fa_enabled" value="on">{% endif %}
 
         <div class="row g-5">
+          {# ── Plateforme (super admin) ── #}
+          <div class="col-12">
+            <div class="section-label">
+              <i class="fas fa-money-bill-transfer me-1" style="color:var(--p);"></i>Plateforme — Retraits
+            </div>
+            <div class="row g-4 align-items-center">
+              <div class="col-md-7">
+                <label class="form-label mb-1" for="withdrawal_threshold_input">Seuil d'auto-approbation des retraits (FCFA)</label>
+                <div class="small mb-2" style="color:var(--txt-m);">
+                  Un retrait <strong>strictement inférieur</strong> à ce montant est approuvé automatiquement.
+                  À partir de ce montant (inclus), la demande reste <strong>en attente</strong> jusqu'à votre approbation manuelle.
+                </div>
+                <div class="input-group" style="max-width:320px;">
+                  <input type="number" name="withdrawal_threshold" id="withdrawal_threshold_input"
+                         class="form-control py-2 fw-700" min="0" step="500"
+                         value="{{ withdrawal_threshold|floatformat:2 }}">
+                  <span class="input-group-text fw-700" style="background:var(--bg);border:1px solid var(--border);color:var(--txt-m);">FCFA</span>
+                </div>
+                <div class="small mt-2" style="color:var(--txt-m);">
+                  Valeur actuelle : <strong style="color:var(--txt);">{{ withdrawal_threshold|floatformat:0 }} FCFA</strong> —
+                  en dessous : statut «&nbsp;Approuvée automatiquement&nbsp;»&nbsp;; à partir de ce seuil&nbsp;: «&nbsp;En attente&nbsp;» (à approuver dans Finances → Retraits).
+                </div>
+              </div>
+            </div>
+          </div>
+
           {# ── Affichage ── #}
           <div class="col-md-6">
             <div class="section-label">Affichage</div>

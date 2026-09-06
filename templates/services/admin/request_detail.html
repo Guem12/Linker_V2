@@ -76,6 +76,7 @@
 }
 .b-ouverte { background: rgba(55,65,81,0.13); color: var(--p); }
 .b-encours { background: rgba(245,158,11,0.12); color: #d97706; }
+.b-annulee { background: rgba(220,38,38,0.15); color: #dc2626; }
 .b-terminee { background: rgba(4,120,87,0.18); color: var(--success); }
 .action-bar {
     background: var(--card);
@@ -157,8 +158,8 @@
                     <span class="info-label">Titre de la mission</span>
                     <h2 class="fw-900 mb-0 request-title">{{ service_request.title }}</h2>
                 </div>
-                <div class="status-badge {% if service_request.status == 'ouverte' %}b-ouverte{% elif service_request.status == 'en_cours' %}b-encours{% else %}b-terminee{% endif %}">
-                    <i class="fas {% if service_request.status == 'ouverte' %}fa-unlock{% elif service_request.status == 'en_cours' %}fa-sync-alt{% else %}fa-check-circle{% endif %}"></i>
+                <div class="status-badge {% if service_request.status == 'ouverte' %}b-ouverte{% elif service_request.status == 'en_cours' %}b-encours{% elif service_request.status == 'annulee' %}b-annulee{% else %}b-terminee{% endif %}">
+                    <i class="fas {% if service_request.status == 'ouverte' %}fa-unlock{% elif service_request.status == 'en_cours' %}fa-sync-alt{% elif service_request.status == 'annulee' %}fa-ban{% else %}fa-check-circle{% endif %}"></i>
                     {{ service_request.get_status_display|upper }}
                 </div>
             </div>
@@ -245,6 +246,105 @@
             <div class="d-flex justify-content-between">
 
             </div>
+        </div>
+
+        <div class="detail-card animate-up animate-delay-1 mt-4">
+            <h5 class="fw-800 mb-4"><i class="fas fa-coins me-2 text-primary"></i>Finance &amp; Arbitrage</h5>
+
+            <span class="info-label">Statut du paiement</span>
+            <div class="mb-3">
+                <span class="badge {% if service_request.payment_status == 'escrow' %}bg-primary{% elif service_request.payment_status == 'refunded' %}bg-danger{% elif service_request.payment_status == 'paid' or service_request.payment_status == 'released' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill small">
+                    {{ service_request.get_payment_status_display|default:service_request.payment_status }}
+                </span>
+                {% if service_request.is_frozen %}<span class="badge bg-warning text-dark rounded-pill small ms-1"><i class="fas fa-snowflake me-1"></i>Fonds gelés</span>{% endif %}
+            </div>
+
+            <div class="stat-item">
+                <span class="text-muted small">Séquestre</span>
+                <span class="fw-800 text-primary">{{ escrow_amount|floatformat:"0" }} FCFA</span>
+            </div>
+            <div class="stat-item">
+                <span class="text-muted small">Remboursé au client</span>
+                <span class="fw-800 text-danger">{{ refunded_total|floatformat:"0" }} FCFA</span>
+            </div>
+            <div class="stat-item">
+                <span class="text-muted small">Libéré au prestataire</span>
+                <span class="fw-800 text-success">{{ released_total|floatformat:"0" }} FCFA</span>
+            </div>
+
+            <hr class="my-4 opacity-10">
+
+            <h6 class="fw-800 mb-3"><i class="fas fa-ban me-2 text-danger"></i>Demandes d'annulation</h6>
+            {% if cancellation_requests %}
+                {% for cr in cancellation_requests %}
+                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-800">#{{ cr.id }} — {{ cr.requested_by.display_name }}</span>
+                        <span class="badge {% if cr.status == 'en_attente' %}bg-warning text-dark{% elif cr.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ cr.get_status_display|upper }}</span>
+                    </div>
+                    {% if cr.reason %}<div class="small text-muted mb-1">« {{ cr.reason|truncatechars:80 }} »</div>{% endif %}
+                    <div class="small text-muted">Échéance : {{ cr.response_deadline|date:"d M Y H:i" }}</div>
+                </div>
+                {% endfor %}
+                <a href="{% url 'admin_cancellation_requests' %}" class="small fw-700 text-primary text-decoration-none">Gérer dans la modération <i class="fas fa-arrow-right ms-1"></i></a>
+            {% else %}
+                <p class="small text-muted">Aucune demande d'annulation.</p>
+            {% endif %}
+
+            <hr class="my-4 opacity-10">
+
+            <h6 class="fw-800 mb-3"><i class="fas fa-hand-holding-dollar me-2 text-warning"></i>Paiements partiels</h6>
+            {% if partial_payment_proposals %}
+                {% for pp in partial_payment_proposals %}
+                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-800">#{{ pp.id }} — {{ pp.proposed_amount|floatformat:"0" }} FCFA</span>
+                        <span class="badge {% if pp.status == 'en_attente' %}bg-warning text-dark{% elif pp.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ pp.get_status_display|upper }}</span>
+                    </div>
+                    {% if pp.note %}<div class="small text-muted mb-1">« {{ pp.note|truncatechars:80 }} »</div>{% endif %}
+                    <div class="small text-muted">Échéance : {{ pp.response_deadline|date:"d M Y H:i" }}</div>
+                </div>
+                {% endfor %}
+                <a href="{% url 'admin_partial_payments' %}" class="small fw-700 text-primary text-decoration-none">Gérer dans la modération <i class="fas fa-arrow-right ms-1"></i></a>
+            {% else %}
+                <p class="small text-muted">Aucune proposition de paiement partiel.</p>
+            {% endif %}
+
+            <hr class="my-4 opacity-10">
+
+            <h6 class="fw-800 mb-3"><i class="fas fa-scale-balanced me-2 text-primary"></i>Litiges</h6>
+            {% if disputes %}
+                {% for dispute in disputes %}
+                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-800">#{{ dispute.id }} — {{ dispute.opened_by.display_name }}</span>
+                        <span class="badge {% if dispute.status in 'ouvert,en_attente_reponse,en_arbitrage' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ dispute.get_status_display|upper }}</span>
+                    </div>
+                    <div class="small text-muted mb-1">{{ dispute.get_reason_display }}</div>
+                    {% if dispute.status in 'en_attente_reponse,en_arbitrage' %}
+                        <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="small fw-800 text-decoration-none" style="color: var(--primary);">Arbitrer <i class="fas fa-gavel ms-1"></i></a>
+                    {% else %}
+                        <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="small fw-700 text-muted text-decoration-none">Consulter la décision</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="small text-muted">Aucun litige.</p>
+            {% endif %}
+
+            <hr class="my-4 opacity-10">
+
+            <h6 class="fw-800 mb-3"><i class="fas fa-receipt me-2 text-muted"></i>Mouvements (transactions)</h6>
+            {% if transactions %}
+                {% for txn in transactions %}
+                <div class="d-flex justify-content-between align-items-center py-1 small">
+                    <span class="fw-700 text-muted">{{ txn.get_transaction_type_display }} <span class="badge bg-light text-dark border ms-1" style="font-size: 0.58rem;">{{ txn.get_status_display|upper }}</span></span>
+                    <span class="fw-800">{{ txn.amount|floatformat:"0" }} FCFA</span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="small text-muted">Aucune transaction enregistrée.</p>
+            {% endif %}
         </div>
     </div>
 </div>

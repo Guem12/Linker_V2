@@ -206,6 +206,24 @@
 
     <!-- Details Content -->
     <div class="col-lg-8">
+        <!-- Onglets : Aperçu / Historique admin -->
+        <ul class="nav nav-pills mb-4 gap-2" id="userDetailTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active rounded-pill fw-700 px-4" id="tab-overview-btn" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button" role="tab" aria-controls="tab-overview" aria-selected="true" style="background:linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); color:#fff; border:none;">
+                    <i class="fas fa-id-card me-2" style="color:#fff;"></i> Aperçu
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill fw-700 px-4" id="tab-admin-history-btn" data-bs-toggle="pill" data-bs-target="#tab-admin-history" type="button" role="tab" aria-controls="tab-admin-history" aria-selected="false" style="background:linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); color:#fff; border:none;">
+                    <i class="fas fa-scale-balanced me-2" style="color:#fff;"></i> Historique admin
+                    {% if admin_history_total %}<span class="badge bg-soft-indigo text-indigo ms-1 rounded-pill">{{ admin_history_total }}</span>{% endif %}
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="userDetailTabsContent">
+            <!-- Onglet Aperçu -->
+            <div class="tab-pane fade show active" id="tab-overview" role="tabpanel" aria-labelledby="tab-overview-btn">
         {% if user_obj.role == 'CLIENT' %}
             <!-- (Contenu Client déjà implémenté précédemment) -->
             <!-- 1. Informations Principales & Localisation -->
@@ -308,6 +326,28 @@
                             <div class="fw-700 small text-muted"><i class="fas fa-id-card me-1"></i>Aucune pièce d'identité fournie</div>
                             {% endif %}
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1b. Taux de complétion client (terminées / terminées+annulées) -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-primary mb-1">{{ completion_stats.rate|floatformat:"1" }}%</div>
+                        <div class="small text-muted fw-700">Taux de complétion</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-success mb-1">{{ completion_stats.completed }}</div>
+                        <div class="small text-muted fw-700">Missions terminées</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-danger mb-1">{{ completion_stats.cancelled }}</div>
+                        <div class="small text-muted fw-700">Missions annulées</div>
                     </div>
                 </div>
             </div>
@@ -428,6 +468,28 @@
                             <i class="fas fa-wallet"></i> {{ provider_profile.total_earned_fcfa|fcfa }}
                         </div>
                         <div class="small text-muted fw-700">Revenus (FCFA)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1b. Taux de complétion prestataire (terminées / terminées+annulées) -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-primary mb-1">{{ completion_stats.rate|floatformat:"1" }}%</div>
+                        <div class="small text-muted fw-700">Taux de complétion</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-success mb-1">{{ completion_stats.completed }}</div>
+                        <div class="small text-muted fw-700">Missions terminées</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="admin-card p-3 text-center border-0 shadow-sm h-100">
+                        <div class="fs-3 fw-900 text-danger mb-1">{{ completion_stats.cancelled }}</div>
+                        <div class="small text-muted fw-700">Missions annulées</div>
                     </div>
                 </div>
             </div>
@@ -633,6 +695,138 @@
             </div>
         </div>
         {% endif %}
+            </div><!-- /.tab-pane Aperçu -->
+
+            <!-- Onglet Historique admin : décisions d'arbitrage -->
+            <div class="tab-pane fade" id="tab-admin-history" role="tabpanel" aria-labelledby="tab-admin-history-btn">
+                {% if admin_history_total %}
+                <!-- 1. Demandes d'annulation -->
+                <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-800 mb-0"><i class="fas fa-ban me-2 text-danger"></i> Annulations</h5>
+                        <span class="badge bg-soft-indigo text-indigo rounded-pill">{{ admin_history_cancellations.count }} décision(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-nowrap">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="small fw-700">Date</th>
+                                    <th class="small fw-700">Mission</th>
+                                    <th class="small fw-700">Demandeur</th>
+                                    <th class="small fw-700">Décision</th>
+                                    <th class="small fw-700">Tranchée par</th>
+                                    <th class="small fw-700">Raison</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cr in admin_history_cancellations %}
+                                <tr>
+                                    <td class="text-muted small">{{ cr.created_at|date:"d/m/Y H:i" }}</td>
+                                    <td class="fw-800 small"><a href="{% url 'admin_request_detail' cr.mission_id %}" class="text-decoration-none">{{ cr.mission.title|truncatechars:40 }}</a></td>
+                                    <td class="small">{{ cr.requested_by.display_name }}</td>
+                                    <td>
+                                        <span class="badge {% if cr.status == 'acceptee' %}bg-soft-success text-success{% elif cr.status == 'refusee' %}bg-soft-danger text-danger{% else %}bg-warning text-dark{% endif %} rounded-pill small" style="font-size:0.6rem;">{{ cr.get_status_display|upper }}</span>
+                                    </td>
+                                    <td class="small">{% if cr.responded_by %}{{ cr.responded_by.display_name }}{% else %}—{% endif %}</td>
+                                    <td class="small text-muted">{{ cr.reason|truncatechars:40|default:"—" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center py-4 text-muted small">Aucune demande d'annulation.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. Paiements partiels -->
+                <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-800 mb-0"><i class="fas fa-hand-holding-dollar me-2 text-warning"></i> Paiements partiels</h5>
+                        <span class="badge bg-soft-indigo text-indigo rounded-pill">{{ admin_history_partial_payments.count }} décision(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-nowrap">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="small fw-700">Date</th>
+                                    <th class="small fw-700">Mission</th>
+                                    <th class="small fw-700">Montant</th>
+                                    <th class="small fw-700">Proposé par</th>
+                                    <th class="small fw-700">Décision</th>
+                                    <th class="small fw-700">Tranchée par</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pp in admin_history_partial_payments %}
+                                <tr>
+                                    <td class="text-muted small">{{ pp.created_at|date:"d/m/Y H:i" }}</td>
+                                    <td class="fw-800 small"><a href="{% url 'admin_request_detail' pp.mission_id %}" class="text-decoration-none">{{ pp.mission.title|truncatechars:40 }}</a></td>
+                                    <td class="fw-700 small text-primary">{{ pp.proposed_amount|fcfa }} FCFA</td>
+                                    <td class="small">{{ pp.proposed_by.display_name }}</td>
+                                    <td>
+                                        <span class="badge {% if pp.status == 'acceptee' %}bg-soft-success text-success{% elif pp.status == 'refusee' %}bg-soft-danger text-danger{% else %}bg-warning text-dark{% endif %} rounded-pill small" style="font-size:0.6rem;">{{ pp.get_status_display|upper }}</span>
+                                    </td>
+                                    <td class="small">{% if pp.responded_by %}{{ pp.responded_by.display_name }}{% else %}—{% endif %}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center py-4 text-muted small">Aucune proposition de paiement partiel.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. Litiges -->
+                <div class="admin-card p-4 mb-4 border-0 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-800 mb-0"><i class="fas fa-scale-balanced me-2 text-primary"></i> Litiges</h5>
+                        <span class="badge bg-soft-indigo text-indigo rounded-pill">{{ admin_history_disputes.count }} décision(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-nowrap">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="small fw-700">Date</th>
+                                    <th class="small fw-700">Mission</th>
+                                    <th class="small fw-700">Raison</th>
+                                    <th class="small fw-700">Ouvert par</th>
+                                    <th class="small fw-700">Statut</th>
+                                    <th class="small fw-700">Résolu par</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dispute in admin_history_disputes %}
+                                <tr>
+                                    <td class="text-muted small">{{ dispute.created_at|date:"d/m/Y H:i" }}</td>
+                                    <td class="fw-800 small"><a href="{% url 'admin_request_detail' dispute.mission_id %}" class="text-decoration-none">{{ dispute.mission.title|truncatechars:40 }}</a></td>
+                                    <td class="small">{{ dispute.get_reason_display }}</td>
+                                    <td class="small">{{ dispute.opened_by.display_name }}</td>
+                                    <td>
+                                        <span class="badge {% if dispute.status == 'resolu_client' or dispute.status == 'resolu_prestataire' or dispute.status == 'resolu_partage' %}bg-soft-success text-success{% elif dispute.status == 'en_arbitrage' %}bg-soft-indigo text-indigo{% elif dispute.status == 'clos' %}bg-secondary text-white{% else %}bg-warning text-dark{% endif %} rounded-pill small" style="font-size:0.6rem;">{{ dispute.get_status_display|upper }}</span>
+                                    </td>
+                                    <td class="small">{% if dispute.resolved_by %}{{ dispute.resolved_by.display_name }}{% else %}—{% endif %}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center py-4 text-muted small">Aucun litige.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if admin_history_disputes %}
+                    <div class="mt-3">
+                        <a href="{% url 'admin_dispute_list' %}" class="btn btn-outline-primary btn-sm rounded-pill fw-700"><i class="fas fa-scale-balanced me-1"></i> Voir tous les litiges</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="admin-card p-5 text-center border-0 shadow-sm">
+                    <i class="fas fa-scale-balanced text-muted mb-3" style="font-size:2.2rem;"></i>
+                    <p class="fw-700 mb-1">Aucune décision d'arbitrage</p>
+                    <p class="text-muted small mb-0">Aucune demande d'annulation, proposition de paiement partiel ou litige ne concerne cet utilisateur.</p>
+                </div>
+                {% endif %}
+            </div><!-- /.tab-pane Historique admin -->
+        </div><!-- /.tab-content -->
     </div>
 </div>
 {% endblock %}
