@@ -211,6 +211,7 @@
 
 
 
+
         <!-- GRILLE DES MISSIONS -->
 
         <div class="row g-4">
@@ -408,6 +409,14 @@
                                     Postuler <i class="fa-solid fa-paper-plane ms-1"></i>
 
                                 </a>
+
+                                {% if service_request.attachment %}
+                                <a href="{% url 'mission_attachment_download' service_request.id %}" class="btn btn-sm px-3 fw-700 shadow-sm" style="background: rgba(37,99,235,.08); color: var(--primary); border: 1px solid rgba(37,99,235,.25);" title="Télécharger le cahier des charges">
+
+                                    <i class="fa-solid fa-file-arrow-down me-1"></i> Cahier des charges
+
+                                </a>
+                                {% endif %}
 
                             {% endif %}
 

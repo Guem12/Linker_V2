@@ -57,10 +57,19 @@
                 <div class="col-lg-8">
 
                     <span class="badge bg-soft-indigo rounded-pill px-3 py-1 mb-2 fw-800" style="font-size: 0.65rem;">{{ service_request.category.name|upper }}</span>
+                    
 
                     <h3 class="fw-800 mb-3" style="color: var(--primary);">{{ service_request.title }}</h3>
 
                     <p class="mb-3 text-muted small" style="line-height: 1.6;">{{ service_request.description }}</p>
+
+                    {% if service_request.attachment %}
+                      {% if can_download_brief %}
+                      <a href="{% url 'mission_attachment_download' service_request.id %}" class="btn btn-sm fw-700 rounded-pill px-3 mb-3" style="background: rgba(37,99,235,.1); color: var(--primary); border: 1px solid rgba(37,99,235,.3);">
+                        <i class="fa-solid fa-file-arrow-down me-1"></i> Télécharger le cahier des charges
+                      </a>
+                      {% endif %}
+                    {% endif %}
 
                     <div class="d-flex gap-4">
 

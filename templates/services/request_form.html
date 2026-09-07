@@ -150,6 +150,16 @@
                                 <p class="small text-muted mb-0">ou cliquez pour parcourir (PDF, Images, etc.)</p>
                                 {% render_field form.attachment class="form-control position-absolute top-0 start-0 w-100 h-100 opacity-0 cursor-pointer" %}
                             </div>
+                            {# Avertissement de confidentialité (modèle Upwork) #}
+                            <div class="small mt-2 p-2 rounded-3 d-flex align-items-start gap-2" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                                <i class="fa-solid fa-shield-halved mt-1" style="color: #d97706;"></i>
+                                <span style="color: var(--text-muted);">
+                                    <strong style="color: var(--text-main);">Confidentialité :</strong> ce document sera consultable par les
+                                    prestataires de la mission. N'y incluez pas de coordonnées personnelles (email, téléphone),
+                                    d'en-tête d'entreprise ni d'informations sensibles — toute communication passe par la messagerie
+                                    sécurisée de la plateforme.
+                                </span>
+                            </div>
                             {% for error in form.attachment.errors %}<div class="error-text"><i class="fa-solid fa-circle-exclamation"></i>{{ error }}</div>{% endfor %}
                             
                             {% if form.instance.attachment %}
@@ -161,6 +171,7 @@
                                 </div>
                             {% endif %}
                         </div>
+
                     </div>
 
                     <div class="d-flex flex-column flex-sm-row gap-3 mt-5 pt-3">

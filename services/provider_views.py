@@ -451,12 +451,12 @@ class ProviderAvailableRequestsView(ProviderRequiredMixin, ListView):
     template_name = 'services/provider/available_requests.html'
     context_object_name = 'available_requests'
     paginate_by = 12  # Pagination de 12 missions par page
-    
+
     def get_queryset(self):
-        # On ne montre que les missions actives et ouvertes
+        # Missions actives et ouvertes
         queryset = ServiceRequest.objects.filter(
             is_active=True,
-            status='ouverte'
+            status='ouverte',
         ).select_related('client', 'category', 'quartier_mission').prefetch_related('competences_requises').order_by('-created_at')
         
         # Application des filtres manuels (car le template utilise des champs GET directs)
@@ -573,6 +573,10 @@ class ProviderProposalCreateView(ProviderRequiredMixin, CreateView):
             is_active=True,
             status='ouverte'
         )
+        # Cahier des charges téléchargeable si le prestataire a le droit.
+        mission = context['service_request']
+        from .utils import can_view_mission_brief
+        context['can_download_brief'] = can_view_mission_brief(self.request.user, mission)
         return context
     
     def form_valid(self, form):

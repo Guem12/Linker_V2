@@ -133,7 +133,7 @@ class ServiceRequestForm(forms.ModelForm):
             'deadline': "Délai de réalisation",
             'experience_years_required': "Nombre d'années d'expérience requis",
             'city': "Ville de la mission (ex: Bamako)",
-            'country': "Pays de la mission"
+            'country': "Pays de la mission",
         }
 
     def __init__(self, *args, **kwargs):
@@ -216,6 +216,37 @@ class ServiceRequestForm(forms.ModelForm):
             ext = attachment.name.split('.')[-1].lower()
             if ext in dangerous_extensions:
                 raise forms.ValidationError(f"Fichier refusé : l'extension .{ext} n'est pas sécurisée.")
+
+            # Modération Upwork : le cahier des charges sera visible par les
+            # prestataires — on y détecte les coordonnées de contact direct.
+            from .utils import detect_contact_info, CONTACT_LABELS, extract_text_from_pdf
+            try:
+                raw = attachment.read()
+            except Exception:
+                raw = b''
+            finally:
+                attachment.seek(0)  # indispensable : le fichier sera relu à l'enregistrement
+            try:
+                text = raw.decode('utf-8', errors='ignore')
+            except Exception:
+                text = ''
+            # Les PDF sont binaires : extraction du texte avec PyPDF2 pour
+            # que la détection couvre aussi ce format (txt, csv, html… sont
+            # déjà couverts par le décodage tolérant ci-dessus).
+            if ext == 'pdf':
+                pdf_text = extract_text_from_pdf(attachment)
+                if pdf_text:
+                    text = f"{text}\n{pdf_text}"
+            found = detect_contact_info(text)
+            if found:
+                labels = [CONTACT_LABELS[t] for t in found]
+                raise forms.ValidationError(
+                    "⚠️ Publication bloquée : le cahier des charges contient "
+                    f"{' et '.join(labels)}. Les coordonnées de contact direct sont "
+                    "interdites dans les annonces (elles exposent le client et le "
+                    "prestataire). Retirez-les du document et passez par la messagerie "
+                    "sécurisée de la plateforme."
+                )
         return attachment
     
     def clean_budget_fcfa(self):

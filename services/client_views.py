@@ -1,4 +1,4 @@
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, FileResponse
 from services.filters import ProviderFilter
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -342,6 +342,8 @@ class ClientRequestCreateView(ClientRequiredMixin, CreateView):
     template_name = 'services/request_form.html'
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('login')
         from .utils import check_user_subscription_limits
         is_allowed, message = check_user_subscription_limits(request.user, 'requests')
         if not is_allowed:
@@ -400,9 +402,6 @@ class ClientRequestCreateView(ClientRequiredMixin, CreateView):
                 pass
                 
         response = super().form_valid(form)
-        
-        # Logique de matching supprimée
-        pass
         
         # Envoyer un email aux prestataires qualifiés
         try:
@@ -1957,4 +1956,54 @@ class ClientDepositView(ClientRequiredMixin, View):
             payment_id=str(uuid.uuid4())
         )
         return redirect('payment_simulator', transaction_id=txn.payment_id)
+
+
+class MissionAttachmentDownloadView(LoginRequiredMixin, View):
+    """
+    Téléchargement protégé du cahier des charges d'une mission.
+
+    Modèle Upwork : tout prestataire authentifié peut consulter le cahier des
+    charges d'une mission ouverte. Le client propriétaire et l'administration
+    ont toujours accès. Le fichier n'est jamais servi via l'URL /media/ brute,
+    qui ne vérifie aucune permission.
+    """
+    def get(self, request, mission_id):
+        from .models import ServiceRequest
+        from .utils import can_view_mission_brief
+
+        mission = get_object_or_404(ServiceRequest, id=mission_id)
+        if not can_view_mission_brief(request.user, mission):
+            messages.error(request, "Vous n'avez pas accès au cahier des charges de cette mission.")
+            return redirect('provider_requests' if getattr(request.user, 'role', '') == 'PRESTATAIRE' else 'dashboard')
+
+        if not mission.attachment:
+            messages.error(request, "Cette mission n'a pas de cahier des charges joint.")
+            return redirect('provider_requests' if getattr(request.user, 'role', '') == 'PRESTATAIRE' else 'dashboard')
+
+        import os
+        from django.conf import settings as dj_settings
+        file_path = os.path.join(dj_settings.MEDIA_ROOT, mission.attachment.name)
+        if not os.path.exists(file_path):
+            messages.error(request, "Fichier introuvable sur le serveur.")
+            return redirect('dashboard')
+
+        content_type = 'application/octet-stream'
+        ext = mission.attachment.name.split('.')[-1].lower()
+        known_types = {
+            'pdf': 'application/pdf', 'doc': 'application/msword',
+            'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls': 'application/vnd.ms-excel',
+            'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg',
+            'webp': 'image/webp', 'gif': 'image/gif', 'zip': 'application/zip',
+        }
+        content_type = known_types.get(ext, content_type)
+
+        response = FileResponse(
+            open(file_path, 'rb'),
+            content_type=content_type,
+            as_attachment=True,
+            filename=os.path.basename(mission.attachment.name),
+        )
+        return response
 

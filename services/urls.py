@@ -29,6 +29,7 @@ from .views import (
 from .client_views import (
     ClientDashboardView,
     ClientDashboardStatsAPIView,
+    MissionAttachmentDownloadView,
     ClientVerificationRequestView,
     ClientRequestListView,
     ClientOngoingMissionsView,
@@ -272,6 +273,7 @@ urlpatterns = [
     path('request/<int:mission_id>/cancel/', MissionCancelView.as_view(), name='mission_cancel'),
     path('cancellation/<int:pk>/respond/', CancellationRequestRespondView.as_view(), name='cancellation_request_respond'),
     path('client/request/<int:mission_id>/partial-payment/propose/', PartialPaymentProposeView.as_view(), name='partial_payment_propose'),
+    path('mission/<int:mission_id>/brief/', MissionAttachmentDownloadView.as_view(), name='mission_attachment_download'),
     path('partial-payment/<int:pk>/respond/', PartialPaymentRespondView.as_view(), name='partial_payment_respond'),
     path('report/new/', ReportCreateView.as_view(), name='report_create'),
     

@@ -510,6 +510,21 @@ def _is_phone_like(match) -> bool:
     return 8 <= len(digits_only) <= 15
 
 
+def can_view_mission_brief(user, mission) -> bool:
+    """
+    Droit de consulter une mission (et télécharger son cahier de charges) :
+    - le client propriétaire, les admins et le super admin : toujours ;
+    - tout prestataire authentifié (modèle Upwork) pour les missions ouvertes.
+    """
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if user.is_superuser or getattr(user, 'role', '') == 'ADMIN':
+        return True
+    if mission.client_id == user.id:
+        return True
+    return getattr(user, 'role', '') == 'PRESTATAIRE'
+
+
 def detect_contact_info(content) -> list:
     """
     Détecte les coordonnées de contact direct (email, téléphone, application externe)
@@ -563,4 +578,35 @@ def sanitize_message_content(content: str) -> str:
     content = SOCIAL_PATTERN.sub(replacement, content)
 
     return content
+
+
+def extract_text_from_pdf(file_obj) -> str:
+    """
+    Extrait le texte d'un PDF avec PyPDF2 (dégradation gracieuse : chaîne
+    vide si la librairie est absente, fichier illisible ou scanné sans
+    couche texte). Utilisé pour la modération des cahiers des charges —
+    les coordonnées (email, téléphone) doivent être détectées quel que
+    soit le format du document téléversé.
+    """
+    try:
+        from PyPDF2 import PdfReader
+    except ImportError:
+        return ''
+    try:
+        file_obj.seek(0)
+        reader = PdfReader(file_obj)
+        pages_text = []
+        for page in reader.pages:
+            try:
+                pages_text.append(page.extract_text() or '')
+            except Exception:
+                pages_text.append('')
+        return '\n'.join(pages_text)
+    except Exception:
+        return ''
+    finally:
+        try:
+            file_obj.seek(0)
+        except Exception:
+            pass
 
