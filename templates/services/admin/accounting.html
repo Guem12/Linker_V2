@@ -15,6 +15,8 @@
 .kpi-value.amber{color:#f59e0b;}
 .kpi-value.purple{color:var(--p);}
 .kpi-value .unit{font-size:.65rem;font-weight:700;}
+.kpi-info{color:var(--txt-m);opacity:.55;font-size:.7rem;margin-left:.25rem;cursor:help;transition:opacity .15s;}
+.kpi-info:hover{opacity:1;}
 .settings-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;}
 .tbl{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
 .tbl thead th{background:var(--gradient-primary);color:rgba(59,130,246,.9)!important;border:0!important;font-size:.63rem;letter-spacing:.08em;font-weight:800;padding:.8rem 1rem;}
@@ -41,28 +43,28 @@
 <div class="row g-3 mb-4">
   <div class="col-md-3">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-chart-pie me-1"></i>Revenus totaux</div>
+      <div class="kpi-label"><i class="fas fa-chart-pie me-1"></i>Revenus totaux de la plateforme <i class="fas fa-circle-info kpi-info" title="Commissions des missions libérées + paiements d'abonnement encaissés, depuis l'origine."></i></div>
       <div class="kpi-value blue-green" style="font-size:1.3rem;">{{ grand_total_revenue|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">Commissions + Abonnements</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.05s;">
-      <div class="kpi-label"><i class="fas fa-hand-holding-usd me-1"></i>Commissions missions</div>
+      <div class="kpi-label"><i class="fas fa-hand-holding-usd me-1"></i>Commissions sur missions <i class="fas fa-circle-info kpi-info" title="Somme des commissions prélevées sur chaque mission libérée (montant libéré × taux de commission). Le nombre de missions libérées est indiqué ci-dessous."></i></div>
       <div class="kpi-value amber">{{ total_commissions|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">{{ transaction_count }} transaction(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.1s;">
-      <div class="kpi-label"><i class="fas fa-crown me-1"></i>Revenus abonnements</div>
+      <div class="kpi-label"><i class="fas fa-crown me-1"></i>Revenus des abonnements <i class="fas fa-circle-info kpi-info" title="Somme des paiements d'abonnement encaissés depuis l'origine. Le nombre d'abonnements actuellement actifs est indiqué ci-dessous."></i></div>
       <div class="kpi-value" style="color:#8b5cf6;">{{ total_subscription_revenue|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">{{ active_subscriptions }} actif(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.15s;">
-      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Net versé aux prestataires</div>
+      <div class="kpi-label"><i class="fas fa-wallet me-1"></i>Paiements aux prestataires <i class="fas fa-circle-info kpi-info" title="Fonds de missions libérés − commissions prélevées = montant réellement reçu par les prestataires, depuis l'origine."></i></div>
       <div class="kpi-value purple">{{ total_net_paid|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
@@ -72,27 +74,27 @@
 <div class="row g-3 mb-4">
   <div class="col-md-3">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Missions ce mois</div>
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Fonds de missions libérés ce mois <i class="fas fa-circle-info kpi-info" title="Somme des fonds séquestrés libérés aux prestataires depuis le 1er du mois, commission incluse. Le nombre de libérations est indiqué ci-dessous."></i></div>
       <div class="kpi-value blue-green">{{ month_released|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">{{ month_transactions }} transaction(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.05s;">
-      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Abonnements ce mois</div>
+      <div class="kpi-label"><i class="fas fa-calendar me-1"></i>Revenus abonnements ce mois <i class="fas fa-circle-info kpi-info" title="Somme des paiements d'abonnement encaissés depuis le 1er du mois. Le nombre de souscriptions du mois est indiqué ci-dessous."></i></div>
       <div class="kpi-value" style="color:#8b5cf6;">{{ month_subscription_revenue|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-1">{{ month_subscription_count }} souscription(s)</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.1s;">
-      <div class="kpi-label"><i class="fas fa-calendar-alt me-1"></i>Commissions cette année</div>
+      <div class="kpi-label"><i class="fas fa-calendar-alt me-1"></i>Commissions missions cette année <i class="fas fa-circle-info kpi-info" title="Somme des commissions prélevées sur les missions libérées depuis le 1er janvier."></i></div>
       <div class="kpi-value amber">{{ year_commissions|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="kpi-card animate-up" style="animation-delay:.15s;">
-      <div class="kpi-label"><i class="fas fa-money-check-alt me-1"></i>Net versé ce mois</div>
+      <div class="kpi-label"><i class="fas fa-money-check-alt me-1"></i>Paiements aux prestataires ce mois <i class="fas fa-circle-info kpi-info" title="Fonds de missions libérés ce mois − commissions du mois = montant reçu par les prestataires ce mois."></i></div>
       <div class="kpi-value purple">{{ month_net_paid|fcfa }} <span class="unit">FCFA</span></div>
     </div>
   </div>
@@ -102,7 +104,7 @@
 <div class="row g-3 mb-4">
   <div class="col-md-4">
     <div class="kpi-card animate-up">
-      <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde disponible de la plateforme</div>
+      <div class="kpi-label"><i class="fas fa-university me-1"></i>Solde disponible de la plateforme <i class="fas fa-circle-info kpi-info" title="Argent détenu par la plateforme : commissions + abonnements encaissés, moins les retraits déjà effectués. Détail du calcul ci-dessous."></i></div>
       <div class="kpi-value blue-green" style="font-size:1.6rem;">{{ wallet.balance|fcfa }} <span class="unit">FCFA</span></div>
       <div class="small fw-600 text-muted mt-2">
         <div class="d-flex justify-content-between mb-1">
@@ -125,7 +127,7 @@
   </div>
   <div class="col-md-4">
     <div class="settings-card animate-up">
-      <h6 class="fw-800 mb-3"><i class="fas fa-sliders-h me-2 text-primary"></i>Taux de commission</h6>
+      <h6 class="fw-800 mb-3"><i class="fas fa-sliders-h me-2 text-primary"></i>Taux de commission <i class="fas fa-circle-info kpi-info" title="Part prélevée par la plateforme sur chaque mission libérée. Modifiable ci-dessous."></i></h6>
       <div class="d-flex align-items-center gap-3 mb-3">
         <div class="kpi-value blue-green" style="font-size:1.8rem;">{{ commission_rate_percentage|floatformat:1 }}%</div>
       </div>
@@ -144,7 +146,7 @@
 <div class="row g-3 mb-4">
   <div class="col-12">
     <div class="kpi-card animate-up">
-      <h6 class="fw-800 mb-3"><i class="fas fa-chart-line me-2 text-primary"></i>Évolution des commissions</h6>
+      <h6 class="fw-800 mb-3"><i class="fas fa-chart-line me-2 text-primary"></i>Évolution mensuelle — missions, commissions et abonnements <i class="fas fa-circle-info kpi-info" title="Revenus de missions, commissions, abonnements et nombre de transactions, mois par mois depuis janvier."></i></h6>
       <div style="position:relative;height:280px;">
         <canvas id="commissionChart"></canvas>
       </div>
@@ -155,7 +157,7 @@
 {# ── Dernières transactions ── #}
 <div class="tbl animate-up mb-4">
   <div class="d-flex justify-content-between align-items-center px-4 pt-4 pb-2">
-    <h6 class="fw-800 mb-0"><i class="fas fa-list me-2 text-primary"></i>Dernières transactions libérées</h6>
+    <h6 class="fw-800 mb-0"><i class="fas fa-list me-2 text-primary"></i>Dernières missions réglées <i class="fas fa-circle-info kpi-info" title="Les 25 dernières missions dont les fonds ont été libérés au prestataire, avec la commission prélevée et le net versé."></i></h6>
   </div>
   <div class="table-responsive">
     <table class="table align-middle mb-0 text-nowrap">
