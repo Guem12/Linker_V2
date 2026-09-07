@@ -7,6 +7,17 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/admin_base.css' %}?v=anthracite-v1">
+<style>
+/* ══ Accessibilité clavier ══ */
+/* Lien d'évitement : invisible sauf au focus clavier (Tab) */
+.skip-link{position:absolute;top:-48px;left:1rem;z-index:2000;background:var(--p,#2563eb);color:#fff;font-weight:700;font-size:.85rem;padding:.6rem 1.1rem;border-radius:0 0 10px 10px;text-decoration:none;transition:top .15s ease;}
+.skip-link:focus{top:0;}
+/* Focus visible sur les éléments du sidebar (aucun style dédié n'existait) */
+.sb-item:focus-visible,.sb-sub-link:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px;border-radius:10px;}
+.sb-item.has-sub:focus-visible{outline-offset:0;}
+/* Le déclencheur de sous-menu est désormais focusable : curseur cohérent */
+.sb-item.has-sub{cursor:pointer;}
+</style>
 {% endblock %}
 
 {% block navbar %}{% endblock %}
@@ -41,6 +52,9 @@
 {% block content_wrapper %}
   {% block content %}
     <div class="admin-wrapper">
+
+      <!-- Lien d'évitement clavier : saute la navigation vers le contenu -->
+      <a class="skip-link" href="#mainContent">Aller au contenu principal</a>
 
       <!-- Sidebar Backdrop for mobile -->
       <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -80,11 +94,11 @@
 
           <!-- COMMUNAUTÉ -->
           <div class="sb-section" data-i18n="nav.community">Communauté</div>
-          <div class="sb-item has-sub">
+          <div class="sb-item has-sub" role="button" tabindex="0" aria-expanded="false" aria-controls="sb-sub-community">
             <span><i class="fa-solid fa-users"></i> <span data-i18n="nav.community">Communauté</span></span>
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
-          <ul class="sb-sub">
+          <ul class="sb-sub" id="sb-sub-community">
             <li><a href="{% url 'admin_users' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_users' %}active{% elif user_obj and user_obj.role == 'CLIENT' %}active{% endif %}"><i class="fa-solid fa-user-group"></i> <span data-i18n="nav.clients">Clients</span></a></li>
             <li><a href="{% url 'admin_providers' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_providers' %}active{% elif user_obj and user_obj.role == 'PRESTATAIRE' %}active{% endif %}"><i class="fa-solid fa-tools"></i> <span data-i18n="nav.providers">Prestataires</span></a></li>
             {% if request.user.is_superuser %}
@@ -97,11 +111,11 @@
 
           <!-- GESTION -->
           <div class="sb-section" data-i18n="nav.management">Gestion &amp; Finance</div>
-          <div class="sb-item has-sub">
+          <div class="sb-item has-sub" role="button" tabindex="0" aria-expanded="false" aria-controls="sb-sub-operations">
             <span><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="nav.operations">Opérations</span></span>
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
-          <ul class="sb-sub">
+          <ul class="sb-sub" id="sb-sub-operations">
             <li><a href="{% url 'admin_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_requests' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
 
             <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
@@ -115,11 +129,11 @@
 
           <!-- SÉCURITÉ -->
           <div class="sb-section" data-i18n="nav.security">Sécurité &amp; Audit</div>
-          <div class="sb-item has-sub">
+          <div class="sb-item has-sub" role="button" tabindex="0" aria-expanded="false" aria-controls="sb-sub-security">
             <span><i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav.security_label">Sécurité</span></span>
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
-          <ul class="sb-sub">
+          <ul class="sb-sub" id="sb-sub-security">
             <li><a href="{% url 'admin_reports' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="nav.reports">Signalements</span></a></li>
             <li><a href="{% url 'admin_dispute_list' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_dispute_list' %}active{% endif %}"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="nav.issues">Litiges</span></a></li>
             <li><a href="{% url 'admin_cancellation_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_cancellation_requests' %}active{% endif %}"><i class="fa-solid fa-ban"></i> <span>Demandes d'annulation</span>{% if pending_cancellations %}<span class="badge bg-danger ms-1 rounded-pill" style="font-size:0.55rem;">{{ pending_cancellations }}</span>{% endif %}</a></li>
@@ -364,6 +378,8 @@
         sub.classList.add('open');
         el.classList.add('open');
       }
+      /* Accessibilité : l'état du sous-menu est reflété aux lecteurs d'écran. */
+      el.setAttribute('aria-expanded', sub.classList.contains('open') ? 'true' : 'false');
 
       // Persister l'état dans localStorage
       var openSections = [];
@@ -387,7 +403,10 @@
           if (allSubs[idx]) {
             allSubs[idx].classList.add('open');
             var trigger = allSubs[idx].previousElementSibling;
-            if (trigger) trigger.classList.add('open');
+            if (trigger) {
+              trigger.classList.add('open');
+              trigger.setAttribute('aria-expanded', 'true');
+            }
           }
         });
       } catch(e) {}
@@ -465,7 +484,10 @@
           if (parentSub) {
             parentSub.classList.add('open');
             var trigger = parentSub.previousElementSibling;
-            if (trigger) trigger.classList.add('open');
+            if (trigger) {
+              trigger.classList.add('open');
+              trigger.setAttribute('aria-expanded', 'true');
+            }
           }
         }
       });
@@ -476,16 +498,107 @@
       });
       localStorage.setItem('linker_sidebar_open', JSON.stringify(openAfterActive));
 
-      // Restore and save sidebar scroll position
-      var sidebarNav = document.querySelector('.sb-nav'); // Scroll is usually on nav or sidebar itself
-      if (sidebar) {
-          var scrollPos = localStorage.getItem('linker_admin_sidebar_scroll');
-          if (scrollPos) {
-              sidebar.scrollTop = parseInt(scrollPos, 10);
+      /* ══ Accessibilité clavier du sidebar ══
+         - Entrée / Espace sur un déclencheur de sous-menu : ouvre ou ferme ;
+         - Flèche Bas / Haut : circule parmi les éléments navigables ;
+           Flèche Bas sur le dernier élément d'un sous-menu fermé l'ouvre ;
+         - Échap : remonte au déclencheur du sous-menu puis au sidebar. */
+      var focusablesSel = '.sb-item:not(.has-sub), .sb-item.has-sub, .sb-sub-link';
+      var getNavFocusables = function() {
+        /* Un lien de sous-menu n'est navigable que si son sous-menu est
+           ouvert (les fermés sont en visibility:hidden, pas display:none). */
+        return Array.prototype.filter.call(
+          sidebar.querySelectorAll(focusablesSel),
+          function(el) {
+            var sub = el.closest('.sb-sub');
+            return !sub || sub.classList.contains('open');
           }
-          window.addEventListener('beforeunload', function() {
-              localStorage.setItem('linker_admin_sidebar_scroll', sidebar.scrollTop);
+        );
+      };
+      var triggerKeys = ['Enter', ' ', 'Spacebar'];
+      sidebar.addEventListener('keydown', function(e) {
+        var t = e.target;
+
+        /* Déclencheur de sous-menu (div role=button tabindex=0) */
+        if (t.classList && t.classList.contains('has-sub')) {
+          if (triggerKeys.indexOf(e.key) !== -1) {
+            e.preventDefault();
+            toggleSub(t);
+            return;
+          }
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!t.nextElementSibling || !t.nextElementSibling.classList.contains('sb-sub')) return;
+            if (!t.nextElementSibling.classList.contains('open')) toggleSub(t);
+            var first = t.nextElementSibling.querySelector('.sb-sub-link');
+            if (first) first.focus();
+            return;
+          }
+        }
+
+        /* Lien de sous-menu : Échap remonte au déclencheur */
+        if (t.classList && t.classList.contains('sb-sub-link') && e.key === 'Escape') {
+          e.preventDefault();
+          var trig = t.closest('.sb-sub') && t.closest('.sb-sub').previousElementSibling;
+          if (trig) trig.focus();
+          return;
+        }
+
+        /* Navigation globale aux flèches parmi les éléments visibles */
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          var items = getNavFocusables();
+          if (!items.length) return;
+          var idx = items.indexOf(t);
+          if (idx === -1) return;
+          e.preventDefault();
+          var next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
+          if (next < 0) next = items.length - 1;
+          if (next >= items.length) next = 0;
+          items[next].focus();
+        }
+      });
+
+      // Restore and save sidebar scroll position
+      /* Le conteneur défilant est .sb-nav (overflow-y:auto), PAS #sidebar :
+         lire #sidebar.scrollTop renvoie toujours 0, ce qui rendait la
+         restauration inopérante (le menu repartait du haut à chaque page). */
+      var sidebarNav = document.querySelector('.sb-nav');
+      if (sidebar && sidebarNav) {
+        /* 1) Faire défiler le menu jusqu'au lien de la page courante : après
+              chargement, l'élément actif doit rester visible à l'endroit où
+              l'utilisateur se trouve, pas en haut par défaut. */
+        var activeItem = sidebar.querySelector('.sb-sub-link.active')
+                       || sidebar.querySelector('.sb-item.active');
+        if (activeItem && sidebarNav.clientHeight > 0) {
+          var navRect  = sidebarNav.getBoundingClientRect();
+          var itemRect = activeItem.getBoundingClientRect();
+          var fullyVisible = itemRect.top >= navRect.top
+                           && itemRect.bottom <= navRect.bottom;
+          if (!fullyVisible) {
+            /* Centrer l'élément actif dans la zone visible du menu. */
+            sidebarNav.scrollTop += (itemRect.top + itemRect.height / 2)
+                                  - (navRect.top + navRect.height / 2);
+          }
+        } else {
+          /* 2) Sans élément actif : restaurer la position sauvegardée. */
+          var scrollPos = parseInt(localStorage.getItem('linker_admin_sidebar_scroll') || '0', 10);
+          if (scrollPos > 0) sidebarNav.scrollTop = scrollPos;
+        }
+
+        /* 3) Sauvegarde fiable : à chaque défilement (throttlé via rAF)
+              + par sécurité avant de quitter la page. */
+        var saveSidebarScroll = function() {
+          localStorage.setItem('linker_admin_sidebar_scroll', sidebarNav.scrollTop);
+        };
+        var scrollRaf = null;
+        sidebarNav.addEventListener('scroll', function() {
+          if (scrollRaf) return;
+          scrollRaf = requestAnimationFrame(function() {
+            scrollRaf = null;
+            saveSidebarScroll();
           });
+        });
+        window.addEventListener('beforeunload', saveSidebarScroll);
       }
     });
   })();
