@@ -31,11 +31,11 @@
     <h3 style="margin-top: 0; color: #2563eb;">Prochaine étape</h3>
     <p style="margin: 15px 0;">Vous pouvez maintenant commencer à travailler sur la mission et échanger avec le client via la messagerie.</p>
 
-    <a href="{{ site_url }}/services/provider/dashboard/" class="btn">
+    <a href="{{ site_url }}{% url 'provider_dashboard' %}" class="btn">
         Accéder à mon Tableau de Bord
     </a>
 {% endblock %}
 
 {% block footer_extra %}
-    <a href="{{ site_url }}/services/provider/notifications/" style="color: #3b82f6; text-decoration: none;">Gérer mes notifications</a>
+    <a href="{{ site_url }}{% url 'client_notifications' %}" style="color: #3b82f6; text-decoration: none;">Gérer mes notifications</a>
 {% endblock %}

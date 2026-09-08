@@ -1,6 +1,7 @@
 import json
 from django.db.models import Q
 from django.core.cache import cache
+from django.urls import reverse
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
@@ -124,10 +125,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
         # Déterminer le destinataire et le lien correct
         if str(self.provider_id) == str(sender_id):
             recipient_id = self.client_id
-            notif_link = f'/services/client/conversation/{self.room_name}/'
+            notif_link = reverse('client_conversation_detail', args=[self.room_name])
         else:
             recipient_id = self.provider_id
-            notif_link = f'/services/provider/conversation/{self.room_name}/'
+            notif_link = reverse('provider_conversation_detail', args=[self.room_name])
         
         # Créer la notification (Optimisé)
         await self.create_notification_optimized(

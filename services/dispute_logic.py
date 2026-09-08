@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 from django.core.exceptions import ValidationError
@@ -77,7 +78,7 @@ def open_dispute(mission: ServiceRequest, user: User, reason: str, description: 
         type=Notification.NotificationType.DISPUTE_OPENED,
         title=f"Un litige a été ouvert sur la mission {mission.title}",
         message=f"{user.username} a ouvert un litige. Vous avez 72h pour répondre.",
-        link=f"/services/disputes/{dispute.id}/"
+        link=reverse('dispute_detail', args=[dispute.id])
     )
 
     return dispute
@@ -196,7 +197,7 @@ def resolve_dispute(dispute: Dispute, admin_user: User, decision: str, split_per
                 type=Notification.NotificationType.DISPUTE_RESOLVED,
                 title=f"Décision rendue: Litige sur {mission.title}",
                 message=f"L'administration a rendu sa décision sur le litige.{settlement_note}",
-                link=f"/services/disputes/{dispute.id}/"
+                link=reverse('dispute_detail', args=[dispute.id])
             )
 
     # Journalisation

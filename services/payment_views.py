@@ -179,7 +179,7 @@ class PaymentSimulatorView(LoginRequiredMixin, View):
                         type=Notification.NotificationType.INVOICE_PAID,
                         title="Abonnement activé !",
                         message=f"Votre abonnement {sub.plan.name} est actif jusqu'au {sub.end_date.strftime('%d/%m/%Y')}.",
-                        link="/services/subscription/upgrade/"
+                        link=reverse('subscription_upgrade')
                     )
                     ActivityLog.objects.create(
                         user=txn.user,
@@ -385,7 +385,7 @@ class DemoActivateSubscriptionView(LoginRequiredMixin, View):
             type=Notification.NotificationType.INVOICE_PAID,
             title="Abonnement activé (Démo) !",
             message=f"Félicitations, votre abonnement {plan.name} a été activé en mode démo jusqu'au {subscription.end_date.strftime('%d/%m/%Y')}.",
-            link="/services/subscription/upgrade/"
+            link=reverse('subscription_upgrade')
         )
         
         messages.success(request, f"Félicitations ! Votre abonnement {plan.name} a été activé instantanément.")
@@ -510,7 +510,7 @@ class ClientWithdrawalCreateView(LoginRequiredMixin, View):
                 type=Notification.NotificationType.PAYMENT_RECEIVED,
                 title="Demande de retrait enregistrée",
                 message=msg,
-                link="/services/transactions/"
+                link=reverse('transaction_history')
             )
             
             messages.success(request, msg)

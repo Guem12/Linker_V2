@@ -64,13 +64,13 @@
     {% if not accepted and is_client %}
         <h3 style="margin-top: 0; color: #2563eb;">Besoin d'un arbitrage ?</h3>
         <p style="margin: 15px 0;">Si vous estimez que la livraison ne justifie pas le montant séquestré, vous pouvez ouvrir un litige.</p>
-        <a href="{{ site_url }}/services/request/{{ mission.id }}/dispute/new/" class="btn">
+        <a href="{{ site_url }}{% url 'dispute_create' mission.id %}" class="btn">
             Ouvrir un litige
         </a>
     {% else %}
         <h3 style="margin-top: 0; color: #2563eb;">Suivez votre mission</h3>
         <p style="margin: 15px 0;">Retrouvez tous les détails de cette décision dans votre tableau de bord.</p>
-        <a href="{{ site_url }}/services/dashboard/" class="btn">
+        <a href="{{ site_url }}{% url 'dashboard' %}" class="btn">
             Accéder à mon Dashboard
         </a>
     {% endif %}

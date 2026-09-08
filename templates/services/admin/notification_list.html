@@ -175,7 +175,7 @@
       this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Traitement...';
 
       try {
-        const res = await fetch('/services/admin-panel/notifications/read-all/', {
+        const res = await fetch('{% url "admin_notifications_read_all" %}', {
           method: 'POST',
           headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' }
         });

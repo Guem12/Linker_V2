@@ -1,5 +1,6 @@
 import re
 from django.db.models import Avg, Count
+from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 from .models import Review, ServiceRequest, Proposal, ActivityLog
@@ -254,78 +255,78 @@ def compute_provider_profile_completeness(user):
     if user.phone_number:
         score += 5
     else:
-        add_missing('Ajouter votre numéro de téléphone', '/services/profile/edit/', 'fa-phone')
+        add_missing('Ajouter votre numéro de téléphone', reverse('profile_edit'), 'fa-phone')
 
     if user.first_name and user.last_name:
         score += 5
     else:
-        add_missing('Renseigner votre nom complet', '/services/profile/edit/', 'fa-user')
+        add_missing('Renseigner votre nom complet', reverse('profile_edit'), 'fa-user')
 
     if user.avatar:
         score += 5
     else:
-        add_missing('Ajouter une photo de profil', '/services/profile/edit/', 'fa-image')
+        add_missing('Ajouter une photo de profil', reverse('profile_edit'), 'fa-image')
 
     if user.bio:
         score += 5
     else:
-        add_missing('Rédiger votre biographie', '/services/profile/edit/', 'fa-align-left')
+        add_missing('Rédiger votre biographie', reverse('profile_edit'), 'fa-align-left')
 
     if user.city:
         score += 5
     else:
-        add_missing('Indiquer votre ville', '/services/profile/edit/', 'fa-location-dot')
+        add_missing('Indiquer votre ville', reverse('profile_edit'), 'fa-location-dot')
 
     # --- Profil professionnel (50 pts) ---
     if profile:
         if profile.title:
             score += 10
         else:
-            add_missing('Ajouter votre titre professionnel', '/services/profile/edit/', 'fa-briefcase')
+            add_missing('Ajouter votre titre professionnel', reverse('profile_edit'), 'fa-briefcase')
 
         if profile.competence_principale:
             score += 10
         else:
-            add_missing('Choisir votre compétence principale', '/services/profile/edit/', 'fa-star')
+            add_missing('Choisir votre compétence principale', reverse('profile_edit'), 'fa-star')
 
         if profile.competences.count() >= 3:
             score += 10
         else:
-            add_missing('Ajouter au moins 3 compétences', '/services/profile/edit/', 'fa-list-check')
+            add_missing('Ajouter au moins 3 compétences', reverse('profile_edit'), 'fa-list-check')
 
         if profile.experience_years:
             score += 5
         else:
-            add_missing('Indiquer vos années d\'expérience', '/services/profile/edit/', 'fa-calendar')
+            add_missing('Indiquer vos années d\'expérience', reverse('profile_edit'), 'fa-calendar')
 
         if profile.flat_rate_fcfa:
             score += 10
         else:
-            add_missing('Définir votre tarif forfaitaire', '/services/profile/edit/', 'fa-coins')
+            add_missing('Définir votre tarif forfaitaire', reverse('profile_edit'), 'fa-coins')
 
         if profile.cv_file:
             score += 5
         else:
-            add_missing('Ajouter votre CV', '/services/profile/edit/', 'fa-file-pdf')
+            add_missing('Ajouter votre CV', reverse('profile_edit'), 'fa-file-pdf')
 
         if profile.disponibilite:
             score += 5
         else:
-            add_missing('Préciser votre disponibilité', '/services/profile/edit/', 'fa-clock')
+            add_missing('Préciser votre disponibilité', reverse('profile_edit'), 'fa-clock')
     else:
         score += 0
-        add_missing('Compléter votre profil professionnel', '/services/profile/edit/', 'fa-briefcase')
+        add_missing('Compléter votre profil professionnel', reverse('profile_edit'), 'fa-briefcase')
 
     # --- Preuves de compétence (15 pts) ---
     if profile and profile.educations.exists():
         score += 5
     else:
-        add_missing('Ajouter vos formations / diplômes', '/services/provider/educations/', 'fa-graduation-cap')
+        add_missing('Ajouter vos formations / diplômes', reverse('provider_educations'), 'fa-graduation-cap')
 
     if PortfolioItem.objects.filter(provider=user).exists():
         score += 10
     else:
-        add_missing('Ajouter au moins un projet à votre portfolio', '/services/provider/portfolio/', 'fa-folder-open')
+        add_missing('Ajouter au moins un projet à votre portfolio', reverse('provider_portfolio'), 'fa-folder-open')
 
     return min(score, 100), missing
 

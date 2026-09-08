@@ -128,15 +128,15 @@
     <h3 style="margin-top: 0; color: #2563eb;">Que souhaitez-vous faire?</h3>
     <p style="margin: 15px 0;">Vous pouvez examiner cette proposition et décider de l'accepter ou la refuser.</p>
 
-    <a href="{{ site_url }}/services/client/request/{{ service_request.id }}/proposals/" class="btn">
+    <a href="{{ site_url }}{% url 'client_proposals' service_request.id %}" class="btn">
         Voir les Propositions
     </a>
-    <a href="{{ site_url }}/services/client/provider/{{ provider.id }}/profile/" class="btn btn-secondary">
+    <a href="{{ site_url }}{% url 'client_provider_profile' provider.id %}" class="btn btn-secondary">
         Voir le Profil du Prestataire
     </a>
 {% endblock %}
 
 {% block footer_extra %}
-    <a href="{{ site_url }}/services/client/notifications/" style="color: #3b82f6; text-decoration: none;">Gérer mes notifications</a> |
+    <a href="{{ site_url }}{% url 'client_notifications' %}" style="color: #3b82f6; text-decoration: none;">Gérer mes notifications</a> |
     <a href="{{ site_url }}/accounts/settings/" style="color: #3b82f6; text-decoration: none;">Paramètres du compte</a>
 {% endblock %}

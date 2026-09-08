@@ -26,11 +26,11 @@
     <h3 style="margin-top: 0; color: #b91c1c;">Ne vous découragez pas !</h3>
     <p style="margin: 15px 0;">De nombreuses autres missions correspondant à votre profil sont publiées chaque jour sur Linker.</p>
 
-    <a href="{{ site_url }}/services/provider/requests/" class="btn">
+    <a href="{{ site_url }}{% url 'provider_requests' %}" class="btn">
         Voir les missions disponibles
     </a>
 {% endblock %}
 
 {% block footer_extra %}
-    <a href="{{ site_url }}/services/provider/notifications/" style="color: #ef4444; text-decoration: none;">Gérer mes notifications</a>
+    <a href="{{ site_url }}{% url 'client_notifications' %}" style="color: #ef4444; text-decoration: none;">Gérer mes notifications</a>
 {% endblock %}

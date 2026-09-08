@@ -613,7 +613,7 @@ class ProviderProposalCreateView(ProviderRequiredMixin, CreateView):
                 type=Notification.NotificationType.NEW_PROPOSAL,
                 title='Nouvelle proposition reçue',
                 message=f'{self.request.user.username} a proposé ses services pour "{service_request.title}"',
-                link=f'/services/client/request/{service_request.id}/proposals/'
+                link=reverse('client_proposals', args=[service_request.id])
             )
             
             response = super().form_valid(form)
@@ -1053,7 +1053,7 @@ class ProviderWithdrawalCreateView(ProviderRequiredMixin, CreateView):
             type=Notification.NotificationType.PAYMENT_RECEIVED,
             title="Demande de retrait enregistrée",
             message=msg,
-            link="/services/provider/transactions/"
+            link=reverse('provider_transaction_history')
         )
         
         messages.success(self.request, msg)

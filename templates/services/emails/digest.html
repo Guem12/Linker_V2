@@ -43,7 +43,7 @@
 
 {% block cta %}
     <h3 style="margin-top: 0; color: #2563eb;">Reste actif sur Linker</h3>
-    <a href="{{ site_url }}/services/dashboard/" class="btn">
+    <a href="{{ site_url }}{% url 'dashboard' %}" class="btn">
         Aller sur mon dashboard
     </a>
 {% endblock %}

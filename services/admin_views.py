@@ -642,8 +642,9 @@ def verification_notification_link(user, *, rejected=False):
     - CLIENT : page de modification du profil (seule page de vérification côté client)
     """
     if getattr(user, 'role', None) == 'PRESTATAIRE':
-        return '/services/provider/verification/' if rejected else '/services/provider/dashboard/'
-    return '/services/profile/edit/'
+        return (reverse('provider_verification_request') if rejected
+                else reverse('provider_dashboard'))
+    return reverse('profile_edit')
 
 
 class AdminVerificationRequestsView(AdminRequiredMixin, View):
@@ -763,7 +764,7 @@ class AdminUserToggleActiveView(SuperAdminRequiredMixin, View):
             type=Notification.NotificationType.ACCOUNT_SUSPENDED,
             title=f'Compte {status}',
             message=f'Votre compte a été {status} par un administrateur.',
-            link='/services/profile/edit/'
+            link=reverse('profile_edit')
         )
         
         return redirect('admin_user_detail', pk=user.id)
@@ -1043,7 +1044,7 @@ class AdminReportWarnView(AdminRequiredMixin, View):
                 title=WARNING_NOTIFICATION_TITLE,
                 message=warning_message,
                 type='warning',
-                link='/services/client/archives/' # Optionnel
+                link=reverse('client_archives') # Optionnel
             )
 
             # Récidive : alerte complémentaire quand ce n'est pas le premier
@@ -1056,7 +1057,7 @@ class AdminReportWarnView(AdminRequiredMixin, View):
                              "De nouveaux avertissements pourraient entraîner la "
                              "suspension de votre compte."),
                     type='warning',
-                    link='/services/client/archives/'
+                    link=reverse('client_archives')
                 )
             
             # Mettre à jour le signalement
@@ -1728,7 +1729,7 @@ class AdminUserEditView(SuperAdminRequiredMixin, View):
             type=Notification.NotificationType.ACCOUNT_SUSPENDED,
             title='Votre profil a été mis à jour',
             message='Un administrateur a modifié les informations de votre compte.',
-            link='/services/profile/edit/'
+            link=reverse('profile_edit')
         )
 
         messages.success(request, f"Compte de {user_obj.username} mis à jour avec succès.")
@@ -2234,7 +2235,7 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
                 type=Notification.NotificationType.PAYMENT_RECEIVED,
                 title="Retrait Rejeté",
                 message=f"Votre demande de retrait de {withdrawal.amount} FCFA a été rejetée. Les fonds ont été restitués à votre portefeuille.",
-                link="/services/provider/transactions/"
+                link=reverse('provider_transaction_history')
             )
             
         elif withdrawal.status == 'pending' and action_type == 'approve':
@@ -2247,7 +2248,7 @@ class AdminWithdrawalActionView(AdminRequiredMixin, View):
                 type=Notification.NotificationType.PAYMENT_RECEIVED,
                 title="Retrait Approuvé",
                 message=f"Votre demande de retrait de {withdrawal.amount} FCFA a été approuvée et est en cours de traitement.",
-                link="/services/provider/transactions/"
+                link=reverse('provider_transaction_history')
             )
             
         elif withdrawal.status == 'approved' and action_type == 'process':

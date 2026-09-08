@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const id = this.dataset.id;
             const targetUrl = this.href;
             if (id) {
-                fetch('/services/client/notification/' + id + '/read/', {
+                fetch('{% url "client_notification_read" 0 %}'.replace('/0/', '/' + id + '/'), {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrfToken() }
                 }).then(() => {
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function markAsRead(id, btnElement = null) {
 
-        fetch('/services/client/notification/' + id + '/read/', {
+        fetch('{% url "client_notification_read" 0 %}'.replace('/0/', '/' + id + '/'), {
 
             method: 'POST',
 
@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const btn = this;
                 btn.disabled = true;
                 btn.textContent = '…';
-                fetch('/services/client/notification/' + id + '/delete/', {
+                fetch('{% url "client_notification_delete" 0 %}'.replace('/0/', '/' + id + '/'), {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrfToken() }
                 }).then(function(r) { return r.json(); }).then(function(data) {

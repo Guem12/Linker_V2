@@ -304,7 +304,7 @@
     var formEl = document.querySelector('[name=csrfmiddlewaretoken]');
     if (formEl) csrfToken = formEl.value;
 
-    fetch('/services/admin-panel/settings/', {
+    fetch('{% url "admin_settings" %}', {
       method: 'POST',
       headers: {
         'X-CSRFToken': csrfToken,
