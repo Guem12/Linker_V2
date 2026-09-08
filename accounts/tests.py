@@ -78,8 +78,13 @@ class PreventPrestataireToClientSwitchTest(TestCase):
         msgs = list(get_messages(resp.wsgi_request))
         self.assertTrue(any('ne peut pas être basculé' in str(m) for m in msgs))
 
-    def test_admin_can_switch_prestataire_to_admin(self):
-        """Admin edit : la bascule PRESTATAIRE → ADMIN reste autorisée."""
+    def test_admin_cannot_promote_prestataire_to_admin(self):
+        """Admin edit : la promotion PRESTATAIRE → ADMIN est bloquée (sécurité).
+
+        Aligné sur la politique de la vue (AdminUserEditView) : la création de
+        comptes administrateur est désactivée — un prestataire ne peut pas
+        devenir superuser via le formulaire d'édition.
+        """
         self.client.force_login(self.admin)
         url = reverse('admin_user_edit', kwargs={'user_id': self.presta.id})
         resp = self.client.post(url, {
@@ -93,8 +98,11 @@ class PreventPrestataireToClientSwitchTest(TestCase):
             'is_active': 'true',
         })
         self.presta.refresh_from_db()
-        self.assertEqual(self.presta.role, 'ADMIN',
-                         "La bascule PRESTATAIRE → ADMIN devrait être autorisée.")
+        self.assertEqual(self.presta.role, User.Role.PRESTATAIRE,
+                         "La promotion vers ADMIN doit être bloquée.")
+        self.assertFalse(self.presta.is_superuser)
+        msgs = list(get_messages(resp.wsgi_request))
+        self.assertTrue(any('comptes administrateur' in str(m) for m in msgs))
 
     def test_admin_can_edit_prestataire_fields(self):
         """Admin edit : la modification de champs reste possible."""

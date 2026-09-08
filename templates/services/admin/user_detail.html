@@ -509,7 +509,8 @@
                         </div>
                         <div class="mb-3">
                             <label class="small text-muted fw-700 d-block mb-1">Expérience</label>
-                            <span class="badge bg-soft-indigo text-indigo px-3">{{ provider_profile.get_categorie_experience_display }}</span>
+                            <span class="fw-800 text-dark">{{ provider_profile.experience_years }} an{{ provider_profile.experience_years|pluralize }}</span>
+                            <span class="badge bg-soft-indigo text-indigo px-3 ms-2">{{ provider_profile.get_categorie_experience_display }}</span>
                         </div>
                         <div>
                             <label class="small text-muted fw-700 d-block mb-1">Compétences</label>

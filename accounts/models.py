@@ -7,6 +7,7 @@ from django.db import models
 from django.utils import timezone
 
 from services.models import Competence
+from .fields import UnboundedFileField, UnboundedImageField
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -23,7 +24,7 @@ class User(AbstractUser):
     # Contact et paiement 
     phone_verified = models.BooleanField(default=False, verbose_name="Téléphone vérifié")
     phone_verification_code = models.CharField(max_length=6, blank=True, verbose_name="Code de vérification téléphone")
-    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, max_length=500)
+    avatar = UnboundedImageField(upload_to='avatars/', null=True, blank=True)
     bio = models.TextField(blank=True, verbose_name="Biographie")
     email_verified = models.BooleanField(default=True)
     verification_code = models.CharField(max_length=128, blank=True)
@@ -121,13 +122,13 @@ class ClientProfile(models.Model):
     budget_avg = models.PositiveIntegerField(null=True, blank=True, verbose_name="Budget moyen (FCFA)")
     quartier = models.ForeignKey('services.Quartier', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Quartier")
     region_obj = models.ForeignKey('services.Region', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Région (Mali)")
-    identity_document_cni = models.FileField(
+    identity_document_cni = UnboundedFileField(
         upload_to='client_identities/cni/',
         blank=True,
         null=True,
         verbose_name="Carte d'identité"
     )
-    identity_document_autre = models.FileField(
+    identity_document_autre = UnboundedFileField(
         upload_to='client_identities/autre/',
         blank=True,
         null=True,
@@ -183,6 +184,9 @@ class ProviderProfile(models.Model):
     ], default='journee', verbose_name="Horaires préférés")
     
     # Expérience et statistiques
+    # categorie_experience est dérivée automatiquement de experience_years à
+    # chaque sauvegarde (voir save()) : le badge affiché côté admin et les
+    # filtres clients correspondent toujours aux années saisies.
     categorie_experience = models.CharField(max_length=50, choices=[
         ('junior', 'Junior (0-2 ans)'),
         ('intermediaire', 'Intermédiaire (2-5 ans)'),
@@ -200,13 +204,36 @@ class ProviderProfile(models.Model):
     total_earned_fcfa = models.IntegerField(default=0, verbose_name="Total gagné en FCFA")
     
     # Fichiers
-    cv_file = models.FileField(upload_to='cvs/', blank=True, null=True, verbose_name="CV (fichier)")
-    identity_document = models.ImageField(
+    cv_file = UnboundedFileField(upload_to='cvs/', blank=True, null=True, verbose_name="CV (fichier)")
+    identity_document = UnboundedImageField(
         upload_to='provider_identities/',
         blank=False,
         null=True,
         verbose_name="Pièce d'identité (Carte nationale / Passeport)"
     )
+
+    @staticmethod
+    def derive_categorie_experience(years):
+        """Catégorie d'expérience correspondant à un nombre d'années.
+
+        junior 0-2 · intermédiaire 2-5 · senior 5-10 · expert 10+.
+        Utilisée par save() pour garder categorie_experience synchronisée
+        avec experience_years (même logique que les commandes de seed).
+        """
+        if years <= 2:
+            return 'junior'
+        if years <= 5:
+            return 'intermediaire'
+        if years <= 10:
+            return 'senior'
+        return 'expert'
+
+    def save(self, *args, **kwargs):
+        # Synchronise toujours la catégorie avec les années saisies.
+        self.categorie_experience = self.derive_categorie_experience(
+            self.experience_years or 0
+        )
+        super().save(*args, **kwargs)
 
     @property
     def is_available(self):
@@ -230,7 +257,7 @@ class Education(models.Model):
     etablissement = models.CharField(max_length=200, verbose_name="Établissement")
     annee_obtention = models.PositiveIntegerField(verbose_name="Année d'obtention")
     mention = models.CharField(max_length=100, blank=True, verbose_name="Mention")
-    photo = models.ImageField(
+    photo = UnboundedImageField(
         upload_to='educations/',
         blank=True,
         null=True,

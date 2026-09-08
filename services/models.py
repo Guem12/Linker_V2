@@ -14,6 +14,8 @@ Chaque modèle représente une table en base de données.
 """
 from django.db import models
 from django.conf import settings
+
+from accounts.fields import UnboundedFileField, UnboundedImageField
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -304,7 +306,7 @@ class ServiceRequest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN, db_index=True)
-    attachment = models.FileField(upload_to='requests/attachments/', null=True, blank=True, verbose_name="Pièce jointe")
+    attachment = UnboundedFileField(upload_to='requests/attachments/', null=True, blank=True, verbose_name="Pièce jointe")
     completed_at = models.DateTimeField(null=True, blank=True, verbose_name="Date de fin de mission")
 
     @property
@@ -372,7 +374,7 @@ class Portfolio(models.Model):
     provider = models.ForeignKey('accounts.ProviderProfile', on_delete=models.CASCADE, related_name='portfolio_items')
     title = models.CharField(max_length=200, verbose_name="Titre du projet")
     description = models.TextField(verbose_name="Description de la réalisation")
-    image = models.ImageField(upload_to='portfolio/', null=True, blank=True, verbose_name="Image de présentation")
+    image = UnboundedImageField(upload_to='portfolio/', null=True, blank=True, verbose_name="Image de présentation")
     link = models.URLField(null=True, blank=True, verbose_name="Lien externe (optionnel)")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -657,7 +659,7 @@ class Message(models.Model):
         related_name='sent_messages'
     )
     content = models.TextField()
-    attachment = models.FileField(upload_to='messages/attachments/', null=True, blank=True, verbose_name="Pièce jointe")
+    attachment = UnboundedFileField(upload_to='messages/attachments/', null=True, blank=True, verbose_name="Pièce jointe")
     is_read = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
@@ -783,7 +785,7 @@ class PortfolioItem(models.Model):
     )
     title = models.CharField(max_length=200, verbose_name="Titre du projet")
     description = models.TextField(verbose_name="Description")
-    image = models.ImageField(upload_to='portfolio/', verbose_name="Image du projet")
+    image = UnboundedImageField(upload_to='portfolio/', verbose_name="Image du projet")
     project_url = models.URLField(blank=True, verbose_name="URL du projet")
     completion_date = models.DateField(verbose_name="Date de completion")
     tags = models.CharField(
@@ -1195,7 +1197,7 @@ class DisputeEvidence(models.Model):
         on_delete=models.CASCADE,
         related_name='dispute_evidences'
     )
-    file = models.FileField(upload_to='disputes/evidences/')
+    file = UnboundedFileField(upload_to='disputes/evidences/')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -1217,7 +1219,7 @@ class Delivery(models.Model):
         related_name='deliveries_made',
         verbose_name="Prestataire"
     )
-    file = models.FileField(upload_to='deliveries/', verbose_name="Fichier livré")
+    file = UnboundedFileField(upload_to='deliveries/', verbose_name="Fichier livré")
     description = models.TextField(verbose_name="Commentaires/Preuves de travail")
     created_at = models.DateTimeField(auto_now_add=True)
     is_accepted = models.BooleanField(default=False, verbose_name="Acceptée par le client")
@@ -1476,6 +1478,14 @@ class SupportTicket(models.Model):
         verbose_name = "Ticket de support"
         verbose_name_plural = "Tickets de support"
 
+    def save(self, *args, **kwargs):
+        # Horodate la résolution/clôture (utilisé par les stats SLA).
+        if self.status in (self.Status.RESOLVED, self.Status.CLOSED) and not self.resolved_at:
+            self.resolved_at = timezone.now()
+        elif self.status not in (self.Status.RESOLVED, self.Status.CLOSED):
+            self.resolved_at = None
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"[{self.get_status_display()}] {self.subject} - {self.user.username}"
 
@@ -1530,7 +1540,7 @@ class SupportMessage(models.Model):
         on_delete=models.CASCADE
     )
     message = models.TextField()
-    attachment = models.FileField(upload_to='support/attachments/', null=True, blank=True)
+    attachment = UnboundedFileField(upload_to='support/attachments/', null=True, blank=True)
     is_admin_reply = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1838,7 +1848,7 @@ class VerificationRequest(models.Model):
         on_delete=models.CASCADE,
         related_name='verification_requests'
     )
-    document = models.FileField(
+    document = UnboundedFileField(
         upload_to='verifications/',
         verbose_name="Pièce justificative (PDF, JPG ou PNG)",
         null=True,

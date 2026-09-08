@@ -1871,6 +1871,21 @@ class AdminSupportTicketDetailView(AdminRequiredMixin, DetailView):
                 message=message_text,
                 is_admin_reply=True
             )
+            # Le ticket passe automatiquement « en cours » dès la 1re réponse
+            # de l'équipe (sinon il reste « nouveau » malgré une réponse).
+            if self.object.status == SupportTicket.Status.NEW:
+                self.object.status = SupportTicket.Status.IN_PROGRESS
+                self.object.save(update_fields=['status'])
+
+            # Notifier le propriétaire du ticket : sinon il ne voit la réponse
+            # qu'en rafraîchissant manuellement la page du ticket.
+            Notification.objects.create(
+                user=self.object.user,
+                type=Notification.NotificationType.MESSAGE_RECEIVED,
+                title='Réponse du support Linker',
+                message=f'L\'équipe support a répondu à votre ticket « {self.object.subject} ».',
+                link=reverse('support_ticket_detail', kwargs={'pk': self.object.pk}),
+            )
             messages.success(request, "Votre réponse a été envoyée.")
             
         return redirect(request.path)

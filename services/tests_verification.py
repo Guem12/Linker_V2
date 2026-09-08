@@ -295,8 +295,7 @@ class VerificationRequestFlowTest(TestCase):
         resp = self.client.get(reverse('provider_dashboard'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Complétude du profil')
-        self.assertContains(resp, 'Vérifier mon profil')
-        self.assertContains(resp, 'aucun document')
+        self.assertContains(resp, 'Vérification du compte')
 
 
 PNG_1PX = base64.b64decode(
@@ -319,7 +318,11 @@ def make_client(**kwargs):
 
 
 class ClientIdentityDocumentTest(TestCase):
-    """La pièce d'identité client est sauvegardée via le formulaire de profil."""
+    """La pièce d'identité client est sauvegardée via le formulaire de profil.
+
+    Aligné sur ClientProfileForm : les documents sont désormais séparés en
+    `identity_document_cni` (image) et `identity_document_autre` (image/PDF).
+    """
 
     def setUp(self):
         self.client_user = make_client()
@@ -332,6 +335,9 @@ class ClientIdentityDocumentTest(TestCase):
             'phone_number': '70000000',
             'city': 'Bamako',
             'country': 'Mali',
+            # Conditions de vérification client (formulaire : tous champs
+            # optionnels) : avatar + budget sont nécessaires pour être éligible.
+            'budget_avg': '50000',
         }
         data.update(extra)
         return self.client.post(reverse('profile_edit'), data)
@@ -339,11 +345,12 @@ class ClientIdentityDocumentTest(TestCase):
     def test_upload_piece_identite_sauvee_et_eligibilite_admin(self):
         self.client.force_login(self.client_user)
         resp = self._post_profile(
-            identity_document=SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png'),
+            identity_document_cni=SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png'),
         )
         self.assertRedirects(resp, reverse('profile_edit'))
         self.client_user.refresh_from_db()
-        self.assertTrue(self.client_user.client_profile.identity_document)
+        profile = ClientProfile.objects.get(user=self.client_user)
+        self.assertTrue(profile.identity_document_cni)
 
         from services.utils import compute_verification_eligibility
         eligibility = compute_verification_eligibility(self.client_user)
@@ -352,18 +359,21 @@ class ClientIdentityDocumentTest(TestCase):
     def test_upload_fichier_invalide_refuse(self):
         self.client.force_login(self.client_user)
         resp = self._post_profile(
-            identity_document=SimpleUploadedFile('cni.txt', b'pas une image', content_type='text/plain'),
+            identity_document_cni=SimpleUploadedFile('cni.txt', b'pas une image', content_type='text/plain'),
         )
+        # Le formulaire est ré-affiché avec l'erreur (pas de redirection).
         self.assertEqual(resp.status_code, 200)
         self.client_user.refresh_from_db()
-        self.assertFalse(self.client_user.client_profile.identity_document)
+        profile = ClientProfile.objects.get(user=self.client_user)
+        self.assertFalse(profile.identity_document_cni)
 
     def test_sans_upload_la_piece_reste_inchangee(self):
         self.client.force_login(self.client_user)
         resp = self._post_profile()
         self.assertRedirects(resp, reverse('profile_edit'))
         self.client_user.refresh_from_db()
-        self.assertFalse(self.client_user.client_profile.identity_document)
+        profile = ClientProfile.objects.get(user=self.client_user)
+        self.assertFalse(profile.identity_document_cni)
 
 
 class AdminVerificationQueueTest(TestCase):
@@ -444,7 +454,8 @@ class ClientVerificationRequestTest(TestCase):
         self.admin = make_admin()
         self.eligible_client = make_client(username='cli_elig')
         profile, _ = ClientProfile.objects.get_or_create(user=self.eligible_client)
-        profile.identity_document = SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png')
+        profile.identity_document_cni = SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png')
+        profile.budget_avg = 50000
         profile.save()
         self.incomplete_client = make_client(username='cli_incomplet')
 

@@ -1,21 +1,40 @@
-django
-psycopg2-binary
-python-decouple
-Pillow
+# Versions épinglées sur l'environnement virtuel (.venv) du projet.
+# Ne pas mettre à jour sans tester : généré depuis `pip list --format=freeze`.
+
+# ── Framework principal ──────────────────────────────────────
+# Épinglé : le Python global de la machine a Django 4.2.16 installé —
+# lancer le projet avec le mauvais interpréteur casse tout.
+django==5.2.17
+
+# ── Base de données ──────────────────────────────────────────
+psycopg2-binary==2.9.12
+
+# ── Divers ───────────────────────────────────────────────────
+python-decouple==3.8
+Pillow==12.3.0
+requests==2.34.2
+whitenoise==6.12.0
+
+# ── Temps réel (ASGI / Channels) ─────────────────────────────
 channels==4.0.0
 channels-redis==4.1.0
 daphne==4.0.0
+
+# ── Tâches de fond / cache ───────────────────────────────────
 celery==5.3.4
 redis==5.0.1
-django-widget-tweaks
-django-filter
-django-redis
-requests
-weasyprint
-xhtml2pdf
-whitenoise
+django-redis==7.0.0
 
-django-crispy-forms
-crispy-bootstrap5
-gunicorn
-uvicorn[standard]
+# ── Formulaires / filtres ────────────────────────────────────
+django-widget-tweaks==1.5.1
+django-filter==26.1
+django-crispy-forms==2.7
+crispy-bootstrap5==2026.3
+
+# ── PDF ──────────────────────────────────────────────────────
+weasyprint==69.0
+xhtml2pdf==0.2.17
+
+# ── Serveurs de production (Linux uniquement) ────────────────
+gunicorn==26.0.0
+uvicorn[standard]==0.52.3
