@@ -12,10 +12,12 @@
     margin-bottom: -4rem;
 }
 
-/* ★ Garder le bleu en mode sombre */
+/* ★ Mode sombre : hero en slate (cohérent avec les surfaces sombres du thème) */
 body.dark-mode .role-prestataire .offer-hero,
 body.dark-mode .offer-hero {
-    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
 .offer-hero::after {
@@ -31,7 +33,7 @@ body.dark-mode .offer-hero {
 }
 
 body.dark-mode .offer-hero::after {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(59, 130, 246, 0.12);
 }
 
 /* Badges dans le hero */
@@ -86,14 +88,15 @@ body.dark-mode .offer-card-main {
     color: white;
     border-radius: 24px;
     padding: 2rem;
-    box-shadow: 0 15px 35px rgba(4, 120, 87, 0.35);
+    box-shadow: 0 15px 35px rgba(37, 99, 235, 0.25);
 }
 
-/* ★ FORCE la pricing card en slate en mode sombre */
+/* ★ Mode sombre : pricing card en slate, accent bleu, CTA bleu vif contrasté */
 body.dark-mode .role-prestataire .pricing-card,
 body.dark-mode .pricing-card {
-    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
-    box-shadow: 0 15px 35px rgba(4, 120, 87, 0.35);
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
 }
 
 .feature-item {
@@ -113,8 +116,8 @@ body.dark-mode .pricing-card {
 }
 
 body.dark-mode .feature-item i {
-    background: rgba(255, 255, 255, 0.15);
-    color: #ffffff;
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
 }
 
 .provider-box {
@@ -144,7 +147,7 @@ body.dark-mode .provider-box {
 
 .btn-order:hover {
     transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(4, 120, 87, 0.3);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
     background: #1d4ed8;
     color: #ffffff !important;
 }
@@ -156,7 +159,7 @@ body.dark-mode .btn-order {
 
 body.dark-mode .btn-order:hover {
     background: #1d4ed8 !important;
-    box-shadow: 0 8px 20px rgba(4, 120, 87, 0.3);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5);
     color: #ffffff !important;
 }
 

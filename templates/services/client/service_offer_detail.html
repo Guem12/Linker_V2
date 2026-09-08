@@ -12,7 +12,7 @@
 {% block extra_css %}
 
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/cl_service_offer_detail.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/cl_service_offer_detail.css' %}?v=9">
 
 {% endblock %}
 
@@ -281,30 +281,7 @@
 
     </div>
 
-</div>
-
-{% endblock %}
-
-{% block extra_js %}
-<script>
-// Forcer le fond slate en mode sombre (bypass CSS specificity de dashboard.css)
-(function() {
-    const isDark = document.documentElement.classList.contains('dark-mode') 
-        || document.body.classList.contains('dark-mode');
-    if (!isDark) return;
-
-    const slateGradient = 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
-
-    // Hero
-    const hero = document.querySelector('.offer-hero');
-    if (hero) hero.style.background = slateGradient;
-
-    // Pricing card
-    const pricing = document.querySelector('.pricing-card');
-    if (pricing) pricing.style.background = slateGradient;
-})();
-</script>
-{% endblock %}
+</div>{% endblock %}
 
 
 

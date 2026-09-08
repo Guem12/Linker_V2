@@ -128,7 +128,7 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
             pending_actions.append({
                 'icon': 'fa-inbox',
                 'label': f"Aucune proposition pour « {(req.title[:27] + '...') if len(req.title) > 30 else req.title} »",
-                'url': f'/services/client/proposals/{req.id}/',
+                'url': reverse('client_proposals', args=[req.id]),
                 'color': '#f59e0b',
                 'type': 'warning'
             })
@@ -145,7 +145,7 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
             pending_actions.append({
                 'icon': 'fa-star',
                 'label': f"Laisser un avis pour « {(req.title[:27] + '...') if len(req.title) > 30 else req.title} »",
-                'url': f'/services/client/proposals/{req.id}/',
+                'url': reverse('client_review_create', args=[req.id]),
                 'color': '#3b82f6',
                 'type': 'success'
             })
@@ -1620,7 +1620,7 @@ Veuillez examiner ce signalement dans l'administration.
             type=Notification.NotificationType.REQUEST_UPDATED,
             title='Problème signalé',
             message=f'Votre signalement "{form.instance.title}" a été transmis à notre équipe d\'administrateurs.',
-            link=f'/services/client/issue/{form.instance.id}/'
+            link=reverse('client_issue_detail', args=[form.instance.id])
         )
         
         messages.success(
