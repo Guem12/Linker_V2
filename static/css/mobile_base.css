@@ -1,0 +1,133 @@
+/* =====================================================================
+   mobile_base.css — couche responsive partagée (toutes les pages)
+   Chargée EN DERNIER par base.html, user_dashboard_base.html et
+   admin_base.html. Complète les règles existantes (les 3 bases gèrent
+   déjà le sidebar off-canvas ≤ 991px) sans toucher au design desktop.
+   ===================================================================== */
+
+/* ---- Garde-fou global : aucun scroll horizontal parasite ------------
+   `clip` (et non hidden) n'interrompt pas le scroll ancêtre ni
+   position: sticky. Corrige à la source tout élément absolu ou enfant
+   flex trop large, où qu'il soit dans la page. */
+html, body {
+    overflow-x: clip;
+}
+
+/* Les images et médias ne peuvent jamais déborder de leur conteneur */
+img, video, iframe, canvas, svg {
+    max-width: 100%;
+}
+
+/* Blocs de code longs → scroll interne au lieu de casser la page */
+pre, code {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------------
+   ≤ 991px — tablette : grilles à 3-4 colonnes fixes trop denses
+   --------------------------------------------------------------------- */
+@media (max-width: 991px) {
+
+    /* Comparaison prestataires : 4 tuiles → 2 (lisible en tablette) */
+    .winner-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* Cercles de performance 3 colonnes → 3 mais plus compacts */
+    .perf-grid { gap: 6px; }
+}
+
+/* ---------------------------------------------------------------------
+   ≤ 767px — téléphone
+   --------------------------------------------------------------------- */
+@media (max-width: 767px) {
+
+    /* --- Grilles à colonnes fixes : passage en 1-2 colonnes --------- */
+    .winner-stats,
+    .perf-grid,
+    .edu-stats,
+    .method-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cycle-toggle {
+        grid-template-columns: 1fr;      /* mensuel / annuel empilés */
+    }
+
+    /* --- Enfants flex qui refusent de rétrécir ---------------------- */
+    .d-flex > * {
+        min-width: 0;
+    }
+
+    /* Lignes d'actions (en-têtes de cartes, listes) : retour à la ligne
+       au lieu de pousser la page en largeur */
+    .hd-actions,
+    .d-flex.flex-row.gap-2,
+    .d-flex.flex-row.gap-3 {
+        flex-wrap: wrap;
+    }
+
+    /* --- Formulaires : champs pleine largeur, boutons empilés ------- */
+    .row > [class*="col-"] {
+        min-width: 0;
+    }
+
+    .form-control,
+    .form-select {
+        font-size: 16px;   /* 16px = iOS ne zoome pas au focus */
+    }
+
+    .btn-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .btn-group > .btn {
+        flex: 1 1 auto;
+    }
+
+    /* --- Tableaux hors dashboards : scroll interne garanti ---------- */
+    /* (les dashboards ont déjà leurs règles min-width/scroll dans
+       dashboard.css et admin_base.css — on ne les contredit pas) */
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    table:not(.table) {
+        display: block;
+        overflow-x: auto;
+    }
+
+    /* --- Divers ------------------------------------------------------ */
+    /* Les modales plein écran débordent rarement mais leurs pieds de
+       page à 3 boutons oui */
+    .modal-footer {
+        flex-wrap: wrap;
+    }
+    .modal-footer > * {
+        flex: 1 1 auto;
+    }
+
+    /* Pagination qui déborde (beaucoup de pages) */
+    .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   ≤ 480px — petits téléphones : une seule colonne partout où c'était 2
+   --------------------------------------------------------------------- */
+@media (max-width: 480px) {
+
+    .winner-stats,
+    .perf-grid,
+    .edu-stats,
+    .method-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)); /* compact mais lisible */
+    }
+
+    /* Boutons pleine largeur dans les en-têtes de cartes */
+    .card .btn:not(.btn-sm):not(.btn-icon):not(.hd-btn) {
+        max-width: 100%;
+    }
+}

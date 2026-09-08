@@ -1768,6 +1768,7 @@ body.dark-mode .btn-light:hover,
         }
     </style>
     {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/mobile_base.css' %}?v=1">
 </head>
 <body data-user-id="{% if request.user.is_authenticated %}{{ request.user.id }}{% endif %}" data-theme="{% if prefs %}{{ prefs.theme }}{% else %}light{% endif %}" data-lang="{% if prefs %}{{ prefs.langue }}{% else %}fr{% endif %}" class="{% block body_class %}has-main-navbar{% endblock %}">
 
@@ -1989,8 +1990,8 @@ body.dark-mode .btn-light:hover,
                 </div>
                 <div class="col-md-4 text-center mb-3 mb-md-0">
                     <div class="d-flex justify-content-center flex-wrap gap-3">
-                        <a href="{% url 'terms' %}" class="text-decoration-none text-white opacity-75 hover-opacity-100 small">Conditions</a>
-                        <a href="{% url 'privacy' %}" class="text-decoration-none text-white opacity-75 hover-opacity-100 small">Confidentialité</a>
+                        <a href="{% url 'terms' %}" class="text-decoration-none small" style="color:#f8fafc;">Conditions</a>
+                        <a href="{% url 'privacy' %}" class="text-decoration-none small" style="color:#f8fafc;">Confidentialité</a>
                     </div>
                 </div>
                 <div class="col-md-4 text-center text-md-end">
