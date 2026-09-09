@@ -4,7 +4,7 @@ from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch, OuterRef, Subquery
+from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch, OuterRef, Subquery, F
 from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, ClientReview, Notification, Conversation, Region, Favorite, Wallet, Message
 from accounts.models import User, Education
 from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, ClientReviewForm, ReviewReplyForm, EducationForm, VerificationRequestForm
@@ -27,12 +27,16 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         
         # 1. Statistiques de performance (Réputation et volume de travail)
         # Une SEULE requête d'agrégation remplace 5 COUNT/AVG séparés.
+        # Le quota du mois est calculé dans la MÊME agrégation (Count filtré)
+        # plutôt que par un COUNT séparé plus bas.
+        first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         proposal_stats = Proposal.objects.filter(provider=user).aggregate(
             total=Count('id'),
             accepted=Count('id', filter=Q(status='accepted')),
             pending=Count('id', filter=Q(status='pending')),
             completed=Count('id', filter=Q(status='accepted', service_request__status='terminee')),
             avg_price=Avg('price_fcfa', filter=Q(status='accepted')),
+            this_month=Count('id', filter=Q(created_at__gte=first_day)),
         )
         total_proposals = proposal_stats['total'] or 0
         accepted_proposals = proposal_stats['accepted'] or 0
@@ -72,22 +76,19 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         
         # 4b. Avis en attente de révélation (Blind Review) — déjà comptés dans review_stats
         
-        # 5. Workflow opérationnel : missions en cours d'exécution ou terminées mais non évaluées
+        # 5. Workflow opérationnel : missions en cours d'exécution ou terminées mais
+        #    non évaluées. UNE SEULE requête alimente les deux blocs du template :
+        #    current_missions (toutes) et completed_missions_to_review (sous-ensemble
+        #    « terminee », trié en premier). Le template exclut lui-même les évaluées.
         context['current_missions'] = Proposal.objects.filter(
             Q(service_request__status='en_cours') | 
             Q(service_request__status='terminee', service_request__client_evaluation__isnull=True),
             provider=user, 
             status='accepted'
-        ).select_related('service_request', 'service_request__client')
-
-        # Missions terminées en attente d'évaluation
-        context['completed_missions_to_review'] = Proposal.objects.filter(
-            provider=user,
-            status='accepted',
-            service_request__status='terminee'
-        ).exclude(
-            service_request__client_evaluation__isnull=False
-        ).select_related('service_request', 'service_request__client')
+        ).select_related('service_request', 'service_request__client').order_by(
+            F('service_request__status').asc(), '-service_request__updated_at'
+        )
+        context['completed_missions_to_review'] = context['current_missions']
 
         # 6. Missions disponibles avec système de tri (Pour vous, Mieux payées, Plus récentes)
         sort_by = self.request.GET.get('sort', 'relevant')
@@ -131,12 +132,19 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
             else:
                 available_qs = available_qs.annotate(matching_skills=Count('id')).order_by('-created_at')
 
-        # Vérifier si au moins une mission correspond aux compétences
+        # Vérifier si au moins une mission correspond aux compétences.
+        # Pour le tri par pertinence, inutile d'une requête EXISTS : la liste est
+        # déjà triée par matching_skills descendant — le 1er élément suffit.
         has_matching = False
         if has_competences:
-            has_matching = available_qs.filter(matching_skills__gt=0).exists()
-
-        context['available_missions'] = available_qs[:6] # 6 pour une grille 3 colonnes parfaite
+            if sort_by == 'relevant':
+                missions_list = list(available_qs[:6]) # 6 pour une grille 3 colonnes parfaite
+                context['available_missions'] = missions_list
+                has_matching = bool(missions_list) and missions_list[0].matching_skills > 0
+            else:
+                has_matching = available_qs.filter(matching_skills__gt=0).exists()
+        if 'available_missions' not in context:
+            context['available_missions'] = available_qs[:6]
         context['current_sort'] = sort_by
         context['has_matching_missions'] = has_matching
 
@@ -144,11 +152,10 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         wallet, _ = Wallet.objects.get_or_create(user=user)
         context['wallet'] = wallet
         
-        # Calcul de l'utilisation du quota de candidatures
+        # Quota de candidatures : réutilise le compte du mois déjà calculé
+        # dans l'agrégation principale (pas de COUNT supplémentaire).
         from .models import Subscription
-        from django.utils import timezone
-        first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        proposal_count = Proposal.objects.filter(provider=user, created_at__gte=first_day).count()
+        proposal_count = proposal_stats['this_month'] or 0
         
         active_sub = Subscription.objects.filter(
             user=user, is_active=True, end_date__gt=timezone.now()
@@ -164,8 +171,12 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         }
 
         # 8. Complétude du profil (étape 1 de la grille de vérification)
+        # Le comptage de compétences est passé (déjà chargées en tête de vue) :
+        # la fonction n'exécute plus son COUNT redondant.
         from .utils import compute_provider_profile_completeness
-        completeness, missing_items = compute_provider_profile_completeness(user)
+        completeness, missing_items = compute_provider_profile_completeness(
+            user, competence_count=len(profile_competence_ids)
+        )
         context['profile_completeness'] = completeness
         context['profile_missing_items'] = missing_items
 

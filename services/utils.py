@@ -233,11 +233,14 @@ def compute_verification_eligibility(user):
     return {'eligible': eligible, 'conditions': conditions}
 
 
-def compute_provider_profile_completeness(user):
+def compute_provider_profile_completeness(user, competence_count=None):
     """
     Score de complétude du profil prestataire (0-100), étape 1 de la grille de
     vérification. Retourne (score, missing_items) où missing_items est une
     liste de dicts {label, url, icon} pour afficher la checklist sur le dashboard.
+
+    competence_count : optionnel — nombre de compétences déjà connu par l'appelant
+    (évite une requête COUNT redondante quand il vient de les charger) ; None = compter.
     """
     from .models import PortfolioItem
 
@@ -284,12 +287,15 @@ def compute_provider_profile_completeness(user):
         else:
             add_missing('Ajouter votre titre professionnel', reverse('profile_edit'), 'fa-briefcase')
 
-        if profile.competence_principale:
+        # _id : l'identifiant est déjà chargé avec le profil, pas de requête FK
+        if profile.competence_principale_id:
             score += 10
         else:
             add_missing('Choisir votre compétence principale', reverse('profile_edit'), 'fa-star')
 
-        if profile.competences.count() >= 3:
+        if competence_count is None:
+            competence_count = profile.competences.count()
+        if competence_count >= 3:
             score += 10
         else:
             add_missing('Ajouter au moins 3 compétences', reverse('profile_edit'), 'fa-list-check')

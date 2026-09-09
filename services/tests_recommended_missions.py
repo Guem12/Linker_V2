@@ -127,15 +127,20 @@ class TestRecommendedMissions(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_02_available_missions_in_context(self):
-        """Les missions disponibles sont dans le contexte"""
+        """Les missions disponibles sont triées par pertinence (matching)"""
         self.client.force_login(self.provider)
         resp = self.client.get(reverse('provider_dashboard'))
         self.assertIn('available_missions', resp.context)
-        # Seules les missions avec compétences correspondantes sont affichées
+        # Toutes les missions ouvertes sont proposées, triées par nombre de
+        # correspondances décroissant (depuis la refonte UI/UX 492d8da) :
         # mission1 a [python, django] = 2 correspondances
         # mission3 a [python] = 1 correspondance
-        # mission2 a [javascript] = 0 correspondances (exclue)
-        self.assertEqual(len(resp.context['available_missions']), 2)
+        # mission2 a [javascript] = 0 correspondance (dernière)
+        missions = list(resp.context['available_missions'])
+        self.assertEqual(len(missions), 3)
+        self.assertEqual([m.id for m in missions], [self.mission1.id, self.mission3.id, self.mission2.id])
+        # Un flag signale qu'au moins une mission correspond aux compétences
+        self.assertTrue(resp.context['has_matching_missions'])
 
     def test_03_exclude_applied_missions(self):
         """Les missions où le prestataire a déjà postulé sont exclues"""
@@ -152,12 +157,13 @@ class TestRecommendedMissions(TestCase):
         self.client.force_login(self.provider)
         resp = self.client.get(reverse('provider_dashboard'))
         
-        # La mission1 ne devrait plus apparaître
-        missions = resp.context['available_missions']
+        # La mission1 (déjà postulée) ne doit plus apparaître
+        missions = list(resp.context['available_missions'])
         mission_ids = [m.id for m in missions]
         self.assertNotIn(self.mission1.id, mission_ids)
-        # Seule mission3 reste (python)
-        self.assertEqual(len(missions), 1)
+        # mission3 (1 correspondance) avant mission2 (0 correspondance)
+        self.assertEqual([m.id for m in missions], [self.mission3.id, self.mission2.id])
+        self.assertTrue(resp.context['has_matching_missions'])
 
     def test_04_sort_by_budget(self):
         """Le tri par budget fonctionne"""
