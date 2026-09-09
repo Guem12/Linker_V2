@@ -607,6 +607,15 @@ class Subscription(models.Model):
     start_date = models.DateTimeField(auto_now_add=True)
     end_date = models.DateTimeField(verbose_name="Date de fin")
     is_active = models.BooleanField(default=True, verbose_name="Actif")
+
+    class Meta:
+        # Consulté à chaque dashboard (quota) et stats admin : filtre
+        # user + is_active, tri par date de début desc.
+        indexes = [
+            models.Index(fields=['user', 'is_active'], name='idx_sub_user_active'),
+            models.Index(fields=['is_active', '-start_date'], name='idx_sub_active_start'),
+        ]
+
     def is_valid(self):
         return self.is_active and self.end_date > timezone.now()
 
@@ -665,6 +674,11 @@ class Message(models.Model):
 
     class Meta:
         ordering = ['created_at'] # Chronologie des messages
+        # Sous-requête « dernier message de la conversation » (listes de
+        # conversations) : filtre conversation + tri created_at desc.
+        indexes = [
+            models.Index(fields=['conversation', '-created_at'], name='idx_msg_conv_date'),
+        ]
 
     def __str__(self):
         return f"Message de {self.sender.username} - {self.created_at}"
@@ -1417,6 +1431,11 @@ class ClientReview(models.Model):
         ordering = ['-created_at']
         verbose_name = "Évaluation Client"
         verbose_name_plural = "Évaluations Clients"
+        # Dashboard client : filtres (client, is_public). Le prestataire est
+        # couvert par l'index natif de la FK.
+        indexes = [
+            models.Index(fields=['client', 'is_public'], name='idx_creview_client_pub'),
+        ]
 
     def __str__(self):
         return f"{self.provider.username} → {self.client.username} ({self.rating}/5)"

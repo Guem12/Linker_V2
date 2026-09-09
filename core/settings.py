@@ -27,8 +27,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-h)ag_0(2d&=lrohcz%l=uhdgcsk-9t-22*rl^ru#-z^x4p+npp')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# ---------------------------------------------------------------------------
+# MODE DEBUG
+# ---------------------------------------------------------------------------
+# Défaut : True (développement local). En production, définir DEBUG=False
+# dans l'environnement (variable d'environnement système, pas dans .env).
+#
+# Quand DEBUG=False, Django applique automatiquement via ce fichier :
+#   - service des fichiers média désactivé dans core/urls.py (à faire par
+#     le serveur web : nginx `location /media/`, ou WhiteNoise pour /static/) ;
+#   - EMAIL_BACKEND = SMTP réel (MAIL_HOST, MAIL_USERNAME, ...) ;
+#   - CSRF_COOKIE_SECURE / SESSION_COOKIE_SECURE = True (HTTPS requis) ;
+#   - en-têtes de sécurité production (SECURE_PROXY_SSL_HEADER, ...).
+#
+# ATTENTION avec DEBUG=False :
+#   1. ALLOWED_HOSTS doit contenir le domaine réel ;
+#   2. lancer `python manage.py collectstatic` (WhiteNoise sert /static/) ;
+#   3. les erreurs 500 ne s'affichent plus : consulter logs/ et les emails
+#      ADMINS (voir LOGGING en bas de fichier).
+# ---------------------------------------------------------------------------
+DEBUG = os.getenv('DEBUG', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 
@@ -77,7 +95,8 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
+        # APP_DIRS laissé à False : les loaders ci-dessous incluent
+        # explicitement app_dirs.Loader.
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
@@ -87,6 +106,15 @@ TEMPLATES = [
                 'django.template.context_processors.media',
                 'services.context_processors.admin_stats',
                 'services.context_processors.user_notifications',
+            ],
+            # Performance : les templates compilés sont mis en cache mémoire
+            # (le loader filesystem/app_dirs par défaut relit et recompile
+            # chaque template à chaque rendu — coût considérable en prod).
+            'loaders': [
+                ('django.template.loaders.cached.Loader', [
+                    'django.template.loaders.filesystem.Loader',
+                    'django.template.loaders.app_directories.Loader',
+                ]),
             ],
         },
     },
@@ -193,6 +221,7 @@ CHANNEL_LAYERS = {
 # Cache Configuration (Redis)
 
 if importlib.util.find_spec('django_redis'):
+    _REDIS_AVAILABLE = importlib.util.find_spec('django_redis') is not None
     CACHES = {
         "default": {
             "BACKEND": "django_redis.cache.RedisCache",
@@ -202,9 +231,15 @@ if importlib.util.find_spec('django_redis'):
             }
         }
     }
+    # Sessions en cache Redis : évite 1 lecture + 1 écriture SQL par requête.
+    # Le cache "sessions" tombe automatiquement sur la DB si la clé n'y est
+    # plus (write-through), donc aucun risque de déconnexion générale.
+    SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+    SESSION_CACHE_ALIAS = "default"
 else:
     # Fallback: cache en mémoire du process (fonctionne sans Redis, essentiel
     # pour la présence en ligne type WhatsApp)
+    _REDIS_AVAILABLE = False
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -415,6 +450,9 @@ if 'test' in sys.argv:
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         }
     }
+    # En test, sessions DB classiques (pas de dépendance au cache Redis
+    # local, comptages de requêtes déterministes dans les tests).
+    SESSION_ENGINE = "django.contrib.sessions.backends.db"
     CELERY_TASK_ALWAYS_EAGER = True
     CELERY_BROKER_URL = 'memory://'
     CELERY_RESULT_BACKEND = 'cache+memory://'
@@ -423,6 +461,12 @@ if 'test' in sys.argv:
 
 
 CELERY_BEAT_SCHEDULE = {
+    # Purge des sessions expirées (django_session) : la table sinon grossit
+    # indéfiniment et ralentit les lookups de session. Chaque nuit à 3h30.
+    'purge-expired-sessions-nightly': {
+        'task': 'services.tasks.purge_expired_sessions',
+        'schedule': crontab(hour=3, minute=30),
+    },
     'check-mission-deadlines-daily': {
         'task': 'services.email_service.check_mission_deadlines_and_alert',
         'schedule': crontab(hour=8, minute=0),  # Exécute tous les jours à 8h00
