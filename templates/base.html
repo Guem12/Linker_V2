@@ -50,6 +50,16 @@
     <link rel="stylesheet" href="{% static 'css/linker_design_system.css' %}?v=3">
     <style>
         :root {
+            /* Les contrôles natifs (date picker, selects, scrollbars, autofill)
+               suivent le mode actif, clair comme sombre. */
+            color-scheme: light;
+        }
+
+        :root.dark-mode {
+            color-scheme: dark;
+        }
+
+        :root {
             /* 🎨 Surcharge des Variables Bootstrap 5 */
             --bs-primary: #2563eb;
             --bs-primary-rgb: 37, 99, 235;

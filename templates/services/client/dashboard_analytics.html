@@ -660,7 +660,7 @@ const categoryChart = new Chart(categoryCtx, {
 
             borderWidth: 3,
 
-            borderColor: 'var(--bg-card)',
+            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#FFFFFF',
 
             borderRadius: 10,
 
@@ -854,7 +854,7 @@ function updateCategoryStats() {
 
     const percentages = categoryData.percentages || [];
 
-    const colors = ['#3b82f6', '#312E81', '#3b82f6', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16'];
+    const colors = ['var(--primary)', '#312E81', 'var(--primary)', 'var(--accent)', 'var(--danger)', '#8B5CF6', '#06B6D4', '#84CC16'];
 
     
 

@@ -248,7 +248,7 @@
                         <!-- Left: Provider -->
                         <div class="d-flex align-items-center gap-3 mb-3 mb-md-0">
                             <div class="position-relative">
-                                <div class="avatar-container shadow-sm" style="width: 65px; height: 65px; border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                                <div class="avatar-container shadow-sm" style="width: 65px; height: 65px; border: 2px solid var(--glass-border); background: var(--primary, var(--primary));">
                                     <div class="avatar-fallback text-white" style="font-size: 1.3rem;">
                                         {% if proposal.provider.first_name and proposal.provider.last_name %}
                                             {{ proposal.provider.first_name|slice:":1"|upper }}{{ proposal.provider.last_name|slice:":1"|upper }}
@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 confirmButtonColor: "var(--primary, #6366f1)",
 
-                cancelButtonColor: "var(--danger, #ef4444)",
+                cancelButtonColor: "var(--danger, var(--bs-danger))",
 
                 confirmButtonText: "Oui, accepter l'offre",
 
@@ -436,9 +436,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 showCancelButton: true,
 
-                confirmButtonColor: "var(--danger, #ef4444)",
+                confirmButtonColor: "var(--danger, var(--bs-danger))",
 
-                cancelButtonColor: "var(--text-muted, #64748b)",
+                cancelButtonColor: "var(--text-muted, var(--text-muted))",
 
                 confirmButtonText: "Oui, refuser",
 
@@ -496,7 +496,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 confirmButtonColor: "var(--primary, #6366f1)",
 
-                cancelButtonColor: "var(--text-muted, #64748b)",
+                cancelButtonColor: "var(--text-muted, var(--text-muted))",
 
                 confirmButtonText: "Oui, libérer les fonds",
 

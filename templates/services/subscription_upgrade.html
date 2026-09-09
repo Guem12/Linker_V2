@@ -71,13 +71,13 @@
             <!-- Header -->
             <div class="plan-header">
                 <div class="plan-icon
-                    {% if plan.price_fcfa == 0 %}" style="background:rgba(100,116,139,0.08);color:#64748b;">
+                    {% if plan.price_fcfa == 0 %}" style="background:rgba(100,116,139,0.08);color:var(--text-muted);">
                     <i class="fa-solid fa-seedling"></i>
                     {% elif 'Business' in plan.name %}" style="background:rgba(99,102,241,0.1);color:#6366f1;">
                     <i class="fa-solid fa-building"></i>
                     {% elif plan.is_featured %}" style="background:rgba(59,130,246,0.1);color:var(--primary);">
                     <i class="fa-solid fa-rocket"></i>
-                    {% else %}" style="background:rgba(245,158,11,0.1);color:#f59e0b;">
+                    {% else %}" style="background:rgba(245,158,11,0.1);color:var(--accent);">
                     <i class="fa-solid fa-gem"></i>
                     {% endif %}
                 </div>

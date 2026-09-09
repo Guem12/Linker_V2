@@ -141,7 +141,7 @@
                     <div class="provider-name">
                         {{ provider.get_full_name|default:provider.display_name }}
                         {% if provider.is_verified_profile %}
-                            <i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Profil vérifié"></i>
+                            <i class="fa-solid fa-circle-check ms-1" style="color:var(--primary)" title="Profil vérifié"></i>
                         {% endif %}
                     </div>
                     <div class="provider-title">{{ provider.provider_profile.title|default:"Prestataire Linker"|truncatechars:40 }}</div>

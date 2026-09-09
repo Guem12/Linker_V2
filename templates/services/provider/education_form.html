@@ -64,8 +64,8 @@
                                 <div class="current-photo mb-3">
                                     {% if form.instance.is_pdf %}
                                     <a href="{{ form.instance.photo.url }}" target="_blank" rel="noopener" class="d-flex align-items-center gap-2 p-3 rounded-3 text-decoration-none" style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);">
-                                        <i class="fa-solid fa-file-pdf fa-2x" style="color:#ef4444;"></i>
-                                        <span class="fw-600" style="color:#ef4444;">Voir le PDF actuel</span>
+                                        <i class="fa-solid fa-file-pdf fa-2x" style="color:var(--bs-danger);"></i>
+                                        <span class="fw-600" style="color:var(--bs-danger);">Voir le PDF actuel</span>
                                     </a>
                                     {% else %}
                                     <img src="{{ form.instance.photo.url }}" alt="Photo du diplôme" class="img-fluid rounded-3" style="max-height: 200px; object-fit: cover;">

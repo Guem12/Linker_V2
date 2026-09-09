@@ -32,7 +32,7 @@
                     {{ form.status }}
                     
                     {% if form.errors %}
-                        <div class="alert alert-danger rounded-4 mb-4 shadow-sm border-0" style="background: rgba(239, 68, 68, 0.1); color: #b91c1c;">
+                        <div class="alert alert-danger rounded-4 mb-4 shadow-sm form-alert-danger">
                             <strong class="d-block mb-2"><i class="fa-solid fa-triangle-exclamation me-2"></i>Veuillez corriger les erreurs suivantes :</strong>
                             <ul class="mb-0 small">
                             {% for field in form %}
@@ -152,7 +152,7 @@
                             </div>
                             {# Avertissement de confidentialité (modèle Upwork) #}
                             <div class="small mt-2 p-2 rounded-3 d-flex align-items-start gap-2" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
-                                <i class="fa-solid fa-shield-halved mt-1" style="color: #d97706;"></i>
+                                <i class="fa-solid fa-shield-halved mt-1" style="color: var(--accent);"></i>
                                 <span style="color: var(--text-muted);">
                                     <strong style="color: var(--text-main);">Confidentialité :</strong> ce document sera consultable par les
                                     prestataires de la mission. N'y incluez pas de coordonnées personnelles (email, téléphone),
@@ -283,7 +283,7 @@
             if(icon) {
                 icon.className = 'fa-solid fa-file-circle-check fa-3x mb-3 text-primary';
             }
-            dropzone.style.borderColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#3b82f6';
+            dropzone.style.borderColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || 'var(--primary)';
             dropzone.style.background = 'rgba(59,130,246, 0.05)';
         }
     }

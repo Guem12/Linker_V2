@@ -20,7 +20,7 @@
   <div class="profile-header-card text-center mb-4">
 
     <!-- Avatar -->
-    <div class="profile-avatar-wrap">        <div class="profile-avatar-ring" style="background: var(--primary, #3b82f6);">
+    <div class="profile-avatar-wrap">        <div class="profile-avatar-ring" style="background: var(--primary, var(--primary));">
           {% if provider_user.avatar %}
             <img src="{{ provider_user.avatar.url }}" alt="{{ provider_user.get_full_name }}" loading="eager" style="width:100%;height:100%;object-fit:cover;">
           {% else %}
@@ -131,10 +131,10 @@
           </li>
           {% if profile and profile.flat_rate_fcfa %}
           <li>
-            <div class="info-icon" style="background:rgba(245,158,11,0.08);color:#d97706;"><i class="fa-solid fa-coins"></i></div>
+            <div class="info-icon" style="background:rgba(245,158,11,0.08);color:var(--accent);"><i class="fa-solid fa-coins"></i></div>
             <div>
               <span class="info-label">Tarif forfaitaire</span>
-              <span class="info-value" style="color:#d97706;">{{ profile.flat_rate_fcfa|fcfa }} FCFA <small style="font-weight:500;color:var(--linker-text-muted);">/ mission</small></span>
+              <span class="info-value" style="color:var(--accent);">{{ profile.flat_rate_fcfa|fcfa }} FCFA <small style="font-weight:500;color:var(--linker-text-muted);">/ mission</small></span>
             </div>
           </li>
           {% endif %}
@@ -282,7 +282,7 @@
             {% if edu.photo %}
             {% if edu.is_pdf %}
             <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Ouvrir le PDF" style="width:56px;height:56px;border-radius:12px;overflow:hidden;flex-shrink:0;border:2px solid var(--glass-border);display:flex;align-items:center;justify-content:center;background:rgba(239,68,68,0.08);text-decoration:none;">
-              <i class="fa-solid fa-file-pdf" style="font-size:1.4rem;color:#ef4444;"></i>
+              <i class="fa-solid fa-file-pdf" style="font-size:1.4rem;color:var(--bs-danger);"></i>
             </a>
             {% else %}
             <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Voir la photo du diplôme" style="width:56px;height:56px;border-radius:12px;overflow:hidden;flex-shrink:0;border:2px solid var(--glass-border);display:block;text-decoration:none;cursor:pointer;">
@@ -383,7 +383,7 @@
               <div class="review-score-big">{{ profile.reputation_score|default:"0.0" }}</div>
               <div class="d-flex justify-content-center gap-1 mt-1 mb-1">
                 {% for i in "12345" %}
-                  <i class="fa-{% if forloop.counter <= profile.reputation_score|floatformat:0|add:'0' %}solid{% else %}regular{% endif %} fa-star" style="color:#f59e0b;font-size:0.85rem;"></i>
+                  <i class="fa-{% if forloop.counter <= profile.reputation_score|floatformat:0|add:'0' %}solid{% else %}regular{% endif %} fa-star" style="color:var(--accent);font-size:0.85rem;"></i>
                 {% endfor %}
               </div>
               <small class="text-muted fw-600">Note Moyenne</small>
@@ -391,14 +391,14 @@
             <div class="col-7 col-md-8">
               {% for star, pct in review_distribution.items %}
               <div class="review-bar-row">
-                <span class="review-bar-label">{{ star }} <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span>
+                <span class="review-bar-label">{{ star }} <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span>
                 <div class="review-bar-track"><div class="review-bar-fill" style="width:{{ pct }}%;"></div></div>
                 <span class="review-bar-pct">{{ pct }}%</span>
               </div>
               {% empty %}
-              <div class="review-bar-row"><span class="review-bar-label">5 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:85%;"></div></div><span class="review-bar-pct">85%</span></div>
-              <div class="review-bar-row"><span class="review-bar-label">4 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:10%;"></div></div><span class="review-bar-pct">10%</span></div>
-              <div class="review-bar-row"><span class="review-bar-label">3 <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:5%;"></div></div><span class="review-bar-pct">5%</span></div>
+              <div class="review-bar-row"><span class="review-bar-label">5 <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:85%;"></div></div><span class="review-bar-pct">85%</span></div>
+              <div class="review-bar-row"><span class="review-bar-label">4 <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:10%;"></div></div><span class="review-bar-pct">10%</span></div>
+              <div class="review-bar-row"><span class="review-bar-label">3 <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span><div class="review-bar-track"><div class="review-bar-fill" style="width:5%;"></div></div><span class="review-bar-pct">5%</span></div>
               {% endfor %}
             </div>
           </div>
@@ -417,8 +417,8 @@
                 </div>
               </div>
               <div class="d-flex gap-1 align-items-center" style="background:rgba(245,158,11,0.1);border-radius:50px;padding:0.25rem 0.65rem;">
-                <i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.75rem;"></i>
-                <span class="fw-700" style="font-size:0.82rem;color:#d97706;">{{ review.rating }}/5</span>
+                <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.75rem;"></i>
+                <span class="fw-700" style="font-size:0.82rem;color:var(--accent);">{{ review.rating }}/5</span>
               </div>
             </div>
             <p class="mb-0" style="font-style:italic;color:var(--linker-text-main);font-size:0.88rem;">"{{ review.comment }}"</p>

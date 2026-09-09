@@ -281,3 +281,31 @@ input[type="file"]::file-selector-button {
   word-wrap: break-word;
   word-break: break-word;
 }
+
+/* ══════ MODE SOMBRE — mêmes tokens, valeurs adaptées ══════
+   La feuille reste claire par défaut ; sous :root.dark-mode (la classe est
+   basculée par base.html), chaque token prend sa valeur sombre. Les feuilles
+   et templates qui consomment var(--lnk-*) / var(--linker-*) deviennent
+   adaptatifs sans aucune retouche de leur part. */
+:root.dark-mode {
+  --lnk-bg:          #0f172a;
+  --lnk-surface:     #1e293b;
+  --lnk-border:      #334155;
+  --lnk-text:        #f1f5f9;
+  --lnk-muted:       #cbd5e1;
+  --lnk-subtle:      #94a3b8;
+  --lnk-hover:       #26334d;
+
+  --lnk-primary:     #3b82f6;
+  --lnk-primary-d:   #60a5fa;
+  --lnk-primary-l:   rgba(59, 130, 246, 0.18);
+  --lnk-primary-50:  rgba(59, 130, 246, 0.12);
+
+  --lnk-error:       #f87171;
+  --lnk-error-bg:    rgba(239, 68, 68, 0.12);
+  --lnk-error-bdr:   rgba(239, 68, 68, 0.35);
+  --lnk-warning:     #fbbf24;
+
+  --lnk-shadow:      0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.3);
+  --lnk-shadow-lg:   0 4px 12px rgba(0,0,0,0.35), 0 16px 48px rgba(0,0,0,0.35);
+}

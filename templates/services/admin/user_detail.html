@@ -209,12 +209,12 @@
         <!-- Onglets : Aperçu / Historique admin -->
         <ul class="nav nav-pills mb-4 gap-2" id="userDetailTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active rounded-pill fw-700 px-4" id="tab-overview-btn" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button" role="tab" aria-controls="tab-overview" aria-selected="true" style="background:linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); color:#fff; border:none;">
+                <button class="nav-link active rounded-pill fw-700 px-4" id="tab-overview-btn" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button" role="tab" aria-controls="tab-overview" aria-selected="true" style="background:linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); color:#fff; border:none;">
                     <i class="fas fa-id-card me-2" style="color:#fff;"></i> Aperçu
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link rounded-pill fw-700 px-4" id="tab-admin-history-btn" data-bs-toggle="pill" data-bs-target="#tab-admin-history" type="button" role="tab" aria-controls="tab-admin-history" aria-selected="false" style="background:linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); color:#fff; border:none;">
+                <button class="nav-link rounded-pill fw-700 px-4" id="tab-admin-history-btn" data-bs-toggle="pill" data-bs-target="#tab-admin-history" type="button" role="tab" aria-controls="tab-admin-history" aria-selected="false" style="background:linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); color:#fff; border:none;">
                     <i class="fas fa-scale-balanced me-2" style="color:#fff;"></i> Historique admin
                     {% if admin_history_total %}<span class="badge bg-soft-indigo text-indigo ms-1 rounded-pill">{{ admin_history_total }}</span>{% endif %}
                 </button>

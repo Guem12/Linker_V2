@@ -32,13 +32,13 @@
 
                         {% if pending_is_mine %}
                             <div class="alert rounded-3 mb-0" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
-                                <i class="fa-solid fa-info-circle me-2" style="color: #f59e0b;"></i>
+                                <i class="fa-solid fa-info-circle me-2" style="color: var(--accent);"></i>
                                 Votre demande est en attente de réponse. Sans réponse dans le délai,
                                 la mission sera automatiquement annulée et l'escrow remboursé.
                             </div>
                         {% elif can_respond %}
                             <div class="alert rounded-3 mb-0" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
-                                <i class="fa-solid fa-bell me-2" style="color: #f59e0b;"></i>
+                                <i class="fa-solid fa-bell me-2" style="color: var(--accent);"></i>
                                 L'autre partie souhaite annuler cette mission. Vous devez répondre
                                 dans le délai imparti.
                             </div>
@@ -87,7 +87,7 @@
 
                         {% if is_funded %}
                         <div class="alert rounded-3" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); color: var(--text-main);">
-                            <i class="fa-solid fa-circle-info me-2" style="color: #f59e0b;"></i>
+                            <i class="fa-solid fa-circle-info me-2" style="color: var(--accent);"></i>
                             <strong>Si la demande est acceptée</strong> (ou si aucune réponse
                             n'est donnée sous {{ response_hours }} h), les fonds séquestrés seront
                             intégralement remboursés au client.

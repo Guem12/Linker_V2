@@ -62,7 +62,7 @@
                     <div class="edu-card-photo">
                         {% if edu.is_pdf %}
                         <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Ouvrir le PDF" style="display:flex;align-items:center;justify-content:center;width:100%;height:150px;background:rgba(239,68,68,0.06);text-decoration:none;border-radius:12px 12px 0 0;">
-                            <i class="fa-solid fa-file-pdf fa-3x" style="color:#ef4444;"></i>
+                            <i class="fa-solid fa-file-pdf fa-3x" style="color:var(--bs-danger);"></i>
                         </a>
                         {% else %}
                         <a href="{{ edu.photo.url }}" target="_blank" rel="noopener" title="Voir la photo du diplôme" style="display:block;text-decoration:none;">

@@ -39,7 +39,7 @@
                     <div class="col-md-3 border-end provider-card-header d-flex align-items-center justify-content-center p-4" style="background: var(--bg-body); border-color: var(--glass-border) !important;">
                         <div class="text-center w-100">
                             <div class="position-relative d-inline-block mb-3">
-                                <div class="rounded-circle shadow-sm d-flex align-items-center justify-content-center fw-800 text-white mx-auto" style="width: 80px; height: 80px; background: var(--primary, #3b82f6); font-size: 1.8rem; border: 4px solid var(--bg-card);">
+                                <div class="rounded-circle shadow-sm d-flex align-items-center justify-content-center fw-800 text-white mx-auto" style="width: 80px; height: 80px; background: var(--primary, var(--primary)); font-size: 1.8rem; border: 4px solid var(--bg-card);">
                                     {% if proposal.provider.first_name and proposal.provider.last_name %}
                                         {{ proposal.provider.first_name|slice:":1"|upper }}{{ proposal.provider.last_name|slice:":1"|upper }}
                                     {% else %}

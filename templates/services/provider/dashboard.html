@@ -61,7 +61,7 @@
             <div class="row align-items-center g-4">
                 <div class="col-lg-7">
                     <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
+                        <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
                             <i class="fa-solid fa-shield-halved"></i>
                             <span class="verification-ping" style="position: absolute; inset: -3px; border-radius: 18px; border: 2px solid rgba(59,130,246,0.3); animation: verification-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
                         </div>
@@ -72,7 +72,7 @@
                     </div>
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="flex-grow-1 progress" style="height: 10px; border-radius: 10px; background: rgba(0,0,0,0.08);">
-                            <div class="progress-bar {% if profile_completeness >= 70 %}bg-primary{% elif profile_completeness >= 40 %}bg-warning{% else %}bg-danger{% endif %}" data-width="{{ profile_completeness|default:0 }}" style="border-radius: 10px; {% if profile_completeness >= 70 %}background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%) !important;{% endif %}"></div>
+                            <div class="progress-bar {% if profile_completeness >= 70 %}bg-primary{% elif profile_completeness >= 40 %}bg-warning{% else %}bg-danger{% endif %}" data-width="{{ profile_completeness|default:0 }}" style="border-radius: 10px; {% if profile_completeness >= 70 %}background: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%) !important;{% endif %}"></div>
                         </div>
                         <span class="fs-5 fw-900" style="color: var(--primary);">{{ profile_completeness|default:0 }}%</span>
                     </div>
@@ -80,7 +80,7 @@
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         {% for item in profile_missing_items %}
                         <a href="{{ item.url }}" class="btn btn-sm btn-light border fw-700 text-decoration-none" style="font-size: 0.72rem; border-radius: 20px; color: var(--text-muted); background: var(--bg-body); border-color: var(--glass-border) !important;">
-                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, #f59e0b);"></i> {{ item.label }}
+                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, var(--accent));"></i> {{ item.label }}
                         </a>
                         {% endfor %}
                     </div>
@@ -164,7 +164,7 @@
                     <div class="progress mb-2" style="height: 6px; border-radius: 10px; background: rgba(0,0,0,0.08);">
                         <div class="progress-bar {% if quota_proposals.percentage > 80 %}bg-danger{% else %}bg-primary{% endif %}" 
                              data-width="{{ quota_proposals.percentage|default:0|floatformat:0 }}"
-                             style="border-radius: 10px; {% if quota_proposals.percentage <= 80 %}background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%) !important;{% endif %}"></div>
+                             style="border-radius: 10px; {% if quota_proposals.percentage <= 80 %}background: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%) !important;{% endif %}"></div>
                     </div>
                     {% if quota_proposals.percentage > 85 %}
                         <a href="{% url 'subscription_upgrade' %}" class="btn btn-sm btn-link text-danger p-0 fw-800 text-decoration-none" style="font-size: 0.7rem;">
@@ -251,7 +251,7 @@
                                 <div class="flex-grow-1">
                                     <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
                                     <div class="d-flex gap-3 small fw-600 text-muted">
-                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:var(--primary)" title="Client vérifié"></i>{% endif %}</span>
                                         <span class="text-primary"><i class="fa-solid fa-coins me-1"></i> {{ proposal.price_fcfa|fcfa }} FCFA</span>
                                     </div>
                                 </div>
@@ -306,7 +306,7 @@
                                 <div class="flex-grow-1">
                                     <h6 class="fw-800 mb-1" style="color: var(--text-main);">{{ proposal.service_request.title }}</h6>
                                     <div class="d-flex gap-3 small fw-600 text-muted">
-                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:#3b82f6" title="Client vérifié"></i>{% endif %}</span>
+                                        <span><i class="fa-solid fa-user me-1"></i> {{ proposal.service_request.client.display_name }}{% if proposal.service_request.client.is_verified_profile %}<i class="fa-solid fa-circle-check ms-1" style="color:var(--primary)" title="Client vérifié"></i>{% endif %}</span>
                                         <span class="text-success"><i class="fa-solid fa-check-circle me-1"></i> Mission Terminée</span>
                                     </div>
                                 </div>
@@ -370,7 +370,7 @@
                     </div>
                 </div>
 
-                <div class="card border-0 shadow-lg p-4 rounded-4 bg-primary text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;">
+                <div class="card border-0 shadow-lg p-4 rounded-4 bg-primary text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%) !important;">
                     <div style="position: relative; z-index: 2;">
                         <h5 class="fw-900 mb-2" style="letter-spacing: -0.02em;">Boostez vos chances !</h5>
                         <p class="small opacity-90 mb-4 fw-500">Un portfolio illustré multiplie par 3 vos chances d'être sélectionné.</p>

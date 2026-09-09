@@ -71,7 +71,7 @@
                 <div class="row align-items-center g-4">
                     <div class="col-lg-7">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
+                            <div class="verification-icon-pulse" style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; box-shadow: 0 4px 20px rgba(59,130,246, 0.35); position: relative; flex-shrink: 0;">
                                 <i class="fa-solid fa-shield-halved"></i>
                                 <span class="verification-ping" style="position: absolute; inset: -3px; border-radius: 18px; border: 2px solid rgba(59,130,246,0.3); animation: verification-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
                             </div>
@@ -198,14 +198,14 @@
             {% if pending_actions %}
             <div class="card border-0 shadow-sm p-4 rounded-4 mb-4" style="background: var(--bg-card); border: 1px solid rgba(245, 158, 11, 0.2) !important;">
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <div style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.05)); display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 1rem; flex-shrink: 0;">
+                    <div style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.05)); display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 1rem; flex-shrink: 0;">
                         <i class="fa-solid fa-bell"></i>
                     </div>
                     <div>
                         <h6 class="fw-800 mb-0" style="color: var(--text-main);">Actions en attente</h6>
                         <div class="small fw-600" style="color: var(--text-dim);">Des éléments nécessitent votre attention</div>
                     </div>
-                    <span class="badge rounded-pill px-3 py-1 fw-800 ms-auto" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; font-size: 0.75rem;">{{ pending_actions|length }}</span>
+                    <span class="badge rounded-pill px-3 py-1 fw-800 ms-auto" style="background: rgba(245, 158, 11, 0.12); color: var(--accent); font-size: 0.75rem;">{{ pending_actions|length }}</span>
                 </div>
                 <div class="d-flex flex-column gap-2">
                     {% for action in pending_actions %}
@@ -291,7 +291,7 @@
                             {% for conversation in active_conversations|slice:":2" %}
                             <a href="{% url 'client_conversation_detail' conversation.pk %}" class="d-flex align-items-center msg-item-premium text-decoration-none">
                                 <div class="position-relative me-3">
-                                    <div class="avatar-container avatar-md" style="width: 50px; height: 50px; border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                                    <div class="avatar-container avatar-md" style="width: 50px; height: 50px; border: 2px solid var(--glass-border); background: var(--primary, var(--primary));">
                                         <div class="avatar-fallback text-white" style="font-weight: 800; font-size: 0.9rem;">
                                             {% if conversation.provider.first_name and conversation.provider.last_name %}
                                                 {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}

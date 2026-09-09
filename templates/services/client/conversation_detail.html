@@ -37,7 +37,7 @@
 
                 <div class="avatar-wrapper">
 
-                    <div class="avatar-container avatar-md" style="border: 2px solid var(--glass-border); background: var(--primary, #3b82f6);">
+                    <div class="avatar-container avatar-md" style="border: 2px solid var(--glass-border); background: var(--primary, var(--primary));">
                         <div class="avatar-fallback text-white" style="font-weight: 800;">
                             {% if conversation.provider.first_name and conversation.provider.last_name %}
                                 {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}

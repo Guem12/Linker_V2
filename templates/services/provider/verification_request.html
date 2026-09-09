@@ -43,7 +43,7 @@
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         {% for item in profile_missing_items %}
                         <a href="{{ item.url }}" class="btn btn-sm btn-light border fw-700 text-decoration-none" style="font-size: 0.72rem; border-radius: 20px; color: var(--text-muted); background: var(--bg-card); border-color: var(--glass-border) !important;">
-                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, #f59e0b);"></i> {{ item.label }}
+                            <i class="fa-solid {{ item.icon }} me-1" style="color: var(--warning, var(--accent));"></i> {{ item.label }}
                         </a>
                         {% endfor %}
                     </div>

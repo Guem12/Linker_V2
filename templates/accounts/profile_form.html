@@ -268,7 +268,7 @@
                                     <div class="col-12">
                                         <div class="p-3 rounded-4 border doc-upload-card" style="border-style: dashed !important; border-color: var(--border) !important; transition: all 0.3s;">
                                             <div class="d-flex align-items-center gap-2 mb-3">
-                                                <div class="doc-icon-circle" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #2563eb); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; flex-shrink: 0;"><i class="fas fa-passport"></i></div>
+                                                <div class="doc-icon-circle" style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.8rem; flex-shrink: 0;"><i class="fas fa-passport"></i></div>
                                                 <div>
                                                     <div class="fw-800 small" style="color: var(--text-main);">Carte d'identité</div>
                                                     <div class="text-muted" style="font-size: 0.7rem;">JPG ou PNG — Max 5 Mo — <span class="text-danger fw-700">Requis</span></div>
@@ -282,7 +282,7 @@
                                             </div>
                                             {% endif %}
                                             <div class="doc-drop-zone text-center p-3 rounded-3 mt-2" onclick="document.getElementById('id_doc_cni').click()" style="background: rgba(59,130,246,0.04); border: 2px dashed rgba(59,130,246,0.3); cursor: pointer; transition: all 0.3s;">
-                                                <i class="fas fa-cloud-arrow-up mb-1" style="color: #3b82f6; font-size: 1.5rem;"></i>
+                                                <i class="fas fa-cloud-arrow-up mb-1" style="color: var(--primary); font-size: 1.5rem;"></i>
                                                 <p class="mb-0 fw-700 small">Cliquez ou glissez votre Carte d'identité ici</p>
                                             </div>
                                             {% render_field c_form.identity_document_cni class="d-none" accept="image/*" %}

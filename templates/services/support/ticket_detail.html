@@ -114,12 +114,12 @@
                     {% if ticket.first_response_at %}
                         <div class="d-flex align-items-center gap-2">
                             {% if ticket.is_within_sla %}
-                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(59,130,246,0.12); color: #1d4ed8;">
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(59,130,246,0.12); color: var(--primary-dark);">
                                     <i class="fa-solid fa-circle-check me-1"></i> {{ ticket.first_response_display }}
                                 </span>
                                 <span class="small text-muted">(moins de 2 h)</span>
                             {% else %}
-                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(239,68,68,0.12); color: #dc2626;">
+                                <span class="badge rounded-pill px-3 py-2 fw-700" style="background: rgba(239,68,68,0.12); color: var(--bs-danger);">
                                     <i class="fa-solid fa-circle-exclamation me-1"></i> Hors délai ({{ ticket.first_response_display }})
                                 </span>
                             {% endif %}

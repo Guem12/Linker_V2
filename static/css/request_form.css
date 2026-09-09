@@ -22,7 +22,7 @@
 
     /* Hero Area */
     .form-hero {
-        background: var(--primary);
+        background: var(--gradient-primary);
         padding: 3rem 0 4rem;
         margin-top: -1rem;
         margin-bottom: -4rem;
@@ -110,15 +110,15 @@
         color: #f8fafc !important;
     }
     .custom-form-control:focus {
-        border-color: #3b82f6 !important;
+        border-color: var(--primary-light) !important;
         background: var(--bg-card) !important;
-        box-shadow: 0 0 0 5px rgba(59,130,246, 0.1) !important;
+        box-shadow: 0 0 0 5px rgba(var(--bs-primary-rgb), 0.1) !important;
         transform: translateY(-2px);
     }
     .dark-mode .custom-form-control:focus {
         background: rgba(30, 41, 59, 0.9) !important;
-        border-color: #8b5cf6 !important;
-        box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.15) !important;
+        border-color: var(--primary-light) !important;
+        box-shadow: 0 0 0 5px rgba(var(--bs-primary-rgb), 0.15) !important;
     }
 
     /* Divider */
@@ -242,7 +242,7 @@
     }
     .section-title .icon-box {
         width: 42px; height: 42px;
-        background: linear-gradient(135deg, rgba(59,130,246, 0.1), rgba(6, 182, 212, 0.1));
+        background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.1), rgba(var(--bs-primary-rgb), 0.05));
         color: var(--primary);
         border-radius: 12px;
         display: flex; align-items: center; justify-content: center;
@@ -251,8 +251,8 @@
     }
     .dark-mode .section-title { color: white; }
     .dark-mode .section-title .icon-box { 
-        background: rgba(139, 92, 246, 0.15); 
-        color: #a78bfa; 
+        background: rgba(var(--bs-primary-rgb), 0.15); 
+        color: var(--primary-light); 
         box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
     }
 
@@ -266,4 +266,18 @@
         align-items: center;
         gap: 4px;
         animation: fadeInUp 0.3s ease forwards;
+    }
+    .dark-mode .error-text {
+        color: #f87171;
+    }
+
+    /* Alerte d'erreurs du formulaire : lisible dans les deux modes */
+    .form-alert-danger {
+        background: rgba(var(--bs-danger-rgb), 0.1);
+        color: var(--bs-danger);
+        border: none;
+    }
+    .dark-mode .form-alert-danger {
+        background: rgba(var(--bs-danger-rgb), 0.15);
+        color: #f87171;
     }

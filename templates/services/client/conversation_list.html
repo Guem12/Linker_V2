@@ -61,7 +61,7 @@
 
             <!-- Avatar -->
             <div class="conv-avatar-wrap">
-              <div class="conv-avatar" style="background: var(--primary, #3b82f6); color: white; font-weight: 800;">
+              <div class="conv-avatar" style="background: var(--primary, var(--primary)); color: white; font-weight: 800;">
                 {% if conversation.provider.first_name and conversation.provider.last_name %}
                   {{ conversation.provider.first_name|slice:":1"|upper }}{{ conversation.provider.last_name|slice:":1"|upper }}
                 {% else %}
@@ -89,7 +89,7 @@
             <!-- Meta -->
             <div class="conv-meta">
               <span class="conv-time">{{ conversation.updated_at|timesince|slice:":8" }}</span>
-              <i class="fa-solid fa-chevron-right" style="color:var(--linker-text-muted,#94a3b8);font-size:0.75rem;"></i>
+              <i class="fa-solid fa-chevron-right" style="color:var(--linker-text-muted,var(--text-dim));font-size:0.75rem;"></i>
             </div>
 
           </a>
@@ -129,17 +129,17 @@
         <div class="d-flex justify-content-around text-center">
           <div>
             <div style="font-size:1.5rem;font-weight:900;color:var(--primary);">{{ conversations|length }}</div>
-            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Actives</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,var(--text-muted));text-transform:uppercase;letter-spacing:0.04em;">Actives</div>
           </div>
           <div style="width:1px;background:var(--linker-border,#e2e8f0);"></div>
           <div>
             <div style="font-size:1.5rem;font-weight:900;color:#6366f1;">24h</div>
-            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Délai moyen</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,var(--text-muted));text-transform:uppercase;letter-spacing:0.04em;">Délai moyen</div>
           </div>
           <div style="width:1px;background:var(--linker-border,#e2e8f0);"></div>
           <div>
-            <div style="font-size:1.5rem;font-weight:900;color:#f59e0b;">100%</div>
-            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,#64748b);text-transform:uppercase;letter-spacing:0.04em;">Sécurisé</div>
+            <div style="font-size:1.5rem;font-weight:900;color:var(--accent);">100%</div>
+            <div style="font-size:0.7rem;font-weight:600;color:var(--linker-text-muted,var(--text-muted));text-transform:uppercase;letter-spacing:0.04em;">Sécurisé</div>
           </div>
         </div>
       </div>

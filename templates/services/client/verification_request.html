@@ -40,8 +40,8 @@
                                 <i class="fa-solid fa-circle-check mt-1 text-success" style="font-size:0.8rem; flex-shrink:0;"></i>
                                 <span class="small fw-600 text-muted">{{ cond.label }}</span>
                             {% else %}
-                                <i class="fa-solid fa-circle-xmark mt-1" style="font-size:0.8rem; flex-shrink:0; color: #ef4444;"></i>
-                                <span class="small fw-600" style="color: #ef4444;">{{ cond.label }}</span>
+                                <i class="fa-solid fa-circle-xmark mt-1" style="font-size:0.8rem; flex-shrink:0; color: var(--bs-danger);"></i>
+                                <span class="small fw-600" style="color: var(--bs-danger);">{{ cond.label }}</span>
                             {% endif %}
                         </li>
                         {% endfor %}
