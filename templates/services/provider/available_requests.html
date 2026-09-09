@@ -12,7 +12,7 @@
 
 {% load static %}
 {% load fcfa_filters %}
-<link rel="stylesheet" href="{% static 'css/pv_available_requests.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/pv_available_requests.css' %}?v=3">
 
 {% endblock %}
 
@@ -20,7 +20,7 @@
 
 {% block user_content %}
 
-<div class="row g-4 animate-up">
+<div class="row g-4 animate-up available-requests-page">
 
     
 
@@ -230,7 +230,7 @@
 
                         <input type="hidden" name="project_id" value="{{ service_request.id }}">
 
-                        <button type="submit" class="btn btn-white rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0 border" style="width: 32px; height: 32px; background: white;" title="{% if service_request.id in favorite_project_ids %}Retirer des favoris{% else %}Ajouter aux favoris{% endif %}">
+                        <button type="submit" class="btn btn-white rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0 border" style="background: white;" title="{% if service_request.id in favorite_project_ids %}Retirer des favoris{% else %}Ajouter aux favoris{% endif %}">
 
                             <i class="fa-{% if service_request.id in favorite_project_ids %}solid{% else %}regular{% endif %} fa-heart {% if service_request.id in favorite_project_ids %}text-danger{% endif %}" style="font-size: 0.8rem;"></i>
 

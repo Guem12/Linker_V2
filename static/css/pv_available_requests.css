@@ -367,3 +367,55 @@
     .bg-soft-primary { background-color: rgba(59,130,246, 0.1); color: var(--primary); }
 
     .border-dashed { border-style: dashed !important; border-width: 2px !important; }
+
+
+    /* ============================================
+       BOUTONS COMPACTS — DESKTOP UNIQUEMENT (≥ 992px)
+       Les tailles d'origine sont conservées sur mobile
+       (zone tactile plus large) ; sur desktop on resserre
+       tous les boutons d'action de la page.
+    ============================================ */
+
+    @media (min-width: 992px) {
+
+        /* Base commune : tous les boutons de la page */
+        .available-requests-page .btn {
+            font-size: 0.82rem;
+            padding: 0.4rem 0.95rem;
+        }
+
+        /* Boutons .btn-sm (Postuler, Quota atteint, Cahier des charges,
+           Passer Premium, Augmenter, Réinitialiser les filtres…) */
+        .available-requests-page .btn.btn-sm {
+            font-size: 0.78rem;
+            padding: 0.32rem 0.85rem;
+        }
+
+        /* « Postuler » : CTA principal, compact mais lisible */
+        .available-requests-page .btn.btn-success.btn-sm {
+            padding: 0.34rem 0.95rem;
+        }
+
+        /* Bouton « Filtrer » de la barre horizontale : moins haut */
+        .available-requests-page .filter-bar-horizontal button[type="submit"] {
+            font-size: 0.82rem;
+            padding: 0.42rem 1rem;
+        }
+
+        /* Puce de retour « Dashboard » : discrète */
+        .available-requests-page .btn-light.btn-sm {
+            padding: 0.3rem 0.75rem;
+        }
+
+        /* Bouton favori (cœur) : cercle légèrement réduit */
+        .available-requests-page .btn-white.rounded-circle {
+            width: 28px;
+            height: 28px;
+        }
+    }
+
+    /* Taille de base du bouton favori (remplace l'ancien style inline) */
+    .available-requests-page .btn-white.rounded-circle {
+        width: 32px;
+        height: 32px;
+    }
