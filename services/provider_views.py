@@ -26,41 +26,51 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         user = self.request.user
         
         # 1. Statistiques de performance (Réputation et volume de travail)
-        # Calculer les statistiques depuis les données réelles
-        total_proposals = Proposal.objects.filter(provider=user).count()
-        accepted_proposals = Proposal.objects.filter(provider=user, status='accepted').count()
-        completed_missions = Proposal.objects.filter(provider=user, status='accepted', service_request__status='terminee').count()
-        
+        # Une SEULE requête d'agrégation remplace 5 COUNT/AVG séparés.
+        proposal_stats = Proposal.objects.filter(provider=user).aggregate(
+            total=Count('id'),
+            accepted=Count('id', filter=Q(status='accepted')),
+            pending=Count('id', filter=Q(status='pending')),
+            completed=Count('id', filter=Q(status='accepted', service_request__status='terminee')),
+            avg_price=Avg('price_fcfa', filter=Q(status='accepted')),
+        )
+        total_proposals = proposal_stats['total'] or 0
+        accepted_proposals = proposal_stats['accepted'] or 0
+        completed_missions = proposal_stats['completed'] or 0
+
         # Handle case where user (e.g. admin) has no provider_profile
         profile = getattr(user, 'provider_profile', None)
+        # Les compétences sont chargées UNE fois (les .exists() répétés
+        # généraient une requête SQL à chaque appel).
+        profile_competence_ids = (
+            list(profile.competences.values_list('id', flat=True)) if profile else []
+        )
+        has_competences = bool(profile_competence_ids)
         context['reputation_score'] = profile.reputation_score if profile else 0
         context['success_rate'] = (accepted_proposals / total_proposals * 100) if total_proposals > 0 else 0
         context['completed_missions'] = completed_missions
-        context['total_reviews'] = Review.objects.filter(provider=user, is_public=True).count()
-        
-        # 2. Statistiques de candidatures
-        proposal_stats = Proposal.objects.filter(provider=user).aggregate(
-            pending=Count('id', filter=Q(status='pending')),
-            accepted=Count('id', filter=Q(status='accepted'))
+        # 2. Avis : une seule agrégation (publics + en attente de révélation)
+        review_stats = Review.objects.filter(provider=user).aggregate(
+            public=Count('id', filter=Q(is_public=True)),
+            hidden=Count('id', filter=Q(is_public=False)),
         )
-        context['pending_proposals'] = proposal_stats['pending']
-        context['accepted_proposals'] = proposal_stats['accepted']
-        
-        # 3. Calcul du chiffre d'affaires prévisionnel (moyenne des prix acceptés)
-        context['estimated_revenue'] = Proposal.objects.filter(
-            provider=user, status='accepted'
-        ).aggregate(total=Avg('price_fcfa'))['total'] or 0
+        context['total_reviews'] = review_stats['public'] or 0
+        context['hidden_reviews_count'] = review_stats['hidden'] or 0
+
+        # 2. Statistiques de candidatures (déjà couvertes par l'agrégation ci-dessus)
+        context['pending_proposals'] = proposal_stats['pending'] or 0
+        context['accepted_proposals'] = accepted_proposals
+
+        # 3. Calcul du chiffre d'affaires prévisionnel (moyenne des prix acceptés,
+        #    déjà calculée dans la même requête)
+        context['estimated_revenue'] = proposal_stats['avg_price'] or 0
         
         # 4. Retours clients (Avis publics uniquement)
         context['recent_reviews'] = Review.objects.filter(
             provider=user, is_public=True
         ).select_related('client', 'service_request').order_by('-created_at')[:5]
         
-        # 4b. Avis en attente de révélation (Blind Review)
-        # On cherche les missions terminées où le client a évalué mais pas encore public
-        context['hidden_reviews_count'] = Review.objects.filter(
-            provider=user, is_public=False
-        ).count()
+        # 4b. Avis en attente de révélation (Blind Review) — déjà comptés dans review_stats
         
         # 5. Workflow opérationnel : missions en cours d'exécution ou terminées mais non évaluées
         context['current_missions'] = Proposal.objects.filter(
@@ -89,8 +99,8 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         ).select_related('category', 'client', 'quartier_mission', 'region_obj')
 
         # Calculer l'expression de matching_skills pour tous les cas
-        if profile and profile.competences.exists():
-            matching_expr = Count('competences_requises', filter=Q(competences_requises__in=profile.competences.all()))
+        if has_competences:
+            matching_expr = Count('competences_requises', filter=Q(competences_requises__in=profile_competence_ids))
         elif profile and profile.competence_principale:
             matching_expr = Case(
                 When(competences_requises=profile.competence_principale, then=1),
@@ -106,9 +116,9 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
             available_qs = available_qs.annotate(matching_skills=matching_expr).order_by('-created_at')
         else:
             # Tri par pertinence : d'abord les missions correspondantes, puis les autres
-            if profile and profile.competences.exists():
+            if has_competences:
                 available_qs = available_qs.annotate(
-                    matching_skills=Count('competences_requises', filter=Q(competences_requises__in=profile.competences.all()))
+                    matching_skills=Count('competences_requises', filter=Q(competences_requises__in=profile_competence_ids))
                 ).order_by('-matching_skills', '-created_at')
             elif profile and profile.competence_principale:
                 available_qs = available_qs.annotate(
@@ -123,7 +133,7 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
 
         # Vérifier si au moins une mission correspond aux compétences
         has_matching = False
-        if profile and profile.competences.exists():
+        if has_competences:
             has_matching = available_qs.filter(matching_skills__gt=0).exists()
 
         context['available_missions'] = available_qs[:6] # 6 pour une grille 3 colonnes parfaite

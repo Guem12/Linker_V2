@@ -41,14 +41,17 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         user = self.request.user
         
         # Statistiques générales
-        # Optimisation : Agrégation groupée (1 seule requête au lieu de 6)
+        # Optimisation : Agrégation groupée (1 seule requête au lieu de 6),
+        # incluant le comptage du mois utilisé pour le quota (req. 5 évitée).
+        first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         stats = ServiceRequest.objects.filter(client=user).aggregate(
             total=Count('id'),
             completed=Count('id', filter=Q(status='terminee')),
             active=Count('id', filter=Q(status='en_cours')),
             pending=Count('id', filter=Q(status='ouverte')),
             cancelled=Count('id', filter=Q(status='annulee')),
-            spent=Sum('budget_fcfa', filter=Q(status='terminee'))
+            spent=Sum('budget_fcfa', filter=Q(status='terminee')),
+            this_month=Count('id', filter=Q(created_at__gte=first_day)),
         )
         total_requests = stats['total']
         completed_requests = stats['completed']
@@ -57,7 +60,14 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         cancelled_requests = stats['cancelled']
         total_spent = stats['spent'] or 0
         
-        unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
+        # Même clé de cache que le context processor user_notifications (30 s) :
+        # évite un 2e COUNT identique sur chaque affichage du dashboard.
+        from django.core.cache import cache
+        notif_cache_key = f'notif_count_{user.id}'
+        unread_notifications = cache.get(notif_cache_key)
+        if unread_notifications is None:
+            unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
+            cache.set(notif_cache_key, unread_notifications, 30)
         
         # 4. Quotas d'Abonnement (une seule requête, réutilisée pour le gestionnaire de compte)
         active_sub = Subscription.objects.filter(
@@ -65,8 +75,7 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         ).select_related('plan').order_by('-start_date').first()
         max_requests = active_sub.plan.max_requests_per_month if active_sub else 3
         
-        first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        request_count = ServiceRequest.objects.filter(client=user, created_at__gte=first_day).count()
+        request_count = stats['this_month'] or 0
         
         context['quota_requests'] = {
             'used': request_count,
@@ -96,17 +105,19 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         closed_requests = completed_requests + cancelled_requests
         completion_percentage = (completed_requests / closed_requests * 100) if closed_requests > 0 else 0
         
-        # Avis publics reçus par le client (évaluations par les prestataires)
-        reviews_qs = ClientReview.objects.filter(client=user, is_public=True)
-        avg_rating = reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0
-        context['avg_rating'] = round(avg_rating, 1)
-        context['total_reviews_count'] = reviews_qs.count()
-        context['recent_reviews'] = reviews_qs.select_related('provider').order_by('-created_at')[:2]
-        
-        # Comptage des avis encore cachés (principe de Blind Review : attend que les deux parties évaluent)
-        context['hidden_reviews_count'] = ClientReview.objects.filter(
-            client=user, is_public=False
-        ).count()
+        # Avis reçus par le client : une SEULE agrégation couvre la moyenne,
+        # le total public et le comptage des avis cachés (Blind Review).
+        review_stats = ClientReview.objects.filter(client=user).aggregate(
+            avg_rating=Avg('rating', filter=Q(is_public=True)),
+            total_public=Count('id', filter=Q(is_public=True)),
+            hidden=Count('id', filter=Q(is_public=False)),
+        )
+        context['avg_rating'] = round(review_stats['avg_rating'] or 0.0, 1)
+        context['total_reviews_count'] = review_stats['total_public'] or 0
+        context['hidden_reviews_count'] = review_stats['hidden'] or 0
+        context['recent_reviews'] = ClientReview.objects.filter(
+            client=user, is_public=True
+        ).select_related('provider').order_by('-created_at')[:2]
 
         # Vérification du profil (badge validé par l'admin)
         from .models import VerificationRequest
