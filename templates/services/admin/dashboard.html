@@ -521,7 +521,7 @@ body.dark-mode .dash-hero {
           <div class="icon"><i class="fas fa-users"></i></div>
         </div>
         <div class="value">{{ active_users_month|default:0|fcfa }}</div>
-        <div class="trend">sur {{ total_users|default:0|fcfa }} comptes · {{ total_providers|default:0 }} prestataires · {{ total_clients|default:0 }} clients</div>
+        <div class="trend {% if users_trend_dir == 'down' %}text-danger{% elif users_trend_dir == 'up' %}text-success{% endif %}">sur {{ total_users|default:0|fcfa }} comptes · {{ total_providers|default:0 }} prestataires · {{ total_clients|default:0 }} clients · {{ users_trend_label|default:'' }}</div>
         <div class="progress-track">
           <div class="progress-bar" style="--width: {{ user_active_percent|default:0 }}%;"></div>
         </div>

@@ -210,6 +210,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             # 7bis. Tendances réelles : comparaison au mois calendaire précédent.
             # Croissance en % = (période − période précédente) / période précédente,
             # ``None`` quand la base est nulle (pas de comparaison possible).
+            # UNE requête GROUP BY par modèle (3 au total) au lieu de 6 COUNT/SUM.
             now_dt = timezone.now()
             month_start = now_dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
@@ -219,27 +220,26 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                     return round((current - previous) / previous * 100, 1)
                 return None  # pas de base de comparaison
 
-            cur_users = User.objects.exclude(role='ADMIN').filter(
-                date_joined__gte=month_start).count()
-            prev_users = User.objects.exclude(role='ADMIN').filter(
-                date_joined__gte=prev_month_start, date_joined__lt=month_start).count()
-            users_growth = _pct_growth(cur_users, prev_users)
+            users_growth_stats = User.objects.exclude(role='ADMIN').aggregate(
+                cur=Count('id', filter=Q(date_joined__gte=month_start)),
+                prev=Count('id', filter=Q(date_joined__gte=prev_month_start, date_joined__lt=month_start)),
+            )
+            users_growth = _pct_growth(users_growth_stats['cur'] or 0, users_growth_stats['prev'] or 0)
 
-            cur_requests = ServiceRequest.objects.filter(
-                created_at__gte=month_start).count()
-            prev_requests = ServiceRequest.objects.filter(
-                created_at__gte=prev_month_start, created_at__lt=month_start).count()
-            requests_growth = _pct_growth(cur_requests, prev_requests)
+            requests_growth_stats = ServiceRequest.objects.aggregate(
+                cur=Count('id', filter=Q(created_at__gte=month_start)),
+                prev=Count('id', filter=Q(created_at__gte=prev_month_start, created_at__lt=month_start)),
+            )
+            requests_growth = _pct_growth(requests_growth_stats['cur'] or 0, requests_growth_stats['prev'] or 0)
 
-            cur_revenue = Transaction.objects.filter(
+            revenue_growth_stats = Transaction.objects.filter(
                 status=Transaction.Status.RELEASED,
-                updated_at__gte=month_start,
-            ).aggregate(total=Sum('amount'))['total'] or 0
-            prev_revenue = Transaction.objects.filter(
-                status=Transaction.Status.RELEASED,
-                updated_at__gte=prev_month_start, updated_at__lt=month_start,
-            ).aggregate(total=Sum('amount'))['total'] or 0
-            revenue_growth = _pct_growth(cur_revenue, prev_revenue)
+            ).aggregate(
+                cur=Sum('amount', filter=Q(updated_at__gte=month_start)),
+                prev=Sum('amount', filter=Q(updated_at__gte=prev_month_start, updated_at__lt=month_start)),
+            )
+            revenue_growth = _pct_growth(
+                revenue_growth_stats['cur'] or 0, revenue_growth_stats['prev'] or 0)
 
             # Libellés de tendance affichés sur les cartes (fallback « Stable »).
             def _trend_label(growth):
@@ -304,13 +304,11 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
 
         context.update(metrics)
 
-        # Modération : demandes d'annulation & paiements partiels en attente
-        context['pending_cancellations'] = CancellationRequest.objects.filter(
-            status=CancellationRequest.Status.PENDING
-        ).count()
-        context['pending_partial_payments'] = PartialPaymentProposal.objects.filter(
-            status=PartialPaymentProposal.Status.PENDING
-        ).count()
+        # Modération : demandes d'annulation & paiements partiels en attente —
+        # PLUS comptées ici : le context processor admin_stats (injecté dans
+        # le RequestContext de admin_base.html ET de cette page) exécute déjà
+        # ces 2 COUNT pour chaque requête admin. Les dupliquer coûtait 2
+        # requêtes identiques par affichage du dashboard.
 
         # Security: Hide financial data from standard admins
         if not self.request.user.is_superuser:
@@ -522,51 +520,38 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         user = self.get_object()
 
-        # Taux de complétion (terminées / terminées+annulées) & compteurs
+        # Taux de complétion (terminées / terminées+annulées) & compteurs.
+        # UNE requête GROUP BY au lieu de 2 COUNT séparés.
         context['completion_stats'] = get_completion_rate_stats(user)
 
         if user.role == 'PRESTATAIRE':
             try:
+                # user.provider_profile est déjà chargé via _meta (FK OneToOne)
                 context['provider_profile'] = user.provider_profile
-                context['reviews'] = Review.objects.filter(provider=user).select_related('client')
-                context['proposals'] = Proposal.objects.filter(provider=user).select_related('service_request')
                 context['service_offers'] = ServiceOffer.objects.filter(provider=user)
-                
                 # Historique des clients (ceux qui ont accepté une proposition)
                 client_ids = Proposal.objects.filter(provider=user, status='accepted').values_list('service_request__client_id', flat=True).distinct()
                 context['past_clients'] = User.objects.filter(id__in=client_ids)
             except Exception:
                 pass
-        
-        context['requests'] = ServiceRequest.objects.filter(client=user).order_by('-created_at')
 
-        # Missions où cet utilisateur est prestataire assigné (proposition acceptée)
-        if user.role == 'PRESTATAIRE':
-            provider_request_ids = Proposal.objects.filter(
-                provider=user, status='accepted'
-            ).values_list('service_request_id', flat=True)
-            context['provider_requests'] = ServiceRequest.objects.filter(
-                id__in=provider_request_ids
-            ).order_by('-created_at')
-        
-        # Données spécifiques aux CLIENTS
+        # Détail CLIENT : profil + documents (le template affiche aussi
+        # service_offers/past_clients pour les prestataires, reviews_received
+        # pour les clients ; les listes non rendues ne sont plus chargées).
         if user.role == 'CLIENT':
             try:
                 context['client_profile'] = user.client_profile
             except Exception:
                 context['client_profile'] = None
-            # Prestataires contactés (ceux qui ont fait une proposition acceptée ou en attente)
+            # Prestataires contactés (ceux qui ont fait une proposition acceptée
+            # ou en attente). select_related : le template accède à
+            # provider.provider_profile.title pour CHAQUE ligne (sinon N+1).
             contacted_ids = Proposal.objects.filter(service_request__client=user).values_list('provider_id', flat=True).distinct()
-            context['contacted_providers'] = User.objects.filter(id__in=contacted_ids)
-            
-            # Missions passées (terminées)
-            context['completed_missions_list'] = context['requests'].filter(status='terminee')
-            
+            context['contacted_providers'] = User.objects.filter(id__in=contacted_ids).select_related('provider_profile')
+
             # Notes reçues par le client (données par les prestataires)
             context['reviews_received'] = ClientReview.objects.filter(client=user).select_related('provider', 'service_request')
-            
-            # Notes données aux prestataires
-            context['reviews_given'] = Review.objects.filter(client=user).select_related('provider', 'service_request')
+
             context['document_types'] = [
                 ('cni', "Carte d'identité", 'fa-id-card'),
                 ('autre', 'Autre', 'fa-file-lines'),
@@ -594,14 +579,6 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
             Q(reporter=user) | Q(reported_user=user)
         ).select_related('reporter', 'reported_user', 'reported_request')
 
-        # Litiges liés aux missions de cet utilisateur
-        if user.role == 'CLIENT':
-            context['user_issues'] = IssueReport.objects.filter(service_request__client=user).select_related('service_request')
-        else:
-            context['user_issues'] = IssueReport.objects.filter(service_request__proposals__provider=user).distinct().select_related('service_request')
-
-        context['activity_logs'] = ActivityLog.objects.filter(user=user).order_by('-created_at')[:15]
-
         # Demandes de vérification de profil
         from .models import VerificationRequest
         context['verification_requests'] = user.verification_requests.select_related('reviewed_by').all()
@@ -615,23 +592,26 @@ class AdminUserDetailView(AdminRequiredMixin, DetailView):
             Q(client=user) | Q(proposals__provider=user, proposals__status='accepted')
         ).distinct().values_list('id', flat=True)
 
-        context['admin_history_cancellations'] = CancellationRequest.objects.filter(
+        # Listes matérialisées (list()) : le template évalue .count() pour les
+        # badges ET itère les éléments — un queryset évaluerait la requête 2 fois
+        # (COUNT + SELECT) ; une liste évalue le SELECT une seule fois, et
+        # len() fournit le total sans requête supplémentaire.
+        cancellations = list(CancellationRequest.objects.filter(
             mission_id__in=involved_mission_ids
-        ).select_related('mission', 'requested_by', 'responded_by').order_by('-created_at')
+        ).select_related('mission', 'requested_by', 'responded_by').order_by('-created_at'))
 
-        context['admin_history_partial_payments'] = PartialPaymentProposal.objects.filter(
+        partial_payments = list(PartialPaymentProposal.objects.filter(
             mission_id__in=involved_mission_ids
-        ).select_related('mission', 'delivery', 'proposed_by', 'responded_by').order_by('-created_at')
+        ).select_related('mission', 'delivery', 'proposed_by', 'responded_by').order_by('-created_at'))
 
-        context['admin_history_disputes'] = Dispute.objects.filter(
+        disputes = list(Dispute.objects.filter(
             mission_id__in=involved_mission_ids
-        ).select_related('mission', 'opened_by', 'resolved_by').order_by('-created_at')
+        ).select_related('mission', 'opened_by', 'resolved_by').order_by('-created_at'))
 
-        context['admin_history_total'] = (
-            context['admin_history_cancellations'].count()
-            + context['admin_history_partial_payments'].count()
-            + context['admin_history_disputes'].count()
-        )
+        context['admin_history_cancellations'] = cancellations
+        context['admin_history_partial_payments'] = partial_payments
+        context['admin_history_disputes'] = disputes
+        context['admin_history_total'] = len(cancellations) + len(partial_payments) + len(disputes)
         return context
 
 
@@ -1130,11 +1110,6 @@ class AdminActivityLogView(SuperAdminRequiredMixin, ListView):
             queryset = queryset.filter(action__icontains=action)
         
         return queryset
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['users'] = User.objects.all()
-        return context
 
 
 class AdminFraudDetectionView(SuperAdminRequiredMixin, TemplateView):
@@ -1289,10 +1264,20 @@ class AdminAnalyticsView(SuperAdminRequiredMixin, TemplateView):
             avg_price=Avg('servicerequest__budget_fcfa')
         ).order_by('-avg_price')
         
-        # Statistiques générales
+        # Statistiques générales — UNE agrégation multi-modèles en 3 requêtes
+        # GROUP BY au lieu de 2 SUM + 3 COUNT séparés (5 requêtes).
+        tx_stats = Transaction.objects.filter(status=Transaction.Status.RELEASED).aggregate(
+            total_transactions=Count('id'),
+            total_amount=Sum('amount'),
+        )
+        delivery_stats = Delivery.objects.aggregate(
+            total_delivered=Count('id', filter=Q(is_accepted=True)),
+            total_delivery=Count('id'),
+        )
         context['stats'] = {
-            'total_transactions': Transaction.objects.filter(status=Transaction.Status.RELEASED).count(),
-            'total_delivered': Delivery.objects.count(),
+            'total_transactions': tx_stats['total_transactions'] or 0,
+            'total_delivered': delivery_stats['total_delivered'] or 0,
+            'total_delivery': delivery_stats['total_delivery'] or 0,
             'active_conversations': Conversation.objects.count(),
         }
         
@@ -1572,7 +1557,12 @@ class AdminDeliveryListView(AdminRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return Delivery.objects.select_related('service_request', 'provider').order_by('-created_at')
+        # select_related jusqu'au client : le tableau affiche
+        # delivery.service_request.client.display_name par ligne (sinon N+1).
+        return Delivery.objects.select_related(
+            'service_request', 'service_request__client', 'provider'
+        ).order_by('-created_at')
+
 
 
 class AdminDeliveryDetailView(AdminRequiredMixin, DetailView):
@@ -1580,6 +1570,13 @@ class AdminDeliveryDetailView(AdminRequiredMixin, DetailView):
     model = Delivery
     template_name = 'services/admin/delivery_detail.html'
     context_object_name = 'delivery'
+
+    def get_queryset(self):
+        # Le détail affiche aussi le client de la mission (template
+        # delivery_detail.html) : fusionné dans le select_related.
+        return Delivery.objects.select_related(
+            'service_request', 'service_request__client', 'provider'
+        ).all()
 
 
 class AdminConversationListView(AdminRequiredMixin, ListView):
@@ -2314,25 +2311,37 @@ class AdminAccountingView(SuperAdminRequiredMixin, TemplateView):
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         year_start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
 
-        # KPIs globaux
+        # KPIs globaux — UNE agrégation (2 SUM + COUNT dans la même requête)
         all_released = Transaction.objects.filter(status=Transaction.Status.RELEASED)
-        context['total_released'] = all_released.aggregate(t=Sum('amount'))['t'] or 0
-        context['total_commissions'] = all_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        all_kpis = all_released.aggregate(
+            total_released=Sum('amount'),
+            total_commissions=Sum('commission_fcfa'),
+            transaction_count=Count('id'),
+        )
+        context['total_released'] = all_kpis['total_released'] or 0
+        context['total_commissions'] = all_kpis['total_commissions'] or 0
         context['total_net_paid'] = context['total_released'] - context['total_commissions']
-        context['transaction_count'] = all_released.count()
+        context['transaction_count'] = all_kpis['transaction_count'] or 0
 
-        # KPIs du mois en cours
-        month_released = all_released.filter(created_at__gte=month_start)
-        context['month_released'] = month_released.aggregate(t=Sum('amount'))['t'] or 0
-        context['month_commissions'] = month_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        # KPIs du mois en cours — UNE agrégation
+        month_kpis = all_released.filter(created_at__gte=month_start).aggregate(
+            month_released=Sum('amount'),
+            month_commissions=Sum('commission_fcfa'),
+            month_transactions=Count('id'),
+        )
+        context['month_released'] = month_kpis['month_released'] or 0
+        context['month_commissions'] = month_kpis['month_commissions'] or 0
         month_net = (context['month_released'] or 0) - (context['month_commissions'] or 0)
         context['month_net_paid'] = month_net
-        context['month_transactions'] = month_released.count()
+        context['month_transactions'] = month_kpis['month_transactions'] or 0
 
-        # KPIs de l'année en cours
-        year_released = all_released.filter(created_at__gte=year_start)
-        context['year_released'] = year_released.aggregate(t=Sum('amount'))['t'] or 0
-        context['year_commissions'] = year_released.aggregate(t=Sum('commission_fcfa'))['t'] or 0
+        # KPIs de l'année en cours — UNE agrégation
+        year_kpis = all_released.filter(created_at__gte=year_start).aggregate(
+            year_released=Sum('amount'),
+            year_commissions=Sum('commission_fcfa'),
+        )
+        context['year_released'] = year_kpis['year_released'] or 0
+        context['year_commissions'] = year_kpis['year_commissions'] or 0
 
         # Dernières transactions avec commission
         context['recent_transactions'] = (
@@ -2398,17 +2407,21 @@ class AdminAccountingView(SuperAdminRequiredMixin, TemplateView):
         context['chart_transactions'] = chart_transactions
         context['chart_subscriptions'] = chart_subscriptions
 
-        # --- Revenus abonnements ---
+        # --- Revenus abonnements — 2 agrégations au lieu de 4 requêtes ---
         all_subscriptions = Transaction.objects.filter(
             transaction_type=Transaction.Type.SUBSCRIPTION,
             status=Transaction.Status.SUCCESS
         )
-        context['total_subscription_revenue'] = all_subscriptions.aggregate(t=Sum('amount'))['t'] or 0
-        context['subscription_count'] = all_subscriptions.count()
-
-        month_subs = all_subscriptions.filter(created_at__gte=month_start)
-        context['month_subscription_revenue'] = month_subs.aggregate(t=Sum('amount'))['t'] or 0
-        context['month_subscription_count'] = month_subs.count()
+        sub_kpis = all_subscriptions.aggregate(
+            total=Sum('amount'),
+            count=Count('id'),
+            month_total=Sum('amount', filter=Q(created_at__gte=month_start)),
+            month_count=Count('id', filter=Q(created_at__gte=month_start)),
+        )
+        context['total_subscription_revenue'] = sub_kpis['total'] or 0
+        context['subscription_count'] = sub_kpis['count'] or 0
+        context['month_subscription_revenue'] = sub_kpis['month_total'] or 0
+        context['month_subscription_count'] = sub_kpis['month_count'] or 0
 
         # Abonnements actifs
         from .models import Subscription

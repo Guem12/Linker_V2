@@ -26,9 +26,13 @@ def admin_stats(request):
         pending_partial_payments = PartialPaymentProposal.objects.filter(
             status=PartialPaymentProposal.Status.PENDING
         ).count()
+        # Compté UNE fois puis réutilisé par user_notifications via le request
+        # (sinon 2 COUNT identiques sur services_notification par page admin).
+        unread_count = Notification.objects.filter(user=request.user, is_read=False).count()
+        request._unread_notifications_count = unread_count
         return {
             'unresolved_reports': cached['unresolved_reports'],
-            'unread_admin_notifications': Notification.objects.filter(user=request.user, is_read=False).count(),
+            'unread_admin_notifications': unread_count,
             'pending_cancellations': pending_cancellations,
             'pending_partial_payments': pending_partial_payments,
             'prefs': prefs,
@@ -43,12 +47,15 @@ def user_notifications(request):
     """
     if request.user.is_authenticated:
         from .models import Notification
-        # Cache par utilisateur, 30 secondes
-        cache_key = f'notif_count_{request.user.id}'
-        count = cache.get(cache_key)
+        # Réutilise le comptage déjà fait par admin_stats pour les admins.
+        count = getattr(request, '_unread_notifications_count', None)
         if count is None:
-            count = Notification.objects.filter(user=request.user, is_read=False).count()
-            cache.set(cache_key, count, 30)
+            # Cache par utilisateur, 30 secondes
+            cache_key = f'notif_count_{request.user.id}'
+            count = cache.get(cache_key)
+            if count is None:
+                count = Notification.objects.filter(user=request.user, is_read=False).count()
+                cache.set(cache_key, count, 30)
         return {'user_unread_count': count}
     return {'user_unread_count': 0}
 

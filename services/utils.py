@@ -1,5 +1,5 @@
 import re
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
@@ -33,8 +33,13 @@ def get_completion_rate_stats(user):
         qs = ServiceRequest.objects.filter(client=user)
     else:
         qs = ServiceRequest.objects.filter(proposals__provider=user)
-    completed = qs.filter(status='terminee').count()
-    cancelled = qs.filter(status='annulee').count()
+    # UNE requête d'agrégation au lieu de 2 COUNT séparés.
+    stats = qs.aggregate(
+        completed=Count('id', filter=Q(status='terminee')),
+        cancelled=Count('id', filter=Q(status='annulee')),
+    )
+    completed = stats['completed'] or 0
+    cancelled = stats['cancelled'] or 0
     total = completed + cancelled
     rate = round(completed / total * 100, 1) if total else 0.0
     return {
@@ -195,13 +200,16 @@ def compute_verification_eligibility(user):
         check('Ville renseignée', bool(user.city), 'fa-location-dot')
 
         profile = getattr(user, 'provider_profile', None)
+        # Compté UNE fois puis transmis à la complétude (sinon 2 COUNT
+        # identiques sur la même table de jointure dans la même requête HTTP).
+        competence_count = profile.competences.count() if profile else 0
         check('Titre professionnel renseigné', bool(profile and profile.title), 'fa-briefcase')
         check('Compétence principale définie', bool(profile and profile.competence_principale_id), 'fa-star')
-        check('Au moins 3 compétences', bool(profile and profile.competences.count() >= 3), 'fa-list-check')
+        check('Au moins 3 compétences', competence_count >= 3, 'fa-list-check')
         check('Tarif forfaitaire défini', bool(profile and profile.flat_rate_fcfa), 'fa-coins')
 
         # Score de complétude ≥ 80 %
-        score, _ = compute_provider_profile_completeness(user)
+        score, _ = compute_provider_profile_completeness(user, competence_count=competence_count)
         check('Score de complétude du profil >= 80%', score >= 80, 'fa-chart-bar')
 
     else:

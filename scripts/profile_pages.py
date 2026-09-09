@@ -58,7 +58,7 @@ PAGES = {
     ],
     'admin': [
         ('dashboard', '/services/admin-panel/dashboard/'),
-        ('users', '/services/admin-panel/users/'),
+        ('users', '/services/admin-panel/clients/'),
         ('providers', '/services/admin-panel/providers/'),
         ('requests', '/services/admin-panel/requests/'),
         ('disputes', '/services/admin-panel/disputes/'),
@@ -67,6 +67,13 @@ PAGES = {
         ('withdrawals', '/services/admin-panel/withdrawals/'),
         ('accounting', '/services/admin-panel/accounting/'),
         ('notifications', '/services/admin-panel/notifications/'),
+        ('user_detail', '/services/admin-panel/users/2/'),
+        ('provider_detail', '/services/admin-panel/users/4/'),
+        ('analytics', '/services/admin-panel/analytics/'),
+        ('logs', '/services/admin-panel/logs/'),
+        ('verifications', '/services/admin-panel/verifications/'),
+        ('reviews', '/services/admin-panel/reviews/'),
+        ('fraud', '/services/admin-panel/fraud/'),
     ],
 }
 
@@ -95,9 +102,19 @@ def profile_page(client, url):
 
 
 def main():
-    with override_settings(DEBUG=True, ALLOWED_HOSTS=['*']):
+    with override_settings(DEBUG=True, ALLOWED_HOSTS=['*'], CACHES={
+        'default': {
+            'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
+        },
+    }):
+        # DummyCache : le dashboard admin est caché 2 min en production. Sans
+        # ça, la 2e visite servirait le cache et masquerait le vrai coût SQL
+        # de la vue (ce que l'on cherche à profiler).
         grand_total = 0
-        for role, pages in PAGES.items():
+        # Filtre optionnel par rôle : python scripts/profile_pages.py admin
+        roles = [r for r in sys.argv[1:] if r in PAGES] or list(PAGES)
+        for role in roles:
+            pages = PAGES[role]
             c = make_logged_client(CREDENTIALS[role])
             print(f'== {role} ({CREDENTIALS[role]}) ==')
             print(f'{"page":<15} {"code":>4} {"req SQL":>8} {"sql ms":>8} {"total ms":>9}')

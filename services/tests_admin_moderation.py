@@ -280,9 +280,9 @@ class AdminUserDetailHistoryTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Historique admin')
         self.assertEqual(resp.context['admin_history_total'], 3)
-        self.assertEqual(resp.context['admin_history_cancellations'].count(), 1)
-        self.assertEqual(resp.context['admin_history_partial_payments'].count(), 1)
-        self.assertEqual(resp.context['admin_history_disputes'].count(), 1)
+        self.assertEqual(len(resp.context['admin_history_cancellations']), 1)
+        self.assertEqual(len(resp.context['admin_history_partial_payments']), 1)
+        self.assertEqual(len(resp.context['admin_history_disputes']), 1)
 
     def test_02_onglet_visible_cote_prestataire(self):
         self.client.force_login(self.admin)
