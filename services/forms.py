@@ -219,24 +219,18 @@ class ServiceRequestForm(forms.ModelForm):
 
             # Modération Upwork : le cahier des charges sera visible par les
             # prestataires — on y détecte les coordonnées de contact direct.
-            from .utils import detect_contact_info, CONTACT_LABELS, extract_text_from_pdf
+            # L'extraction est adaptée au format : PDF → couche texte réelle,
+            # texte brut → décodage, binaires (docx, zip…) → pas d'analyse
+            # (leur décodage produit des faux positifs massifs qui bloquent
+            # des documents parfaitement propres).
+            from .utils import detect_contact_info, CONTACT_LABELS, extract_text_from_attachment
             try:
                 raw = attachment.read()
             except Exception:
                 raw = b''
             finally:
                 attachment.seek(0)  # indispensable : le fichier sera relu à l'enregistrement
-            try:
-                text = raw.decode('utf-8', errors='ignore')
-            except Exception:
-                text = ''
-            # Les PDF sont binaires : extraction du texte avec PyPDF2 pour
-            # que la détection couvre aussi ce format (txt, csv, html… sont
-            # déjà couverts par le décodage tolérant ci-dessus).
-            if ext == 'pdf':
-                pdf_text = extract_text_from_pdf(attachment)
-                if pdf_text:
-                    text = f"{text}\n{pdf_text}"
+            text = extract_text_from_attachment(raw, attachment.name)
             found = detect_contact_info(text)
             if found:
                 labels = [CONTACT_LABELS[t] for t in found]

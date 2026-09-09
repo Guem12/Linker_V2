@@ -488,8 +488,11 @@ EMAIL_PATTERN = re.compile(
 # 2. Numéros de téléphone (locaux, internationaux avec espaces/points/tirets/parenthèses)
 # Détecte les séquences de 8 à 15 chiffres pouvant contenir des séparateurs
 # (+33 6 12 34 56 78, 06.12.34.56.78, 0022507080910, 07-08-09-10-11, (70) 00 00 00)
+# Les séparateurs n'incluent PAS les sauts de ligne : sans ça, des nombres
+# d'années ou de sections séparés par des paragraphes fusionnent en une fausse
+# séquence de 8+ chiffres (« 2026 2027.\n\n5 » → faux numéro).
 PHONE_PATTERN = re.compile(
-    r'(?:\+?\d{1,4}[\s.-]*)?(?:\(?\d{2,4}\)?[\s.-]*)?\d{2,4}[\s.-]*\d{2,4}[\s.-]*\d{2,4}(?:[\s.-]*\d{1,4})?'
+    r'(?:\+?\d{1,4}[ \t.-]*)?(?:\(?\d{2,4}\)?[ \t.-]*)?\d{2,4}[ \t.-]*\d{2,4}[ \t.-]*\d{2,4}(?:[ \t.-]*\d{1,4})?'
 )
 
 # 3. Applications / pseudos externes (WhatsApp, Telegram, Skype, Viber)
@@ -504,11 +507,54 @@ CONTACT_LABELS = {
     'social': 'une application externe (WhatsApp, Telegram, Skype, Viber…)',
 }
 
+# Montant monétaire juste après une séquence chiffrée (« 12 500 000 FCFA ») :
+# c'est un budget, pas un numéro de téléphone.
+CURRENCY_SUFFIX_PATTERN = re.compile(
+    r'[ \t]*(?:F\s?CFA|XOF|XAF|EUR|USD|€|\$)',
+    flags=re.IGNORECASE,
+)
 
-def _is_phone_like(match) -> bool:
-    """Vrai si la séquence comporte 8 à 15 chiffres (évite les années, prix courts…)."""
-    digits_only = re.sub(r'\D', '', match.group(0))
-    return 8 <= len(digits_only) <= 15
+
+def _is_phone_like(match, content=None) -> bool:
+    """
+    Vrai si la séquence ressemble à un vrai numéro (8 à 15 chiffres).
+    Filtre les faux positifs courants des documents :
+    - périodes d'exercice (« 2026 2027 », « 2026 - 2030 ») ;
+    - dates écrites avec espaces/points/tirets (« 12 09 2026 », « 01.09.2026 »)
+      dont le dernier groupe ressemble à une année (19xx / 20xx) ;
+    - montants monétaires (« 12 500 000 FCFA ») quand le texte environnant
+      est fourni via `content`.
+    """
+    raw = match.group(0)
+    digits_only = re.sub(r'\D', '', raw)
+    if not (8 <= len(digits_only) <= 15):
+        return False
+    # Montant suivi d'une devise (« 12 500 000 FCFA »)
+    if content is not None and CURRENCY_SUFFIX_PATTERN.match(content[match.end():]):
+        return False
+    # Groupes numériques de la séquence (« 70 00 00 00 » → ['70','00','00','00'])
+    groups = [g for g in re.split(r'[ \t.\-]+', raw.strip()) if g.isdigit()]
+    if 1 <= len(groups) <= 3 and re.fullmatch(r'(?:19|20)\d{2}', groups[-1]):
+        # « 2026 2027 », « 12 09 2026 » : période ou date, pas un numéro.
+        # Les vrais numéros finissent par des groupes courts (00, 56…) ou ont
+        # au moins 4 groupes (« 07-08-09-10-11 »).
+        return False
+    return True
+
+
+def _is_real_email_match(match) -> bool:
+    """
+    Vrai si un match d'EMAIL_PATTERN ressemble à un vrai email et pas à une
+    date/quantité épelée en français. Sans '@' explicite, une partie locale
+    purement numérique (« 12 point 09 point 2026 ») est presque toujours une
+    date ou une version, pas un email.
+    """
+    raw = match.group(0)
+    if '@' in raw:
+        return True
+    local = re.split(r'\s*(?:@|\[\s*at\s*\]|\(\s*at\s*\)|\{\s*at\s*\}|arobase|chez|\bat\b|point|dot)\s*',
+                     raw, maxsplit=1, flags=re.IGNORECASE)[0]
+    return not local.isdigit()
 
 
 def can_view_mission_brief(user, mission) -> bool:
@@ -537,9 +583,9 @@ def detect_contact_info(content) -> list:
         return []
 
     found = []
-    if EMAIL_PATTERN.search(content):
+    if any(_is_real_email_match(m) for m in EMAIL_PATTERN.finditer(content)):
         found.append('email')
-    if any(_is_phone_like(m) for m in PHONE_PATTERN.finditer(content)):
+    if any(_is_phone_like(m, content) for m in PHONE_PATTERN.finditer(content)):
         found.append('telephone')
     if SOCIAL_PATTERN.search(content):
         found.append('social')
@@ -568,10 +614,13 @@ def sanitize_message_content(content: str) -> str:
 
     replacement = "[coordonnée masquée par la plateforme]"
 
-    content = EMAIL_PATTERN.sub(replacement, content)
+    def replace_email(match):
+        return replacement if _is_real_email_match(match) else match.group(0)
+
+    content = EMAIL_PATTERN.sub(replace_email, content)
 
     def replace_phone(match):
-        if _is_phone_like(match):
+        if _is_phone_like(match, content):
             return replacement
         return match.group(0)
 
@@ -581,21 +630,34 @@ def sanitize_message_content(content: str) -> str:
     return content
 
 
-def extract_text_from_pdf(file_obj) -> str:
-    """
-    Extrait le texte d'un PDF avec PyPDF2 (dégradation gracieuse : chaîne
-    vide si la librairie est absente, fichier illisible ou scanné sans
-    couche texte). Utilisé pour la modération des cahiers des charges —
-    les coordonnées (email, téléphone) doivent être détectées quel que
-    soit le format du document téléversé.
-    """
+def _pdf_reader_class():
+    """Retourne la classe PdfReader disponible : pypdf (maintenu) ou PyPDF2 (ancien nom)."""
+    try:
+        from pypdf import PdfReader
+        return PdfReader
+    except ImportError:
+        pass
     try:
         from PyPDF2 import PdfReader
+        return PdfReader
     except ImportError:
+        return None
+
+
+def extract_text_from_pdf(file_obj) -> str:
+    """
+    Extrait le texte d'un PDF avec pypdf (ou PyPDF2 en repli) — dégradation
+    gracieuse : chaîne vide si la librairie est absente, fichier illisible
+    ou scanné sans couche texte. Utilisé pour la modération des cahiers des
+    charges — les coordonnées (email, téléphone) doivent être détectées
+    dans la couche texte réelle du document.
+    """
+    reader_cls = _pdf_reader_class()
+    if reader_cls is None:
         return ''
     try:
         file_obj.seek(0)
-        reader = PdfReader(file_obj)
+        reader = reader_cls(file_obj)
         pages_text = []
         for page in reader.pages:
             try:
@@ -610,4 +672,49 @@ def extract_text_from_pdf(file_obj) -> str:
             file_obj.seek(0)
         except Exception:
             pass
+
+
+# Formats binaires à contour d'échec connu. Pour ces extensions, on ne
+# scanne JAMAIS le décodage binaire brut : il produit d'innombrables faux
+# positifs (horodatages PDF « D:20260909002323 », offsets xref
+# « 0000000061 00000 », XML interne des .docx contenant les dates du
+# document…). Seul le texte réellement extrait est analysé.
+BINARY_ATTACHMENT_EXTENSIONS = {
+    'pdf', 'doc', 'docx', 'odt', 'ods', 'odp', 'rtf',
+    'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z',
+    'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp',
+}
+
+
+def extract_text_from_attachment(raw: bytes, filename: str) -> str:
+    """
+    Extrait le texte analysable d'une pièce jointe téléversée, pour la
+    modération des cahiers des charges.
+
+    - PDF : extraction réelle de la couche texte (pypdf / PyPDF2) ;
+    - texte brut (.txt, .csv, .md, .html…) : décodage UTF-8 tolérant, avec
+      rejet des contenus visiblement binaires (taux d'octets de contrôle) ;
+    - binaires sans extraction fiable (.doc, .docx, .zip, images…) :
+      chaîne vide — analyser leur binaire décodé génère des faux positifs
+      massifs (dates internes, offsets, XML) qui bloquent des documents
+      parfaitement propres.
+    """
+    ext = filename.rsplit('.', 1)[-1].lower() if '.' in (filename or '') else ''
+
+    if ext == 'pdf':
+        import io
+        return extract_text_from_pdf(io.BytesIO(raw or b''))
+
+    if ext in BINARY_ATTACHMENT_EXTENSIONS:
+        return ''
+
+    if not raw:
+        return ''
+    # Heuristique anti-binaire : plus de 10 % d'octets de contrôle dans le
+    # premier bloc → contenu binaire déguisé, on n'analyse pas.
+    head = raw[:4096]
+    non_text = sum(1 for b in head if b < 9 or (13 < b < 32))
+    if non_text > len(head) * 0.10:
+        return ''
+    return raw.decode('utf-8', errors='ignore')
 
