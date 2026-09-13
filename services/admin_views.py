@@ -1225,6 +1225,13 @@ class AdminRequestDetailView(AdminRequiredMixin, DetailView):
             status=Transaction.Status.RELEASED,
         ).aggregate(t=Sum('amount'))['t'] or 0
 
+        # Prestataire assigné (proposition acceptée)
+        accepted_proposal = mission.proposals.filter(status='accepted').select_related(
+            'provider', 'provider__provider_profile'
+        ).first()
+        context['accepted_proposal'] = accepted_proposal
+        context['assigned_provider'] = accepted_proposal.provider if accepted_proposal else None
+
         # Arbitrages : demandes d'annulation, paiements partiels, litiges
         context['cancellation_requests'] = mission.cancellation_requests.select_related(
             'requested_by', 'responded_by'
@@ -1454,7 +1461,6 @@ class AdminSettingsView(SuperAdminRequiredMixin, TemplateView):
 
         # ── Seuil d'auto-approbation des retraits (super admin) ───────────────
         elif action == 'update_withdrawal_threshold':
-            from .models import PlatformConfig as _PlatformConfig
             threshold_str = (request.POST.get('withdrawal_threshold', '').strip()
                              .replace('\u00a0', '').replace(' ', '').replace(',', '.'))
             try:

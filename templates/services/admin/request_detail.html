@@ -2,21 +2,22 @@
 {% load humanize %}
 {% load fcfa_filters %}
 
-{% block title %}Détail Mission | Linker Admin{% endblock %}
+{% block title %}Détail Mission #{{ service_request.id }} | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
 .detail-card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 28px;
-    padding: 2.5rem;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow: 0 16px 45px rgba(15, 23, 42, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-bottom: 1.5rem;
+    width: 100%;
 }
 .detail-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.10);
 }
 .page-heading {
     display: flex;
@@ -24,331 +25,606 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.75rem;
+    width: 100%;
+}
+.breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--txt-m);
+    margin-bottom: 0.4rem;
+}
+.breadcrumb-nav a {
+    color: var(--p);
+    text-decoration: none;
+    font-weight: 700;
+}
+.breadcrumb-nav a:hover {
+    text-decoration: underline;
 }
 .request-title {
-    font-size: clamp(1.9rem, 2.2vw, 2.4rem);
-    line-height: 1.05;
+    font-size: clamp(1.7rem, 2.2vw, 2.3rem);
+    font-weight: 900;
+    line-height: 1.25;
     word-break: break-word;
     overflow-wrap: anywhere;
-    max-width: 100%;
+    color: var(--txt);
 }
-.info-label {
-    font-size: 0.75rem;
+.meta-chips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+    width: 100%;
+}
+.meta-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+}
+.meta-chip-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.meta-chip-label {
+    font-size: 0.72rem;
     font-weight: 800;
     text-transform: uppercase;
     color: var(--txt-m);
-    letter-spacing: 0.1em;
-    margin-bottom: 0.5rem;
-    display: block;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.2rem;
 }
-.info-value {
-    font-size: 1.05rem;
-    font-weight: 700;
+.meta-chip-val {
+    font-size: 1.1rem;
+    font-weight: 800;
     color: var(--txt);
-    margin-bottom: 1.75rem;
-    overflow-wrap: anywhere;
     word-break: break-word;
 }
 .description-box {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: 20px;
     color: var(--txt);
     line-height: 1.8;
-    padding: 1.75rem;
-    margin-bottom: 2rem;
-    min-height: 160px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    min-height: 120px;
     white-space: pre-wrap;
     word-break: break-word;
+    font-size: 1rem;
+    width: 100%;
 }
 .status-badge {
-    padding: 0.75rem 1.4rem;
+    padding: 0.6rem 1.3rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 900;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
 }
-.b-ouverte { background: rgba(55,65,81,0.13); color: var(--p); }
-.b-encours { background: rgba(245,158,11,0.12); color: #d97706; }
-.b-annulee { background: rgba(220,38,38,0.15); color: #dc2626; }
-.b-terminee { background: rgba(4,120,87,0.18); color: var(--success); }
-.action-bar {
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    padding: 1.5rem 2.5rem;
-    margin: 2rem -2.5rem -2.5rem -2.5rem;
-    border-radius: 0 0 28px 28px;
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
+.b-ouverte { background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.25); }
+.b-encours { background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.25); }
+.b-annulee { background: rgba(239, 68, 68, 0.12); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25); }
+.b-terminee { background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); }
+
+.finance-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 1rem;
+    width: 100%;
 }
-.animate-delay-1 { animation-delay: .1s !important; }
+.finance-kpi-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.finance-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--txt-m);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+}
+.finance-kpi-val {
+    font-size: 1.35rem;
+    font-weight: 900;
+}
+
+.actor-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    margin-bottom: 1rem;
+    width: 100%;
+}
 .actor-avatar {
-    min-width: 56px;
-    width: 56px;
-    height: 56px;
+    min-width: 52px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--p), var(--p-dark));
+    background: var(--gradient-primary);
     color: #fff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 1.2rem;
     font-weight: 900;
-    box-shadow: 0 18px 36px rgba(59, 130, 246, 0.18);
+    box-shadow: 0 10px 20px rgba(59, 130, 246, 0.15);
+    flex-shrink: 0;
 }
-.actor-info {
-    min-width: 0;
-}
-.actor-name {
-    font-size: 1rem;
+.actor-role-badge {
+    font-size: 0.68rem;
     font-weight: 800;
-    color: var(--txt);
-    margin-bottom: 0.15rem;
-    overflow-wrap: anywhere;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
 }
-.actor-link {
-    color: var(--p);
-    font-size: 0.9rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-.actor-link i {
-    font-size: 0.75rem;
-}
-.stat-item {
-    padding: 1rem 1.1rem;
-    border-radius: 20px;
-    background: rgba(15, 23, 42, 0.03);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
+.dispute-item-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.25rem;
     margin-bottom: 1rem;
+    width: 100%;
 }
-.stat-item:last-child { margin-bottom: 0; }
-.stat-item .text-muted { font-weight: 700; color: var(--txt-m); }
-.action-bar .btn-danger {
-    min-width: 220px;
+.dispute-item-card:last-child {
+    margin-bottom: 0;
+}
+.empty-state-card {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--txt-m);
+    font-size: 0.92rem;
+    background: var(--bg);
+    border-radius: 18px;
+    border: 1px dashed var(--border);
+    width: 100%;
+}
+.attachment-card {
+    background: rgba(59, 130, 246, 0.05);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    width: 100%;
 }
 </style>
 {% endblock %}
 
 {% block admin_content %}
 <div class="page-heading">
-    <div class="d-flex align-items-center gap-3">
-        
-        <h1 class="admin-title mb-0">Audit Mission #{{ service_request.id }}</h1>
+    <div>
+        <div class="breadcrumb-nav">
+            <a href="{% url 'admin_requests' %}"><i class="fas fa-briefcase me-1"></i>Missions</a>
+            <i class="fas fa-chevron-right" style="font-size:0.65rem;"></i>
+            <span>Mission #{{ service_request.id }}</span>
+        </div>
+        <h1 class="admin-title mb-0">Audit de la Mission #{{ service_request.id }}</h1>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="status-badge {% if service_request.status == 'ouverte' %}b-ouverte{% elif service_request.status == 'en_cours' %}b-encours{% elif service_request.status == 'annulee' %}b-annulee{% else %}b-terminee{% endif %}">
+            <i class="fas {% if service_request.status == 'ouverte' %}fa-unlock{% elif service_request.status == 'en_cours' %}fa-sync-alt{% elif service_request.status == 'annulee' %}fa-ban{% else %}fa-check-circle{% endif %}"></i>
+            {{ service_request.get_status_display|upper }}
+        </span>
+
+        <span class="badge {% if service_request.payment_status == 'escrow' %}bg-primary{% elif service_request.payment_status == 'refunded' %}bg-danger{% elif service_request.payment_status == 'paid' or service_request.payment_status == 'released' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill px-3 py-2 fw-800" style="font-size:0.75rem;">
+            <i class="fas fa-coins me-1"></i>{{ service_request.get_payment_status_display|default:service_request.payment_status|upper }}
+        </span>
+
+        {% if service_request.is_frozen %}
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-800" style="font-size:0.75rem;">
+            <i class="fas fa-snowflake me-1"></i>FONDS GELÉS
+        </span>
+        {% endif %}
     </div>
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-8">
+    <div class="col-12">
         <div class="detail-card animate-up">
-            <div class="d-flex justify-content-between align-items-start mb-4">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-2 flex-wrap">
                 <div>
-                    <span class="info-label">Titre de la mission</span>
-                    <h2 class="fw-900 mb-0 request-title">{{ service_request.title }}</h2>
-                </div>
-                <div class="status-badge {% if service_request.status == 'ouverte' %}b-ouverte{% elif service_request.status == 'en_cours' %}b-encours{% elif service_request.status == 'annulee' %}b-annulee{% else %}b-terminee{% endif %}">
-                    <i class="fas {% if service_request.status == 'ouverte' %}fa-unlock{% elif service_request.status == 'en_cours' %}fa-sync-alt{% elif service_request.status == 'annulee' %}fa-ban{% else %}fa-check-circle{% endif %}"></i>
-                    {{ service_request.get_status_display|upper }}
+                    <span class="text-muted small fw-800 text-uppercase letter-spacing-1">Intitulé de la mission</span>
+                    <h2 class="request-title mt-1 mb-0">{{ service_request.title }}</h2>
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <span class="info-label">Catégorie</span>
-                    <div class="info-value"><i class="fas fa-tag me-2 opacity-50"></i>{{ service_request.category.name|default:"Général" }}</div>
+            <div class="meta-chips-grid">
+                <div class="meta-chip">
+                    <div class="meta-chip-icon bg-primary text-white">
+                        <i class="fas fa-tag"></i>
+                    </div>
+                    <div>
+                        <div class="meta-chip-label">Catégorie</div>
+                        <div class="meta-chip-val">{{ service_request.category.name|default:"Général" }}</div>
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <span class="info-label">Budget</span>
-                    <div class="info-value"><i class="fas fa-money-bill-wave me-2 opacity-50 text-success"></i>{{ service_request.budget_fcfa|fcfa }} CFA</div>
+
+                <div class="meta-chip">
+                    <div class="meta-chip-icon bg-success text-white">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div>
+                        <div class="meta-chip-label">Budget alloué</div>
+                        <div class="meta-chip-val text-success">{{ service_request.budget_fcfa|fcfa }} FCFA</div>
+                    </div>
+                </div>
+
+                <div class="meta-chip">
+                    <div class="meta-chip-icon bg-danger text-white">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div>
+                        <div class="meta-chip-label">Localisation</div>
+                        <div class="meta-chip-val" style="font-size:0.95rem;">
+                            {% if service_request.quartier_mission %}Bamako - {{ service_request.quartier_mission.nom }}{% elif service_request.region_obj %}Mali - {{ service_request.region_obj.nom }}{% elif service_request.quartier %}Bamako - {{ service_request.quartier }}{% elif service_request.region %}Mali - {{ service_request.region }}{% else %}{{ service_request.city|default:service_request.client.city|default:"Non spécifié" }}{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="meta-chip">
+                    <div class="meta-chip-icon bg-warning text-dark">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div>
+                        <div class="meta-chip-label">Date limite</div>
+                        <div class="meta-chip-val" style="font-size:0.95rem;">
+                            {{ service_request.deadline|date:"d F Y"|default:"Aucune date fixée" }}
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <span class="info-label">Description détaillée</span>
+            {% if service_request.attachment %}
+            <div class="attachment-card">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="fas fa-file-pdf fa-2x text-primary"></i>
+                    <div>
+                        <div class="fw-800 small text-title">Cahier des charges joint</div>
+                        <div class="text-muted small">{{ service_request.attachment.name }}</div>
+                    </div>
+                </div>
+                <a href="{% url 'download_mission_attachment' service_request.id %}" class="btn btn-sm btn-primary rounded-pill px-3 fw-700">
+                    <i class="fas fa-download me-1"></i> Télécharger
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <span class="text-muted small fw-800 text-uppercase letter-spacing-1">Description détaillée</span>
+                <span class="small text-muted">Créée le {{ service_request.created_at|date:"d/m/Y à H:i" }}</span>
+            </div>
             <div class="description-box">
                 {{ service_request.description|linebreaks }}
             </div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <span class="info-label">Lieu</span>
-                    <div class="info-value"><i class="fas fa-map-marker-alt me-2 opacity-50 text-danger"></i>{% if service_request.quartier_mission %}Bamako - {{ service_request.quartier_mission.nom }}{% elif service_request.region_obj %}Mali - {{ service_request.region_obj.nom }}{% elif service_request.quartier %}Bamako - {{ service_request.quartier }}{% elif service_request.region %}Mali - {{ service_request.region }}{% else %}{{ service_request.city|default:service_request.client.city|default:"Non spécifié" }}{% endif %}</div>
-                </div>
-                <div class="col-md-6">
-                    <span class="info-label">Date limite</span>
-                    <div class="info-value"><i class="fas fa-calendar-times me-2 opacity-50 text-warning"></i>{{ service_request.deadline|date:"d F Y"|default:"Aucune" }}</div>
-                </div>
-            </div>
-
-            <div class="action-bar">
-                <a href="{% url 'admin_request_delete' service_request.id %}" class="btn btn-danger fw-700 px-4">
-                    <i class="fas fa-trash me-2"></i> Supprimer la mission
+            <div class="d-flex justify-content-end align-items-center pt-3 border-top" style="border-color: var(--border) !important;">
+                <a href="{% url 'admin_request_delete' service_request.id %}" class="btn btn-outline-danger fw-700 rounded-pill px-4 btn-sm">
+                    <i class="fas fa-trash-alt me-2"></i> Supprimer la mission
                 </a>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-4">
-        <div class="detail-card animate-up animate-delay-1">
-            <h5 class="fw-800 mb-4"><i class="fas fa-user-circle me-2 text-primary"></i>Acteurs</h5>
-            
-            <span class="info-label">Client (Propriétaire)</span>
-            <div class="d-flex align-items-center gap-3 mb-4">
+    <div class="col-12">
+        <div class="detail-card animate-up">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-900 mb-0">
+                    <i class="fas fa-wallet me-2 text-primary"></i>Trésorerie &amp; Séquestre de la mission
+                </h5>
+                <span class="badge bg-primary text-white rounded-pill px-3 py-1 small fw-800">
+                    Statut : {{ service_request.get_payment_status_display|default:service_request.payment_status|upper }}
+                </span>
+            </div>
+
+            <div class="finance-kpi-grid">
+                <div class="finance-kpi-box">
+                    <span class="finance-kpi-label"><i class="fas fa-money-bill-wave me-1 text-muted"></i>Budget Total</span>
+                    <span class="finance-kpi-val text-dark">{{ service_request.budget_fcfa|fcfa }} FCFA</span>
+                </div>
+                <div class="finance-kpi-box">
+                    <span class="finance-kpi-label"><i class="fas fa-lock me-1 text-primary"></i>En Séquestre</span>
+                    <span class="finance-kpi-val text-primary">{{ escrow_amount|floatformat:"0"|fcfa }} FCFA</span>
+                </div>
+                <div class="finance-kpi-box">
+                    <span class="finance-kpi-label"><i class="fas fa-undo me-1 text-danger"></i>Remboursé au client</span>
+                    <span class="finance-kpi-val text-danger">{{ refunded_total|floatformat:"0"|fcfa }} FCFA</span>
+                </div>
+                <div class="finance-kpi-box">
+                    <span class="finance-kpi-label"><i class="fas fa-check-double me-1 text-success"></i>Libéré au prestataire</span>
+                    <span class="finance-kpi-val text-success">{{ released_total|floatformat:"0"|fcfa }} FCFA</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="detail-card animate-up h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-900 mb-0">
+                    <i class="fas fa-scale-balanced me-2 text-primary"></i>Arbitrage &amp; Contentieux
+                </h5>
+                <span class="badge bg-light text-dark border px-3 py-1 rounded-pill small fw-800">
+                    {{ disputes|length }} litige{{ disputes|length|pluralize }}
+                </span>
+            </div>
+
+            <h6 class="fw-800 text-muted small text-uppercase letter-spacing-1 mb-3">
+                <i class="fas fa-gavel me-1 text-primary"></i>Litiges formels
+            </h6>
+            {% if disputes %}
+                {% for dispute in disputes %}
+                <div class="dispute-item-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
+                        <div>
+                            <span class="fw-800 text-title">Litige #{{ dispute.id }}</span>
+                            <span class="text-muted small ms-2">— Par <strong>{{ dispute.opened_by.display_name }}</strong></span>
+                        </div>
+                        <span class="badge {% if dispute.status in 'ouvert,en_attente_reponse,en_arbitrage' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill px-3 py-1" style="font-size: 0.68rem; font-weight: 800;">
+                            {{ dispute.get_status_display|upper }}
+                        </span>
+                    </div>
+
+                    <div class="small fw-700 text-primary mb-1">
+                        <i class="fas fa-circle-exclamation me-1"></i>Motif : {{ dispute.get_reason_display }}
+                    </div>
+
+                    {% if dispute.description %}
+                    <p class="small text-muted mb-2 fst-italic">« {{ dispute.description|truncatechars:180 }} »</p>
+                    {% endif %}
+
+                    {% if dispute.resolution_notes %}
+                    <div class="p-2 rounded-3 bg-light border small mb-2 text-muted">
+                        <strong class="text-dark">Décision :</strong> {{ dispute.resolution_notes }}
+                        {% if dispute.resolution_split_percentage %}
+                            <span class="badge bg-info text-dark ms-2">{{ dispute.resolution_split_percentage }}% Client / {{ 100|add:"-dispute.resolution_split_percentage" }}% Prestataire</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--border) !important;">
+                        <span class="small text-muted" style="font-size:0.75rem;">Ouvert le {{ dispute.created_at|date:"d M Y à H:i" }}</span>
+                        {% if dispute.status in 'ouvert,en_attente_reponse,en_arbitrage' %}
+                            <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="btn btn-sm btn-primary rounded-pill px-3 fw-700">
+                                <i class="fas fa-gavel me-1"></i> Arbitrer ce litige
+                            </a>
+                        {% else %}
+                            <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="small fw-700 text-muted text-decoration-none">
+                                <i class="fas fa-eye me-1"></i> Consulter la décision
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state-card mb-4">
+                    <i class="fas fa-check-circle text-success fa-2x mb-2 d-block"></i>
+                    Aucun litige ouvert sur cette mission.
+                </div>
+            {% endif %}
+
+            <hr class="my-4" style="border-color: var(--border);">
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6 class="fw-800 text-muted small text-uppercase letter-spacing-1 mb-3">
+                        <i class="fas fa-ban me-1 text-danger"></i>Annulations
+                    </h6>
+                    {% if cancellation_requests %}
+                        {% for cr in cancellation_requests %}
+                        <div class="dispute-item-card p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-800">#{{ cr.id }} — {{ cr.requested_by.display_name }}</span>
+                                <span class="badge {% if cr.status == 'en_attente' %}bg-warning text-dark{% elif cr.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.62rem;">{{ cr.get_status_display|upper }}</span>
+                            </div>
+                            {% if cr.reason %}<div class="small text-muted mb-1">« {{ cr.reason|truncatechars:60 }} »</div>{% endif %}
+                            <div class="small text-muted" style="font-size:0.75rem;">Échéance : {{ cr.response_deadline|date:"d M Y H:i" }}</div>
+                        </div>
+                        {% endfor %}
+                        <a href="{% url 'admin_cancellation_requests' %}" class="small fw-700 text-primary text-decoration-none">
+                            Toutes les annulations <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    {% else %}
+                        <div class="empty-state-card">
+                            Aucune demande d'annulation.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <h6 class="fw-800 text-muted small text-uppercase letter-spacing-1 mb-3">
+                        <i class="fas fa-hand-holding-dollar me-1 text-warning"></i>Paiements partiels
+                    </h6>
+                    {% if partial_payment_proposals %}
+                        {% for pp in partial_payment_proposals %}
+                        <div class="dispute-item-card p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-800">{{ pp.proposed_amount|floatformat:"0"|fcfa }} FCFA</span>
+                                <span class="badge {% if pp.status == 'en_attente' %}bg-warning text-dark{% elif pp.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.62rem;">{{ pp.get_status_display|upper }}</span>
+                            </div>
+                            {% if pp.note %}<div class="small text-muted mb-1">« {{ pp.note|truncatechars:60 }} »</div>{% endif %}
+                            <div class="small text-muted" style="font-size:0.75rem;">Échéance : {{ pp.response_deadline|date:"d M Y H:i" }}</div>
+                        </div>
+                        {% endfor %}
+                        <a href="{% url 'admin_partial_payments' %}" class="small fw-700 text-primary text-decoration-none">
+                            Tous les paiements partiels <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    {% else %}
+                        <div class="empty-state-card">
+                            Aucun paiement partiel.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="detail-card animate-up h-100">
+            <h5 class="fw-900 mb-3"><i class="fas fa-users me-2 text-primary"></i>Acteurs de la mission</h5>
+
+            <div class="mb-2">
+                <span class="text-muted small fw-800 text-uppercase letter-spacing-1">Client (Donneur d'ordre)</span>
+            </div>
+            <div class="actor-card">
                 <div class="actor-avatar">
                     {{ service_request.client.display_name|slice:":1"|upper }}
                 </div>
-                <div class="actor-info">
-                    <div class="actor-name">{{ service_request.client.display_name }}</div>
-                    <a href="{% url 'admin_user_detail' service_request.client.id %}" class="actor-link">Consulter le profil <i class="fas fa-chevron-right"></i></a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="fw-800 text-truncate text-title">{{ service_request.client.display_name }}</div>
+                    <div class="small text-muted text-truncate">{{ service_request.client.city|default:"Mali" }}</div>
+                    <a href="{% url 'admin_user_detail' service_request.client.id %}" class="small fw-700 text-primary text-decoration-none">
+                        Consulter la fiche client <i class="fas fa-chevron-right ms-1" style="font-size:0.65rem;"></i>
+                    </a>
                 </div>
             </div>
 
-            <hr class="my-4 opacity-10">
+            <div class="mt-3 pt-3 border-top" style="border-color: var(--border) !important;">
+                <span class="text-muted small fw-800 text-uppercase letter-spacing-1 d-block mb-2">Prestataire de la mission</span>
 
-            {% if service_request.status == 'ouverte' %}
-            <h5 class="fw-800 mb-3"><i class="fas fa-user-plus me-2 text-primary"></i>Assigner un prestataire</h5>
-            <form method="POST" action="{% url 'admin_assign_provider' service_request.id %}">
-                {% csrf_token %}
-                <select name="provider_id" class="form-select mb-2" required>
-                    <option value="" selected disabled>— Choisir un prestataire —</option>
-                    {% for provider in available_providers %}
-                    <option value="{{ provider.id }}">{{ provider.display_name }} ({{ provider.username }})</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-700">
-                    <i class="fas fa-check me-1"></i> Assigner
-                </button>
-            </form>
-            <hr class="my-4 opacity-10">
-            {% endif %}
-
-            <h5 class="fw-800 mb-4"><i class="fas fa-chart-pie me-2 text-primary"></i>Statistiques</h5>
-            
-            <div class="d-flex justify-content-between mb-3">
-                <span class="small fw-700 text-muted">Propositions reçues</span>
-                <span class="badge bg-primary rounded-pill">{{ service_request.proposals.count }}</span>
-            </div>
-            <div class="d-flex justify-content-between mb-3">
-                <span class="small fw-700 text-muted">Livraisons effectuées</span>
-                <span class="badge bg-success rounded-pill">{{ service_request.deliveries.count }}</span>
-            </div>
-            <div class="d-flex justify-content-between">
-
+                {% if assigned_provider %}
+                <div class="actor-card mb-0">
+                    <div class="actor-avatar" style="background: linear-gradient(135deg, #10b981, #047857);">
+                        {{ assigned_provider.display_name|slice:":1"|upper }}
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="fw-800 text-truncate text-title">{{ assigned_provider.display_name }}</span>
+                            <span class="badge bg-success actor-role-badge">Assigné</span>
+                        </div>
+                        <div class="small text-muted text-truncate">
+                            {{ assigned_provider.provider_profile.title|default:"Prestataire vérifié" }}
+                        </div>
+                        <a href="{% url 'admin_user_detail' assigned_provider.id %}" class="small fw-700 text-primary text-decoration-none">
+                            Consulter la fiche expert <i class="fas fa-chevron-right ms-1" style="font-size:0.65rem;"></i>
+                        </a>
+                    </div>
+                </div>
+                {% elif service_request.status == 'ouverte' %}
+                <div class="p-3 rounded-3 bg-light border">
+                    <div class="small fw-800 text-primary mb-2">
+                        <i class="fas fa-user-plus me-1"></i>Assigner manuellement un expert
+                    </div>
+                    <form method="POST" action="{% url 'admin_assign_provider' service_request.id %}">
+                        {% csrf_token %}
+                        <select name="provider_id" class="form-select form-select-sm mb-2" required>
+                            <option value="" selected disabled>— Choisir un prestataire —</option>
+                            {% for provider in available_providers %}
+                            <option value="{{ provider.id }}">{{ provider.display_name }} ({{ provider.username }})</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-700">
+                            <i class="fas fa-check me-1"></i> Valider l'assignation
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="small text-muted fst-italic">
+                    Aucun prestataire assigné à cette mission.
+                </div>
+                {% endif %}
             </div>
         </div>
+    </div>
 
-        <div class="detail-card animate-up animate-delay-1 mt-4">
-            <h5 class="fw-800 mb-4"><i class="fas fa-coins me-2 text-primary"></i>Finance &amp; Arbitrage</h5>
+    <div class="col-lg-2 col-md-6">
+        <div class="detail-card animate-up h-100">
+            <h5 class="fw-900 mb-3"><i class="fas fa-chart-pie me-2 text-primary"></i>Activité</h5>
 
-            <span class="info-label">Statut du paiement</span>
-            <div class="mb-3">
-                <span class="badge {% if service_request.payment_status == 'escrow' %}bg-primary{% elif service_request.payment_status == 'refunded' %}bg-danger{% elif service_request.payment_status == 'paid' or service_request.payment_status == 'released' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill small">
-                    {{ service_request.get_payment_status_display|default:service_request.payment_status }}
+            <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-3 bg-light border">
+                <span class="small fw-700 text-muted"><i class="fas fa-file-signature me-2 text-primary"></i>Propositions reçues</span>
+                <span class="badge bg-primary rounded-pill fw-800 fs-6 px-3 py-1">{{ service_request.proposals.count }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light border">
+                <span class="small fw-700 text-muted"><i class="fas fa-box-check me-2 text-success"></i>Livraisons effectuées</span>
+                <span class="badge bg-success rounded-pill fw-800 fs-6 px-3 py-1">{{ service_request.deliveries.count }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 col-12">
+        <div class="detail-card animate-up h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-900 mb-0">
+                    <i class="fas fa-receipt me-2 text-primary"></i>Transactions de la mission
+                </h5>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-1 small fw-800">
+                    {{ transactions|length }}
                 </span>
-                {% if service_request.is_frozen %}<span class="badge bg-warning text-dark rounded-pill small ms-1"><i class="fas fa-snowflake me-1"></i>Fonds gelés</span>{% endif %}
             </div>
 
-            <div class="stat-item">
-                <span class="text-muted small">Séquestre</span>
-                <span class="fw-800 text-primary">{{ escrow_amount|floatformat:"0" }} FCFA</span>
-            </div>
-            <div class="stat-item">
-                <span class="text-muted small">Remboursé au client</span>
-                <span class="fw-800 text-danger">{{ refunded_total|floatformat:"0" }} FCFA</span>
-            </div>
-            <div class="stat-item">
-                <span class="text-muted small">Libéré au prestataire</span>
-                <span class="fw-800 text-success">{{ released_total|floatformat:"0" }} FCFA</span>
-            </div>
-
-            <hr class="my-4 opacity-10">
-
-            <h6 class="fw-800 mb-3"><i class="fas fa-ban me-2 text-danger"></i>Demandes d'annulation</h6>
-            {% if cancellation_requests %}
-                {% for cr in cancellation_requests %}
-                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-800">#{{ cr.id }} — {{ cr.requested_by.display_name }}</span>
-                        <span class="badge {% if cr.status == 'en_attente' %}bg-warning text-dark{% elif cr.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ cr.get_status_display|upper }}</span>
-                    </div>
-                    {% if cr.reason %}<div class="small text-muted mb-1">« {{ cr.reason|truncatechars:80 }} »</div>{% endif %}
-                    <div class="small text-muted">Échéance : {{ cr.response_deadline|date:"d M Y H:i" }}</div>
-                </div>
-                {% endfor %}
-                <a href="{% url 'admin_cancellation_requests' %}" class="small fw-700 text-primary text-decoration-none">Gérer dans la modération <i class="fas fa-arrow-right ms-1"></i></a>
-            {% else %}
-                <p class="small text-muted">Aucune demande d'annulation.</p>
-            {% endif %}
-
-            <hr class="my-4 opacity-10">
-
-            <h6 class="fw-800 mb-3"><i class="fas fa-hand-holding-dollar me-2 text-warning"></i>Paiements partiels</h6>
-            {% if partial_payment_proposals %}
-                {% for pp in partial_payment_proposals %}
-                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-800">#{{ pp.id }} — {{ pp.proposed_amount|floatformat:"0" }} FCFA</span>
-                        <span class="badge {% if pp.status == 'en_attente' %}bg-warning text-dark{% elif pp.status == 'acceptee' %}bg-success{% else %}bg-danger{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ pp.get_status_display|upper }}</span>
-                    </div>
-                    {% if pp.note %}<div class="small text-muted mb-1">« {{ pp.note|truncatechars:80 }} »</div>{% endif %}
-                    <div class="small text-muted">Échéance : {{ pp.response_deadline|date:"d M Y H:i" }}</div>
-                </div>
-                {% endfor %}
-                <a href="{% url 'admin_partial_payments' %}" class="small fw-700 text-primary text-decoration-none">Gérer dans la modération <i class="fas fa-arrow-right ms-1"></i></a>
-            {% else %}
-                <p class="small text-muted">Aucune proposition de paiement partiel.</p>
-            {% endif %}
-
-            <hr class="my-4 opacity-10">
-
-            <h6 class="fw-800 mb-3"><i class="fas fa-scale-balanced me-2 text-primary"></i>Litiges</h6>
-            {% if disputes %}
-                {% for dispute in disputes %}
-                <div class="border rounded-3 p-2 mb-2" style="border-color: var(--glass-border) !important; background: var(--bg-body);">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small fw-800">#{{ dispute.id }} — {{ dispute.opened_by.display_name }}</span>
-                        <span class="badge {% if dispute.status in 'ouvert,en_attente_reponse,en_arbitrage' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill" style="font-size: 0.6rem;">{{ dispute.get_status_display|upper }}</span>
-                    </div>
-                    <div class="small text-muted mb-1">{{ dispute.get_reason_display }}</div>
-                    {% if dispute.status in 'en_attente_reponse,en_arbitrage' %}
-                        <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="small fw-800 text-decoration-none" style="color: var(--primary);">Arbitrer <i class="fas fa-gavel ms-1"></i></a>
-                    {% else %}
-                        <a href="{% url 'admin_dispute_resolve' dispute.id %}" class="small fw-700 text-muted text-decoration-none">Consulter la décision</a>
-                    {% endif %}
-                </div>
-                {% endfor %}
-            {% else %}
-                <p class="small text-muted">Aucun litige.</p>
-            {% endif %}
-
-            <hr class="my-4 opacity-10">
-
-            <h6 class="fw-800 mb-3"><i class="fas fa-receipt me-2 text-muted"></i>Mouvements (transactions)</h6>
             {% if transactions %}
-                {% for txn in transactions %}
-                <div class="d-flex justify-content-between align-items-center py-1 small">
-                    <span class="fw-700 text-muted">{{ txn.get_transaction_type_display }} <span class="badge bg-light text-dark border ms-1" style="font-size: 0.58rem;">{{ txn.get_status_display|upper }}</span></span>
-                    <span class="fw-800">{{ txn.amount|floatformat:"0" }} FCFA</span>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0">Type</th>
+                                <th class="border-0">Montant</th>
+                                <th class="border-0">Statut</th>
+                                <th class="border-0">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for txn in transactions %}
+                            <tr>
+                                <td class="fw-700 text-title">
+                                    {{ txn.get_transaction_type_display }}
+                                </td>
+                                <td class="fw-800 text-success">
+                                    {{ txn.amount|floatformat:"0"|fcfa }} FCFA
+                                </td>
+                                <td>
+                                    <span class="badge {% if txn.status == 'success' or txn.status == 'released' %}bg-success{% elif txn.status == 'escrow' %}bg-primary{% elif txn.status == 'failed' or txn.status == 'cancelled' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill px-2 py-1" style="font-size:0.65rem;">
+                                        {{ txn.get_status_display|upper }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">
+                                    {{ txn.created_at|date:"d/m/Y H:i" }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                {% endfor %}
             {% else %}
-                <p class="small text-muted">Aucune transaction enregistrée.</p>
+                <div class="empty-state-card">
+                    <i class="fas fa-receipt fa-2x text-muted mb-2 d-block"></i>
+                    Aucune transaction enregistrée.
+                </div>
             {% endif %}
         </div>
     </div>
 </div>
 {% endblock %}
-
-
-

@@ -5,9 +5,7 @@
    (accès super-admin, décisions accept/refus → mouvements réels des fonds).
 2. Fiches utilisateur / mission : taux de complétion, états financiers.
 """
-from datetime import timedelta
 from decimal import Decimal
-
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
@@ -333,7 +331,7 @@ class AdminUserDetailStatsTest(TestCase):
         resp = self.client.get(reverse('admin_request_detail', args=[self.mission_in_progress.id]))
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context['escrow_amount'], Decimal('200000'))
-        self.assertContains(resp, 'Finance &amp; Arbitrage')
+        self.assertContains(resp, 'Trésorerie &amp; Séquestre de la mission')
 
 
 class AdminModerationEmailTest(TestCase):

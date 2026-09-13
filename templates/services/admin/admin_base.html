@@ -116,7 +116,7 @@
             <i class="fa-solid fa-chevron-right sb-chevron"></i>
           </div>
           <ul class="sb-sub" id="sb-sub-operations">
-            <li><a href="{% url 'admin_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_requests' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Demandes</span></a></li>
+            <li><a href="{% url 'admin_requests' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_requests' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i> <span data-i18n="nav.requests">Missions</span></a></li>
 
             <li><a href="{% url 'admin_deliveries' %}" class="sb-sub-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}"><i class="fa-solid fa-box"></i> <span data-i18n="nav.deliveries">Livraisons</span></a></li>
             {% if request.user.is_superuser %}
