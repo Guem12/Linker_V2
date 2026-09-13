@@ -4,7 +4,7 @@ Signaux de l'application services.
 from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 
-from .models import Notification, SupportMessage, SupportTicket
+from .models import SupportMessage, SupportTicket
 
 
 @receiver(post_save, sender=SupportMessage)

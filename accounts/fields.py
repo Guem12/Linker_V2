@@ -15,7 +15,6 @@ et on neutralise la limite :
 - Stockage : `storage.save(max_length=None)` ne tronque pas les noms.
 """
 
-from django import forms
 from django.db.models import FileField, ImageField
 
 

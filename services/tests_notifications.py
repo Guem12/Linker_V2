@@ -7,10 +7,9 @@ nettoyage des lues, compteur API, et contrôle d'accès.
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.utils import timezone
-from django.contrib.messages import get_messages
 
 from accounts.models import User
-from services.models import Notification, ensure_default_subscription_plans
+from services.models import Notification
 
 
 # ── Helpers ──────────────────────────────────────────────────────

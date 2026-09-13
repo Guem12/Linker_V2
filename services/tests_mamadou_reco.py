@@ -7,8 +7,7 @@ from django.urls import reverse
 from accounts.models import User
 
 
-from services.models import Competence, Category, ServiceRequest, Proposal, Wallet
-from decimal import Decimal
+from services.models import Competence, Category, ServiceRequest, Wallet
 
 
 class TestMamadouRecommandations(TestCase):

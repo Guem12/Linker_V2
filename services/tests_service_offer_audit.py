@@ -20,7 +20,7 @@ from django.utils import timezone
 
 from accounts.models import User, ProviderProfile
 from services.models import (
-    ServiceOffer, Subscription, SubscriptionPlan,
+    ServiceOffer, Subscription,
     ensure_default_subscription_plans,
 )
 

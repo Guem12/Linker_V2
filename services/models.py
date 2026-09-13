@@ -17,7 +17,6 @@ from django.conf import settings
 
 from accounts.fields import UnboundedFileField, UnboundedImageField
 from django.utils import timezone
-from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from decimal import Decimal
 
@@ -137,15 +136,6 @@ class Competence(models.Model):
         ('business_support', 'Business & Support IT'),
         ('design_graphique', 'Designer Graphique'),
         ('ui_ux', 'UI/UX Design'),
-    ]
-    
-    COMPETENCES_PRINCIPALES = [
-        ('developpement_web', 'Développement Web'),
-        ('applications_mobiles', 'Applications Mobiles'),
-        ('cybersecurite', 'Cybersécurité'),
-        ('devops', 'DevOps'),
-        ('blockchain', 'Blockchain'),
-        ('data_science', 'Data Science'),
     ]
     
     TOUTES_COMPETENCES = [
@@ -339,25 +329,13 @@ class ServiceRequest(models.Model):
 
     def are_reviews_revealed(self):
         """
-        Logique de Blind Review : Les avis deviennent publics uniquement si :
-        1. Les deux parties (client et prestataire) ont soumis leur évaluation.
-        2. OU si le délai de grâce de 14 jours après la fin de mission est expiré.
+        Logique de Blind Review stricte : Les avis deviennent publics
+        uniquement lorsque les deux parties (client et prestataire)
+        ont chacune soumis leur évaluation.
         """
-        from django.utils import timezone
-        from datetime import timedelta
-        
-        # Vérification de l'existence des deux objets d'évaluation
         has_client_review = Review.objects.filter(service_request=self).exists()
         has_provider_review = ClientReview.objects.filter(service_request=self).exists()
-        
-        if has_client_review and has_provider_review:
-            return True
-            
-        # Révélation forcée après 14 jours pour ne pas bloquer les avis unilatéraux
-        if self.status == self.Status.COMPLETED and self.completed_at:
-            return timezone.now() > self.completed_at + timedelta(days=14)
-            
-        return False
+        return bool(has_client_review and has_provider_review)
 
     def reveal_reviews(self):
         """
@@ -370,18 +348,6 @@ class ServiceRequest(models.Model):
             return True
         return False
 
-class Portfolio(models.Model):
-    """Réalisations et travaux passés d'un prestataire"""
-    provider = models.ForeignKey('accounts.ProviderProfile', on_delete=models.CASCADE, related_name='portfolio_items')
-    title = models.CharField(max_length=200, verbose_name="Titre du projet")
-    description = models.TextField(verbose_name="Description de la réalisation")
-    image = UnboundedImageField(upload_to='portfolio/', null=True, blank=True, verbose_name="Image de présentation")
-    link = models.URLField(null=True, blank=True, verbose_name="Lien externe (optionnel)")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        verbose_name = "Portfolio"
-        verbose_name_plural = "Portfolios"
 
 class Favorite(models.Model):
     """Système de favoris pour projets et prestataires"""
@@ -483,38 +449,6 @@ class SubscriptionPlan(models.Model):
     has_real_time_notifications = models.BooleanField(default=False, verbose_name="Notifications temps réel")
     is_featured = models.BooleanField(default=False, verbose_name="Priorité dans les recherches")
 
-    @property
-    def service_offers(self):
-        name = (self.name or '').lower()
-
-        if self.max_service_offers_per_month == -1:
-            service_offer_label = 'Créer une Offre de Service — illimité'
-        elif self.max_service_offers_per_month > 0:
-            service_offer_label = f"Créer une Offre de Service — jusqu'à {self.max_service_offers_per_month} offres / mois"
-        else:
-            service_offer_label = 'Créer une Offre de Service — non disponible'
-
-        if 'entreprise' in name or 'business' in name:
-            return [
-                service_offer_label,
-                'Missions illimitées par mois',
-                'Support prioritaire 24/7',
-                'Tableau de bord avancé et suivi',
-            ]
-        if 'pro' in name or 'premium' in name:
-            return [
-                service_offer_label,
-                'Visibilité renforcée dans les recherches',
-                'Offres de service optimisées',
-                'Support client prioritaire',
-            ]
-        return [
-            service_offer_label,
-            'Profil de base activé',
-            'Accès aux services disponibles',
-            'Support standard',
-        ]
-    
     def __str__(self):
         return f"{self.name} ({self.price_fcfa} FCFA)"
 
@@ -815,31 +749,6 @@ class PortfolioItem(models.Model):
 
     def __str__(self):
         return f"{self.provider.username} - {self.title}"
-
-
-class ProviderViewHistory(models.Model):
-    """Historique des vues de profils de prestataires par les clients"""
-    client = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='provider_views',
-        verbose_name="Client"
-    )
-    provider = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='profile_views',
-        verbose_name="Prestataire"
-    )
-    viewed_at = models.DateTimeField(auto_now_add=True, verbose_name="Date de consultation")
-    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name="Adresse IP")
-
-    class Meta:
-        ordering = ['-viewed_at']
-        unique_together = ['client', 'provider']  # Un client ne peut voir le même prestataire qu'une fois par jour
-
-    def __str__(self):
-        return f"{self.client.username} a vu {self.provider.username} le {self.viewed_at}"
 
 
 class IssueReport(models.Model):

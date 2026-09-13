@@ -6,14 +6,13 @@
 from decimal import Decimal
 from django.test import TestCase, Client
 from django.urls import reverse
-from django.utils import timezone
-from accounts.models import User, ProviderProfile
+from accounts.models import User
 from services.models import (
-    Transaction, ServiceRequest, ServiceOffer, Proposal, Wallet,
-    PlatformConfig, PlatformWallet, PlatformPayout,
-    Competence, Delivery, Review, ClientReview, Conversation, Message,
-    Notification, ActivityLog, Report, IssueReport, Category, Region,
-    Subscription, SubscriptionPlan, SupportTicket, SupportMessage,
+    Transaction, ServiceRequest, Proposal, Wallet,
+    PlatformConfig, PlatformWallet,
+    Notification, Category,
+    Conversation,
+    SubscriptionPlan,
 )
 
 

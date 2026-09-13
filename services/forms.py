@@ -8,7 +8,7 @@ from .it_choices import (
     QUARTIER_SELECT_CHOICES,
 )
 from .models import ServiceRequest, Message, Review, PortfolioItem, ServiceOffer, Proposal, Report, Delivery, ClientReview, IssueReport, SupportTicket, SupportMessage
-from accounts.models import User, Education
+from accounts.models import Education
 
 
 class VerificationRequestForm(forms.Form):

@@ -3,7 +3,6 @@ from django.utils import timezone
 from datetime import timedelta
 from services.models import Delivery, Transaction, ServiceRequest, ActivityLog, Notification
 from django.db import transaction
-from decimal import Decimal
 
 class Command(BaseCommand):
     help = 'Valide automatiquement les livraisons en attente depuis plus de 7 jours'

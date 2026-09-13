@@ -13,7 +13,6 @@ class CoreConfig(AppConfig):
         Sans effet lorsque PostgreSQL est utilisé (DATABASE_URL défini).
         """
         import os
-        from django.conf import settings
         from django.db.backends.signals import connection_created
         from django.dispatch import receiver
 

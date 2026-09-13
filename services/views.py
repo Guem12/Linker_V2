@@ -23,7 +23,7 @@ from datetime import timedelta
 
 
 from .models import (
-    ServiceRequest, Review, Proposal, SubscriptionPlan, Subscription,
+    ServiceRequest, Proposal, SubscriptionPlan, Subscription,
     Favorite, ensure_default_subscription_plans,
 )
 from accounts.models import User, ProviderProfile, ClientProfile

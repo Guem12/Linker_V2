@@ -219,7 +219,6 @@ class ReleaseFundsView(LoginRequiredMixin, View):
     def post(self, request, request_id):
         from django.db import transaction
         from .models import ActivityLog, Notification
-        from decimal import Decimal
 
         service_request = get_object_or_404(ServiceRequest, id=request_id, client=request.user)
 

@@ -4,7 +4,6 @@ from services.views import HomeView
 from django.conf import settings
 from django.contrib import admin
 from django.views.generic import RedirectView
-import os
 
 urlpatterns = [
     path('admin/', admin.site.urls),

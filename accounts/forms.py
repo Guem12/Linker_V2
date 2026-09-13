@@ -189,7 +189,6 @@ class ProfileForm(forms.ModelForm):
         """Valide que la pièce d'identité est une image JPG ou PNG (max 5 Mo)."""
         if not file_obj:
             return
-        from django.core.files.base import ContentFile
         if not hasattr(file_obj, 'content_type'):
             return
         max_size_mb = 5
@@ -325,7 +324,6 @@ class ClientProfileForm(forms.ModelForm):
         if not file_obj:
             return
         # Ignorer la validation pour les FieldFile (fichiers déjà uploadés)
-        from django.core.files.base import ContentFile
         if not hasattr(file_obj, 'content_type'):
             # C'est un FieldFile existant, pas un nouveau upload
             return

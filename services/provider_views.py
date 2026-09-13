@@ -4,7 +4,7 @@ from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Avg, Count, Case, When, IntegerField, Prefetch, OuterRef, Subquery, F
+from django.db.models import Q, Avg, Count, Case, When, IntegerField, OuterRef, Subquery, F
 from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, ClientReview, Notification, Conversation, Region, Favorite, Wallet, Message
 from accounts.models import User, Education
 from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, ClientReviewForm, ReviewReplyForm, EducationForm, VerificationRequestForm

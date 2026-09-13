@@ -15,7 +15,6 @@ from services.models import (
     ServiceOffer,
     ServiceRequest,
     Subscription,
-    SubscriptionPlan,
     ensure_default_subscription_plans,
 )
 from services.utils import check_user_subscription_limits

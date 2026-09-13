@@ -5,7 +5,6 @@ Migration 0061_remove_clientprofile_identity_document_and_more appliquee.
 """
 
 from django.core.management.base import BaseCommand
-from accounts.models import ClientProfile
 
 
 class Command(BaseCommand):

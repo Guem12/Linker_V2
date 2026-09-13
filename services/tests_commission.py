@@ -10,15 +10,14 @@ Tests fonctionnels pour la fonctionnalité de commission de la plateforme :
 """
 from decimal import Decimal
 
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.models import User, ProviderProfile, ClientProfile
+from accounts.models import User
 from services.models import (
-    Transaction, ServiceRequest, ServiceOffer, Proposal, Wallet,
-    PlatformConfig, PlatformWallet, PlatformPayout,
-    Competence, Delivery,
+    Transaction, ServiceRequest, Proposal, Wallet,
+    PlatformConfig, PlatformWallet,
+    Delivery,
 )
 
 

@@ -20,7 +20,7 @@ from services.models import (
     Conversation, Message, Notification, ActivityLog,
     Delivery, Report, IssueReport, ServiceOffer,
     SupportTicket, SupportMessage, SubscriptionPlan, Subscription,
-    Transaction, Wallet, Portfolio,
+    Transaction, Wallet,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -351,7 +351,7 @@ class Command(BaseCommand):
             ActivityLog, Notification, Message, Conversation,
             ClientReview, Review, Delivery,
             Proposal, ServiceRequest, ServiceOffer,
-            Subscription, Transaction, Wallet, Portfolio,
+            Subscription, Transaction, Wallet,
             ProviderProfile, ClientProfile,
         ]
         for model in models_to_flush:

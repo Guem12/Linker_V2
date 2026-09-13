@@ -22,7 +22,6 @@ from .forms import (
     VerificationRequestForm
 )
 from .utils import update_provider_stats, get_completion_rate_stats
-from .email_service import EmailService
 from .email_service import send_email_task_safely
 from accounts.models import User, ProviderProfile
 

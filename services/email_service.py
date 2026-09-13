@@ -59,56 +59,6 @@ def async_if_eager(task_func):
             return task_func(*args, **kwargs)
     return wrapper
 
-class EmailService:
-    @staticmethod
-    def send_simple_email(recipient_email, subject, message):
-        """Envoyer un email simple en texte brut."""
-        try:
-            send_mail(
-                subject=subject,
-                message=message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[recipient_email],
-                fail_silently=False
-            )
-            logger.info(f"Simple email sent to {recipient_email}")
-            return True
-        except Exception as e:
-            logger.error(f"Error sending simple email to {recipient_email}: {e}")
-            return False
-
-    @staticmethod
-    def send_email_verification(user, code):
-        """Envoyer le code de vérification email à l'utilisateur."""
-        try:
-            subject = "Vérifiez votre adresse email - Linker"
-            context = {
-                'user': user,
-                'code': code,
-                'site_url': settings.SITE_URL
-            }
-            # Tentative d'utilisation d'un template HTML si disponible
-            try:
-                html_message = render_to_string('registration/emails/verify_email.html', context)
-                plain_message = strip_tags(html_message)
-            except Exception:
-                plain_message = f"Bonjour {user.get_full_name() or user.username},\n\nVotre code de vérification Linker est : {code}\n\nL'équipe Linker"
-                html_message = None
-
-            send_mail(
-                subject=subject,
-                message=plain_message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                html_message=html_message,
-                fail_silently=False
-            )
-            logger.info(f"Verification email sent to {user.email}")
-            return True
-        except Exception as e:
-            logger.error(f"Error sending verification email to {user.email}: {e}")
-            return False
-
 @shared_task
 @async_if_eager
 def send_new_proposal_email(proposal_id):

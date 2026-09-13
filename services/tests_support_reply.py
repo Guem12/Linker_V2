@@ -26,7 +26,6 @@ class AdminSupportReplyTests(TestCase):
         )
 
     def test_admin_reply_is_saved(self):
-        from django.utils import timezone
         self.client.force_login(self.admin)
         url = reverse('admin_support_ticket_detail', args=[self.ticket.pk])
         resp = self.client.post(url, {

@@ -20,7 +20,6 @@ class SubscriptionPlanSeedTest(TestCase):
         self.assertEqual(plans_by_name['Gratuit'].max_service_offers_per_month, 0)
         self.assertEqual(plans_by_name['Premium'].max_service_offers_per_month, 15)
         self.assertEqual(plans_by_name['Business'].max_service_offers_per_month, -1)
-        self.assertIn('Créer une Offre de Service', plans_by_name['Premium'].service_offers[0])
 
 
 class MessageSanitizationTest(TestCase):

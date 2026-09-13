@@ -3,11 +3,8 @@ Test unitaire : chaque URL générée par le widget « Actions en attente » du
 dashboard client doit résoudre contre l'URLconf (garde anti-régression du
 bug des liens /services/client/proposals/<id>/ inexistantes).
 """
-from datetime import timedelta
-
 from django.test import TestCase
 from django.urls import reverse, resolve, NoReverseMatch
-from django.utils import timezone
 
 from accounts.models import User
 from services.models import ServiceRequest

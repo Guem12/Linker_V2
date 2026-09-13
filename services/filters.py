@@ -1,7 +1,7 @@
 import django_filters
 from django import forms
 from django.db.models import Avg
-from .models import ServiceRequest, Quartier, Competence, Region, Category
+from .models import ServiceRequest, Quartier, Competence, Region
 from accounts.models import User, ProviderProfile
 
 class ServiceRequestFilter(django_filters.FilterSet):

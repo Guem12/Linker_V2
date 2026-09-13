@@ -7,10 +7,9 @@
 """
 from datetime import timedelta
 
-from django.test import TestCase, Client
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.contrib.messages import get_messages
 
 from accounts.models import User, ProviderProfile
 from services.models import (

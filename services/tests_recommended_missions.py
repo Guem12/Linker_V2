@@ -11,13 +11,11 @@ Vérifie que le système de recommandation fonctionne correctement :
 5. Tri par date récente
 6. Limite à 6 missions
 """
-from decimal import Decimal
 from django.test import TestCase, Client
 from django.urls import reverse
 from accounts.models import User, ProviderProfile
 from services.models import (
-    ServiceRequest, Category, Competence, Proposal, Wallet,
-    PlatformConfig, PlatformWallet,
+    ServiceRequest, Category, Competence, Proposal,
 )
 
 
