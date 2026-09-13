@@ -1640,7 +1640,7 @@ body.dark-mode .btn-light:hover,
         /* Boutons Premium Navbar */
         .nav-btn-premium {
             padding: 0.4rem 1.1rem;
-            border-radius: 100px;
+            border-radius: 30px;
             font-weight: 750;
             font-size: 0.82rem;
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1667,11 +1667,10 @@ body.dark-mode .btn-light:hover,
 
         /* État Actif - Style distinct et visible */
         .nav-btn-premium.active {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.9), rgba(99, 102, 241, 0.9)) !important;
+            background: rgba(255, 255, 255, 0.15) !important;
             color: white !important;
-            border-color: rgba(129, 140, 248, 0.5) !important;
-            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4), 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-            transform: translateY(-1px);
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }
         .nav-btn-premium.active i {
             color: white !important;
@@ -1689,7 +1688,7 @@ body.dark-mode .btn-light:hover,
 
         .nav-btn-home {
             color: white !important;
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.30);
             background: transparent;
         }
         .nav-btn-home:hover:not(.active) {
@@ -1699,9 +1698,9 @@ body.dark-mode .btn-light:hover,
             transform: translateY(-1px);
         }
         .nav-btn-home.active {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95)) !important;
-            border-color: rgba(129, 140, 248, 0.6) !important;
-            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.5), 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+            background: rgba(255, 255, 255, 0.15) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }
 
         .nav-btn-signup {
@@ -1716,9 +1715,9 @@ body.dark-mode .btn-light:hover,
             transform: translateY(-1px);
         }
         .nav-btn-signup.active {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95)) !important;
-            border-color: rgba(129, 140, 248, 0.6) !important;
-            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.5), 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+            background: rgba(255, 255, 255, 0.15) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }
 
         .nav-btn-login {
@@ -1733,17 +1732,17 @@ body.dark-mode .btn-light:hover,
             transform: translateY(-1px);
         }
         .nav-btn-login.active {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95)) !important;
-            border-color: rgba(129, 140, 248, 0.6) !important;
-            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.5), 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+            background: rgba(255, 255, 255, 0.15) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }
 
         body.dark-mode .nav-btn-home,
         body.dark-mode .nav-btn-signup,
         body.dark-mode .nav-btn-login {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--primary-light);
-            border-color: rgba(255, 255, 255, 0.15);
+            background: transparent;
+            color: white;
+            border-color: rgba(255, 255, 255, 0.30);
         }
 
         body.dark-mode .nav-btn-home:hover:not(.active),
@@ -1757,9 +1756,10 @@ body.dark-mode .btn-light:hover,
         body.dark-mode .nav-btn-home.active,
         body.dark-mode .nav-btn-signup.active,
         body.dark-mode .nav-btn-login.active {
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95)) !important;
+            background: rgba(255, 255, 255, 0.15) !important;
             color: white !important;
-            border-color: rgba(129, 140, 248, 0.5) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
         }
 
         .logo-adapt {
