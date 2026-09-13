@@ -5,7 +5,7 @@
 
 {% block extra_css %}{{ block.super }}
 <style>
-.page-hero{background:var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(5,150,105,.35);margin-bottom:2rem;}
+.page-hero{background:var(--gradient-primary);border-radius:20px;padding:2rem;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.18);margin-bottom:2rem;}
 .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:1.5rem;text-align:center;}
 .kpi-label{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-m);margin-bottom:.4rem;}
 .kpi-value{font-size:1.6rem;font-weight:900;color:var(--txt);}
@@ -21,7 +21,7 @@
       <div>
         <span class="badge rounded-pill px-3 py-2 mb-2 fw-800" style="background:rgba(59,130,246,.2);color:#d1d5db;font-size:.6rem;"><i class="fas fa-university me-1"></i>FINANCES</span>
         <h1 class="admin-title mb-1" style="color:#fff!important;font-size:2rem;">Retraits Plateforme</h1>
-        <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Virez les commissions perçues vers le compte bancaire de l'entreprise.</p>
+        <p class="mb-0" style="color:rgba(59,130,246,.65);font-size:.9rem;font-weight:500;">Virez les commissions perçues vers le compte Mobile Money de l'entreprise.</p>
       </div>
     </div>
   </div>
@@ -42,8 +42,7 @@
     </div>
   </div>
   <div class="col-md-3">
-    <div class="kpi-card animate-up" style="animation-delay:.1s;">
-      <div class="kpi-label"><i class="fas fa-arrow-up me-1"></i>Total viré en banque</div>
+    <div class="kpi-card animate-up" style="animation-delay:.1s;">        <div class="kpi-label"><i class="fas fa-arrow-up me-1"></i>Total viré (Mobile Money)</div>
       <div class="kpi-value amber">{{ wallet.total_withdrawn|floatformat:0|fcfa }} <small style="font-size:.7rem;">FCFA</small></div>
     </div>
   </div>
@@ -57,17 +56,17 @@
       <form id="payoutForm" method="POST" action="{% url 'admin_platform_payout_direct' %}">
         {% csrf_token %}
         <div class="mb-3">
-          <label class="form-label fw-700">Montant à virer (FCFA)</label>
-          <input type="number" id="payoutAmount" name="amount" class="form-control" min="1" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
+          <label class="form-label fw-700">Montant du retrait (FCFA)</label>
+          <input type="number" id="payoutAmount" name="amount" class="form-control" min="1000" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
           <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|fcfa }} FCFA</div>
         </div>
         <div class="mb-3">
-          <label class="form-label fw-700">Méthode de virement</label>
+          <label class="form-label fw-700">Méthode de retrait</label>
           <select id="payoutMethod" name="method" class="form-select" required>
-            <option value="bank_transfer">Virement bancaire</option>
             <option value="orange_money">Orange Money</option>
+            <option value="moov_money">Moov Money</option>
             <option value="wave">Wave</option>
-            <option value="mobicash">Mobicash</option>
+            <option value="bank_transfer">Virement Bancaire</option>
           </select>
         </div>
         <div class="row g-3">
@@ -76,13 +75,19 @@
             <input type="text" id="payoutName" name="account_name" class="form-control" required placeholder="Ex : Linker SARL">
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label fw-700">Numéro de compte / téléphone</label>
+            <label class="form-label fw-700" id="payoutAccountLabel">Numéro de compte / téléphone</label>
             <input type="text" id="payoutAccount" name="account_number" class="form-control" required placeholder="Ex : 0862027J ou +223 70 00 00 00">
+            <div class="form-text" id="payoutPhoneHint"><i class="fas fa-circle-info me-1"></i>Numéro Mobile Money du bénéficiaire, au format international de préférence (ex : +223 70 00 00 00).</div>
           </div>
         </div>
-        <div class="mb-4">
-          <label class="form-label fw-700">Banque / opérateur</label>
-          <input type="text" id="payoutBank" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
+        <div class="mb-4" id="payoutMobileFields">
+          <label class="form-label fw-700">Opérateur</label>
+          <input type="text" id="payoutBank" name="bank_name" class="form-control" placeholder="Ex : Orange Money, Moov Money, Wave...">
+        </div>
+        <div class="mb-4" id="payoutBankFields" style="display:none;">
+          <label class="form-label fw-700">Nom de la banque</label>
+          <input type="text" id="payoutBankName" name="bank_transfer_name" class="form-control" placeholder="Ex : Ecobank Mali, BMS, BNDA...">
+          <div class="form-text">L'IBAN se saisit dans le champ « Numéro de compte » ci-dessus.</div>
         </div>
         <button type="button" class="btn btn-warning fw-700 px-4 rounded-3" onclick="openConfirmModal()">
           <i class="fas fa-bolt me-1"></i> Virer maintenant
@@ -116,7 +121,7 @@
           </div>
           <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
             <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-credit-card me-2 text-primary"></i>Méthode</span>
-            <span class="fw-700" id="confirmMethod">Virement bancaire</span>
+            <span class="fw-700" id="confirmMethod">Orange Money</span>
           </div>
           <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
             <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-user me-2 text-success"></i>Bénéficiaire</span>
@@ -127,7 +132,7 @@
             <span class="fw-700" id="confirmAccount">-</span>
           </div>
           <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
-            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-university me-2"></i>Banque</span>
+            <span class="fw-700 text-muted" style="font-size:.85rem;"><i class="fas fa-mobile-screen me-2"></i><span id="confirmOperatorLabel">Opérateur</span></span>
             <span class="fw-700" id="confirmBank">-</span>
           </div>
         </div>
@@ -138,7 +143,7 @@
       <div class="modal-footer border-0 px-4 pb-4 pt-0">
         <button type="button" class="btn btn-light fw-700 rounded-3 px-4" data-bs-dismiss="modal">Annuler</button>
         <button type="button" class="btn btn-warning fw-700 rounded-3 px-4" onclick="submitPayout()">
-          <i class="fas fa-check me-1"></i> Confirmer le virement
+          <i class="fas fa-check me-1"></i> Confirmer le retrait
         </button>
       </div>
     </div>
@@ -150,23 +155,53 @@ function formatNumber(n) {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+/* ══ Champs conditionnels par méthode de retrait ══
+   Mobile Money (orange_money, moov_money, wave) → hint téléphone + champ
+   Opérateur visibles ; Virement Bancaire (bank_transfer) → Nom de la banque
+   obligatoire, hint téléphone et Opérateur masqués, le champ « Numéro de
+   compte » devient l'IBAN. */
+var MOBILE_METHODS = ['orange_money', 'moov_money', 'wave'];
+
+function isMobileMethod() {
+  return MOBILE_METHODS.indexOf(document.getElementById('payoutMethod').value) !== -1;
+}
+
+function applyMethodUI() {
+  var mobile = isMobileMethod();
+  var el = function(id) { return document.getElementById(id); };
+
+  el('payoutMobileFields').style.display = mobile ? '' : 'none';
+  el('payoutBankFields').style.display = mobile ? 'none' : '';
+  el('payoutPhoneHint').style.display = mobile ? '' : 'none';
+
+  var bankInput = el('payoutBankName');
+  bankInput.required = !mobile;
+  if (mobile) { bankInput.value = ''; }
+
+  el('payoutAccountLabel').textContent = mobile ? 'Numéro de compte / téléphone' : 'IBAN / Numéro de compte bancaire';
+  el('payoutAccount').placeholder = mobile ? 'Ex : 0862027J ou +223 70 00 00 00' : 'Ex : ML03 0001 0000 0000 0000 0000 00';
+}
+
+document.getElementById('payoutMethod').addEventListener('change', applyMethodUI);
+document.addEventListener('DOMContentLoaded', applyMethodUI);
+
 function openConfirmModal() {
   var form = document.getElementById('payoutForm');
   if (!form.checkValidity()) {
     form.reportValidity();
     return;
   }
-  var amount = document.getElementById('payoutAmount').value;
-  var method = document.getElementById('payoutMethod');
-  var name = document.getElementById('payoutName').value;
-  var account = document.getElementById('payoutAccount').value;
-  var bank = document.getElementById('payoutBank').value;
+  var el = function(id) { return document.getElementById(id); };
+  var amount = el('payoutAmount').value;
+  var method = el('payoutMethod');
+  var mobile = isMobileMethod();
 
-  document.getElementById('confirmAmount').textContent = formatNumber(parseInt(amount || 0)) + ' FCFA';
-  document.getElementById('confirmMethod').textContent = method.options[method.selectedIndex].text;
-  document.getElementById('confirmName').textContent = name || '-';
-  document.getElementById('confirmAccount').textContent = account || '-';
-  document.getElementById('confirmBank').textContent = bank || '-';
+  el('confirmAmount').textContent = formatNumber(parseInt(amount || 0)) + ' FCFA';
+  el('confirmMethod').textContent = method.options[method.selectedIndex].text;
+  el('confirmName').textContent = el('payoutName').value || '-';
+  el('confirmAccount').textContent = el('payoutAccount').value || '-';
+  el('confirmOperatorLabel').textContent = mobile ? 'Opérateur' : 'Banque';
+  el('confirmBank').textContent = (mobile ? el('payoutBank').value : el('payoutBankName').value) || '-';
 
   var modal = new bootstrap.Modal(document.getElementById('confirmPayoutModal'));
   modal.show();

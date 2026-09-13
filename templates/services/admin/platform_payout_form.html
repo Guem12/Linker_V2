@@ -1,7 +1,7 @@
 {% extends 'services/admin/admin_base.html' %}
 {% load humanize %}
 {% load fcfa_filters %}
-{% block title %}Nouveau virement | Linker Admin{% endblock %}
+{% block title %}Nouveau retrait | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
 <style>
@@ -23,32 +23,32 @@
         <i class="fas fa-exclamation-triangle me-1"></i> Le retrait viré l'argent <strong>immédiatement</strong> sans validation.
       </div>
       {% else %}
-      <h5 class="fw-800 mb-4"><i class="fas fa-university me-2 text-primary"></i>Demander un virement bancaire</h5>
+      <h5 class="fw-800 mb-4"><i class="fas fa-mobile-screen me-2 text-primary"></i>Demander un retrait</h5>
       {% endif %}
 
       <div class="alert alert-success fw-700 mb-4" style="border-radius:12px;">
         <i class="fas fa-wallet me-1"></i> Solde disponible : <strong>{{ wallet.balance|floatformat:0|fcfa }} FCFA</strong>
       </div>
 
-      <form method="POST" class="js-confirm-form"
+      <form method="POST" class="js-confirm-form" id="payoutRequestForm"
             data-theme="{% if direct_mode %}warn{% else %}primary{% endif %}"
-            data-title="{% if direct_mode %}Confirmer le retrait immédiat ?{% else %}Confirmer la demande de virement ?{% endif %}"
-            data-subtitle="{% if direct_mode %}L'argent sera viré immédiatement du portefeuille plateforme, sans validation supplémentaire.{% else %}Une demande de virement sera enregistrée pour traitement.{% endif %}">
+            data-title="{% if direct_mode %}Confirmer le retrait immédiat ?{% else %}Confirmer la demande de retrait ?{% endif %}"
+            data-subtitle="{% if direct_mode %}L'argent sera viré immédiatement du portefeuille plateforme, sans validation supplémentaire.{% else %}Une demande de retrait sera enregistrée pour traitement.{% endif %}">
         {% csrf_token %}
 
         <div class="mb-3">
-          <label class="form-label fw-700">Montant à virer (FCFA)</label>
-          <input type="number" name="amount" class="form-control" min="1" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
+          <label class="form-label fw-700">Montant du retrait (FCFA)</label>
+          <input type="number" name="amount" class="form-control" min="1000" max="{{ wallet.balance }}" step="1000" required placeholder="Ex : 500000">
           <div class="form-text">Maximum : {{ wallet.balance|floatformat:0|fcfa }} FCFA</div>
         </div>
 
         <div class="mb-3">
-          <label class="form-label fw-700">Méthode de virement</label>
-          <select name="method" class="form-select" required>
-            <option value="bank_transfer">Virement bancaire</option>
+          <label class="form-label fw-700">Méthode de retrait</label>
+          <select name="method" class="form-select" required data-method-select>
             <option value="orange_money">Orange Money</option>
+            <option value="moov_money">Moov Money</option>
             <option value="wave">Wave</option>
-            <option value="mobicash">Mobicash</option>
+            <option value="bank_transfer">Virement Bancaire</option>
           </select>
         </div>
 
@@ -58,17 +58,28 @@
             <input type="text" name="account_name" class="form-control" required placeholder="Ex : Linker SARL">
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label fw-700">Numéro de compte / téléphone</label>
+            <label class="form-label fw-700" data-account-label>Numéro de compte / téléphone</label>
             <input type="text" name="account_number" class="form-control" required placeholder="Ex : 0862027J ou +223 70 00 00 00">
+            <div class="form-text" data-phone-hint><i class="fas fa-circle-info me-1"></i>Numéro Mobile Money du bénéficiaire, au format international de préférence (ex : +223 70 00 00 00).</div>
           </div>
         </div>
 
-        <div class="mb-4">
-          <label class="form-label fw-700">Banque / opérateur</label>
-          <input type="text" name="bank_name" class="form-control" placeholder="Ex : BIM, BOA, NSIA, Orange Money...">
+        <div class="mb-4" data-mobile-fields>
+          <label class="form-label fw-700">Opérateur</label>
+          <input type="text" name="bank_name" class="form-control" placeholder="Ex : Orange Money, Moov Money, Wave...">
         </div>
 
+        <div class="mb-4" data-bank-fields style="display:none;">
+          <label class="form-label fw-700">Nom de la banque</label>
+          <input type="text" name="bank_transfer_name" class="form-control" placeholder="Ex : Ecobank Mali, BMS, BNDA...">
+          <div class="form-text">L'IBAN se saisit dans le champ « Numéro de compte » ci-dessus.</div>
+        </div>
+
+        {# ── Lignes de contexte de la modale de confirmation (mise à jour en JS) ── #}
         <span hidden data-ctx-label="Montant" data-ctx-from="amount" data-ctx-suffix=" FCFA" data-ctx-fallback="—"></span>
+        <span hidden data-ctx-label="Méthode" data-ctx-value=""></span>
+        <span hidden data-ctx-label="Compte" data-ctx-value=""></span>
+        <span hidden data-ctx-label="Opérateur / Banque" data-ctx-value=""></span>
 
         <button type="submit" class="btn {% if direct_mode %}btn-warning{% else %}btn-primary{% endif %} fw-700 px-4 rounded-3">
           {% if direct_mode %}<i class="fas fa-bolt me-1"></i> Virer maintenant{% else %}<i class="fas fa-paper-plane me-1"></i> Envoyer la demande{% endif %}
@@ -77,4 +88,69 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}{{ block.super }}
+<script>
+/* ══ Formulaire de retrait plateforme : champs conditionnels par méthode ══
+   Mobile Money (orange_money, moov_money, wave) → hint téléphone + champ
+   Opérateur visibles ; Virement Bancaire (bank_transfer) → Nom de la banque
+   obligatoire, hint téléphone et Opérateur masqués, le champ « Numéro de
+   compte » devient l'IBAN. Les lignes de contexte de la modale partagée
+   (js-confirm-form) sont synchronisées en continu (input/change). */
+(function() {
+  var MOBILE_METHODS = ['orange_money', 'moov_money', 'wave'];
+
+  document.querySelectorAll('form[data-method-select]').forEach(function(form) {
+    var methodSelect = form.querySelector('[data-method-select]');
+    var accountLabel = form.querySelector('[data-account-label]');
+    var accountInput = form.querySelector('[name="account_number"]');
+    var phoneHint = form.querySelector('[data-phone-hint]');
+    var operatorInput = form.querySelector('[name="bank_name"]');
+    var bankInput = form.querySelector('[name="bank_transfer_name"]');
+    var ctxMethod = form.querySelector('[data-ctx-label="Méthode"]');
+    var ctxAccount = form.querySelector('[data-ctx-label="Compte"]');
+    var ctxOperator = form.querySelector('[data-ctx-label="Opérateur / Banque"]');
+
+    function isMobile() { return MOBILE_METHODS.indexOf(methodSelect.value) !== -1; }
+
+    function applyMethodUI() {
+      var mobile = isMobile();
+      form.querySelectorAll('[data-mobile-fields]').forEach(function(el) { el.style.display = mobile ? '' : 'none'; });
+      form.querySelectorAll('[data-bank-fields]').forEach(function(el) { el.style.display = mobile ? 'none' : ''; });
+      if (phoneHint) { phoneHint.style.display = mobile ? '' : 'none'; }
+
+      if (bankInput) {
+        bankInput.required = !mobile;
+        if (mobile) { bankInput.value = ''; }
+      }
+
+      if (accountLabel) {
+        accountLabel.textContent = mobile ? 'Numéro de compte / téléphone' : 'IBAN / Numéro de compte bancaire';
+      }
+      if (accountInput) {
+        accountInput.placeholder = mobile ? 'Ex : 0862027J ou +223 70 00 00 00' : 'Ex : ML03 0001 0000 0000 0000 0000 00';
+      }
+      syncCtx();
+    }
+
+    function syncCtx() {
+      var mobile = isMobile();
+      if (ctxMethod) { ctxMethod.dataset.ctxValue = methodSelect.options[methodSelect.selectedIndex].text; }
+      if (ctxAccount && accountInput) { ctxAccount.dataset.ctxValue = accountInput.value.trim(); }
+      if (ctxOperator) {
+        var src = mobile ? operatorInput : bankInput;
+        ctxOperator.dataset.ctxValue = src ? src.value.trim() : '';
+      }
+    }
+
+    methodSelect.addEventListener('change', applyMethodUI);
+    [accountInput, operatorInput, bankInput].forEach(function(inp) {
+      if (inp) { inp.addEventListener('input', syncCtx); }
+    });
+
+    applyMethodUI();
+  });
+})();
+</script>
 {% endblock %}
