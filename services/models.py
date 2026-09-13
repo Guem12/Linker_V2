@@ -256,12 +256,13 @@ class ServiceRequest(models.Model):
     Gère le cycle de vie de la demande via le champ 'status'.
     """
     class Status(models.TextChoices):
-        DRAFT = 'brouillon', 'Brouillon'
         OPEN = 'ouverte', 'Ouverte'             # La mission attend des propositions
         IN_PROGRESS = 'en_cours', 'En cours'   # Un prestataire a été choisi et travaille
         COMPLETED = 'terminee', 'Terminée'     # Le travail est livré et payé
         CANCELLED = 'annulee', 'Annulée'       # La mission a été abandonnée
-        ARCHIVED = 'archivee', 'Archivée'
+        # NB : les missions terminées/annulées ne migrent pas vers un état
+        # « archivée » : elles restent consultables via les vues d'historique
+        # (ClientArchivesView, ClientRequestHistoryView, ProviderArchiveListView).
 
     client = models.ForeignKey(
         settings.AUTH_USER_MODEL, 
@@ -706,13 +707,11 @@ class Notification(models.Model):
         ACCOUNT_SUSPENDED = 'compte_suspendu', 'Compte suspendu'
         DELIVERY_SUBMITTED = 'livraison_soumise', 'Livraison soumise'
         DELIVERY_ACCEPTED = 'livraison_acceptee', 'Livraison acceptée'
-        INVOICE_GENERATED = 'facture_generee', 'Demande de paiement générée'
         INVOICE_PAID = 'facture_payee', 'Paiement effectué'
         PAYMENT_RECEIVED = 'paiement_recu', 'Paiement reçu'
         CLIENT_REVIEWED = 'client_evalue', 'Client évalué'
         NEW_MATCHING_REQUEST = 'nouvelle_mission_correspondante', 'Nouvelle mission correspondante'
         DISPUTE_OPENED = 'litige_ouvert', 'Litige ouvert'
-        DISPUTE_RESPONSE_DUE = 'litige_rappel', 'Rappel de réponse au litige'
         DISPUTE_RESOLVED = 'litige_resolu', 'Litige résolu'
         MISSION_CANCELLED = 'mission_annulee', 'Mission annulée'
         CANCELLATION_REQUESTED = 'annulation_demandee', "Demande d'annulation"
@@ -721,7 +720,6 @@ class Notification(models.Model):
         PARTIAL_PAYMENT_PROPOSED = 'paiement_partiel_propose', 'Paiement partiel proposé'
         PARTIAL_PAYMENT_ACCEPTED = 'paiement_partiel_accepte', 'Paiement partiel accepté'
         PARTIAL_PAYMENT_DECLINED = 'paiement_partiel_refuse', 'Paiement partiel refusé'
-        REPORT_SUBMITTED = 'signalement_soumis', 'Signalement soumis'
         VERIFICATION_REJECTED = 'verification_refusee', 'Vérification refusée'
 
     user = models.ForeignKey(
@@ -1650,7 +1648,7 @@ class PlatformWallet(models.Model):
 
 
 class PlatformPayout(models.Model):
-    """Retrait bancaire / Mobile Money du wallet plateforme vers le compte entreprise."""
+    """Retrait Mobile Money du wallet plateforme vers le compte entreprise."""
     class Status(models.TextChoices):
         PENDING = 'pending', 'En attente'
         APPROVED = 'approved', 'Approuvé'
@@ -1659,18 +1657,18 @@ class PlatformPayout(models.Model):
 
     amount = models.DecimalField(
         max_digits=14, decimal_places=2,
-        verbose_name="Montant à virer (FCFA)",
+        verbose_name="Montant du retrait (FCFA)",
     )
     method = models.CharField(
         max_length=30,
         choices=[
-            ('bank_transfer', 'Virement bancaire'),
             ('orange_money', 'Orange Money'),
+            ('moov_money', 'Moov Money'),
             ('wave', 'Wave'),
-            ('mobicash', 'Mobicash'),
+            ('bank_transfer', 'Virement bancaire'),
         ],
-        default='bank_transfer',
-        verbose_name="Méthode de virement",
+        default='orange_money',
+        verbose_name="Méthode de retrait",
     )
     account_name = models.CharField(
         max_length=200, verbose_name="Nom du bénéficiaire",
@@ -1687,7 +1685,7 @@ class PlatformPayout(models.Model):
     )
     reference = models.CharField(
         max_length=100, blank=True,
-        verbose_name="Référence du virement",
+        verbose_name="Référence du retrait",
     )
     # Double validation
     approved_by = models.ForeignKey(
@@ -1759,7 +1757,7 @@ class AdminPreferences(models.Model):
 
 class WithdrawalRequest(models.Model):
     """
-    Demande de retrait de fonds (du wallet vers le compte bancaire / mobile money du prestataire)
+    Demande de retrait de fonds (du wallet vers le compte Mobile Money du prestataire)
 
     Mode hybride (seuil configurable via PlatformConfig) :
     - Montant < seuil → Approuvé automatiquement
@@ -1785,7 +1783,7 @@ class WithdrawalRequest(models.Model):
     provider = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='withdrawal_requests')
     amount = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Montant (FCFA)")
     payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, verbose_name="Moyen de paiement")
-    payment_details = models.CharField(max_length=255, verbose_name="Détails (Numéro/IBAN)")
+    payment_details = models.CharField(max_length=255, verbose_name="Détails (Numéro Mobile Money)")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     admin_notes = models.TextField(blank=True, verbose_name="Notes de l'administrateur")
     is_auto_approved = models.BooleanField(default=False, verbose_name="Auto-approuvé")
@@ -1858,8 +1856,6 @@ class VerificationRequest(models.Model):
 
     class DocumentType(models.TextChoices):
         CNI = 'cni', "Carte Nationale d'Identité (CNI)"
-        PASSPORT = 'passeport', 'Passeport'
-        PERMIS = 'permis', 'Permis de conduire'
         AUTRE = 'autre', 'Autre document officiel'
 
     user = models.ForeignKey(

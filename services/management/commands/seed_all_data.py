@@ -610,7 +610,7 @@ class Command(BaseCommand):
         missions = []
 
         nb_missions = max(len(clients) * 2, 10)
-        statuses = ['ouverte', 'ouverte', 'ouverte', 'en_cours', 'en_cours', 'terminee', 'annulee', 'brouillon']
+        statuses = ['ouverte', 'ouverte', 'ouverte', 'en_cours', 'en_cours', 'terminee', 'annulee']
 
         for i in range(nb_missions):
             client = random.choice(clients)
@@ -634,8 +634,8 @@ class Command(BaseCommand):
                 region_obj=random.choice(regions) if regions else None,
                 quartier_mission=random.choice(quartiers) if quartiers else None,
                 country='Mali',
-                is_active=status not in ['annulee', 'brouillon'],
-                payment_status='pending' if status in ['ouverte', 'brouillon'] else
+                is_active=status != 'annulee',
+                payment_status='pending' if status in ['ouverte', 'annulee'] else
                                'escrow' if status == 'en_cours' else
                                'paid' if status == 'terminee' else 'pending',
                 completed_at=timezone.now() - timedelta(days=random.randint(1, 30))

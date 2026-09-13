@@ -2531,7 +2531,7 @@ class AdminPlatformPayoutListView(SuperAdminRequiredMixin, ListView):
 
 
 class AdminPlatformPayoutCreateView(SuperAdminRequiredMixin, View):
-    """Demander un virement depuis le wallet plateforme vers la banque."""
+    """Demander un retrait depuis le wallet plateforme vers le compte Mobile Money."""
     template_name = 'services/admin/platform_payout_form.html'
 
     def get(self, request):
@@ -2541,7 +2541,7 @@ class AdminPlatformPayoutCreateView(SuperAdminRequiredMixin, View):
     def post(self, request):
         wallet = PlatformWallet.get_wallet()
         amount_str = request.POST.get('amount', '').strip()
-        method = request.POST.get('method', 'bank_transfer')
+        method = request.POST.get('method', 'orange_money')
         account_name = request.POST.get('account_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         bank_name = request.POST.get('bank_name', '').strip()
@@ -2586,7 +2586,7 @@ class AdminPlatformPayoutCreateView(SuperAdminRequiredMixin, View):
 
         messages.success(
             request,
-            f"Demande de virement de {amount} FCFA créée. En attente de traitement."
+            f"Demande de retrait de {amount} FCFA créée. En attente de traitement."
         )
         return redirect('admin_platform_payouts')
 
@@ -2606,7 +2606,7 @@ class AdminPlatformPayoutDirectView(SuperAdminRequiredMixin, View):
     def post(self, request):
         wallet = PlatformWallet.get_wallet()
         amount_str = request.POST.get('amount', '').strip()
-        method = request.POST.get('method', 'bank_transfer')
+        method = request.POST.get('method', 'orange_money')
         account_name = request.POST.get('account_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         bank_name = request.POST.get('bank_name', '').strip()

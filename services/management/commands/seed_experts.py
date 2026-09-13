@@ -988,7 +988,7 @@ class Command(BaseCommand):
         missions, proposals, reviews, client_reviews = [], [], [], []
         competence_links = []
         now = timezone.now()
-        statuses = ['ouverte'] * 45 + ['en_cours'] * 20 + ['terminee'] * 20 + ['annulee'] * 8 + ['brouillon'] * 7
+        statuses = ['ouverte'] * 48 + ['en_cours'] * 22 + ['terminee'] * 22 + ['annulee'] * 8
 
         for i in range(to_create):
             cat_name = random.choice(list(MISSION_DATA.keys()))
@@ -1012,9 +1012,9 @@ class Command(BaseCommand):
                 region_obj=random.choice(regions) if regions else None,
                 quartier_mission=random.choice(quartiers) if quartiers else None,
                 country='Mali',
-                is_active=status not in ['annulee', 'brouillon'],
+                is_active=status != 'annulee',
                 payment_status=(
-                    'pending' if status in ['ouverte', 'brouillon', 'annulee']
+                    'pending' if status in ['ouverte', 'annulee']
                     else 'escrow' if status == 'en_cours' else 'paid'
                 ),
                 completed_at=now - timedelta(days=random.randint(1, 60)) if status == 'terminee' else None,

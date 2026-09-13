@@ -148,7 +148,7 @@ class AdminDashboardQueryGuardTest(AdminQueryGuardBase):
             ServiceRequest.Status.OPEN, ServiceRequest.Status.OPEN,
             ServiceRequest.Status.IN_PROGRESS, ServiceRequest.Status.IN_PROGRESS,
             ServiceRequest.Status.COMPLETED, ServiceRequest.Status.COMPLETED,
-            ServiceRequest.Status.CANCELLED, ServiceRequest.Status.ARCHIVED,
+            ServiceRequest.Status.CANCELLED, ServiceRequest.Status.CANCELLED,
         ]
         self.missions = [
             make_mission(self.clients[i % 6], title=f'Mission {i}', status=s)

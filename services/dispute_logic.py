@@ -21,7 +21,7 @@ def open_dispute(mission: ServiceRequest, user: User, reason: str, description: 
     if mission.is_frozen:
         raise ValidationError("La mission est déjà gelée (un litige est peut-être déjà en cours).")
     
-    if mission.status in [ServiceRequest.Status.DRAFT, ServiceRequest.Status.CANCELLED, ServiceRequest.Status.ARCHIVED]:
+    if mission.status in [ServiceRequest.Status.CANCELLED]:
         raise ValidationError("Impossible d'ouvrir un litige pour cette mission vu son statut.")
 
     if mission.disputes.filter(status__in=[Dispute.Status.OPEN, Dispute.Status.PENDING_RESPONSE, Dispute.Status.IN_ARBITRATION]).exists():
