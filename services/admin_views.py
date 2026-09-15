@@ -2735,6 +2735,29 @@ class AdminForgotPasswordView(View):
     def get(self, request):
         if request.user.is_authenticated and (request.user.is_superuser or request.user.role == 'ADMIN'):
             return redirect('admin_dashboard')
+
+        # Restauration dynamique : un rafraîchissement ou un retour arrière ne
+        # doit pas faire perdre la progression (code déjà envoyé / déjà vérifié).
+        user_id = request.session.get('reset_user_id')
+        reset_code_id = request.session.get('reset_code_id')
+        if user_id and reset_code_id:
+            reset_code = PasswordResetCode.objects.filter(
+                id=reset_code_id, user_id=user_id, is_used=False
+            ).first()
+            if reset_code and reset_code.is_valid():
+                if request.session.get('reset_verified'):
+                    return render(request, self.template_name, {
+                        'step': 'new_password',
+                        'email': reset_code.user.email,
+                    })
+                context = {'step': 'code', 'email': reset_code.user.email}
+                if settings.DEBUG and 'smtp' not in settings.EMAIL_BACKEND:
+                    context['dev_code'] = reset_code.code
+                return render(request, self.template_name, context)
+            # Code expiré, consommé ou trop de tentatives : on repart proprement.
+            for key in ['reset_user_id', 'reset_code_id', 'reset_verified']:
+                request.session.pop(key, None)
+
         return render(request, self.template_name, {'step': 'email'})
 
     def post(self, request):
@@ -2792,9 +2815,9 @@ class AdminForgotPasswordView(View):
                 'step': 'code',
                 'email': user.email,
             }
-            # En développement, aucun email réel n'est envoyé (backend fichier) :
-            # on affiche le code à l'écran pour débloquer le flux de test.
-            if settings.DEBUG:
+            # Uniquement si aucun envoi réel n'est possible (backend fichier ou
+            # console, ex. sans identifiants SMTP) : le code serait sinon perdu.
+            if 'smtp' not in settings.EMAIL_BACKEND:
                 context['dev_code'] = code
             return render(request, self.template_name, context)
 
@@ -2829,10 +2852,15 @@ class AdminForgotPasswordView(View):
             if code != reset_code.code:
                 remaining = 5 - reset_code.attempts
                 messages.error(request, f"Code incorrect. {remaining} tentatives restantes.")
-                return render(request, self.template_name, {
+                context = {
                     'step': 'code',
                     'email': User.objects.get(id=user_id).email,
-                })
+                }
+                # Uniquement si aucun envoi réel n'est possible : le code
+                # serait sinon perdu pour l'utilisateur.
+                if settings.DEBUG and 'smtp' not in settings.EMAIL_BACKEND:
+                    context['dev_code'] = reset_code.code
+                return render(request, self.template_name, context)
 
             # Code valide → on passe à l'étape 3
             request.session['reset_verified'] = True
