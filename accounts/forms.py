@@ -80,12 +80,13 @@ class CustomUserCreationForm(UserCreationForm):
     phone_number = forms.CharField(
         label="Numéro de téléphone", 
         required=True,
+        max_length=30,
         widget=forms.TextInput(attrs={
             'type': 'tel',
             'pattern': r'^[0-9\-\+\s\(\)]+$',
             'title': 'Veuillez saisir un numéro de téléphone valide (uniquement des chiffres).',
             'oninput': "this.value = this.value.replace(/[^0-9\\+\\-\\s\\(\\)]/g, '');",
-            'maxlength': '20'
+            'maxlength': '30'
         })
     )
     role = forms.ChoiceField(choices=[
@@ -102,6 +103,12 @@ class CustomUserCreationForm(UserCreationForm):
         self.fields['role'].initial = User.Role.CLIENT
         if not self.data.get('role') and not self.initial.get('role'):
             self.initial['role'] = User.Role.CLIENT
+
+    def clean_phone_number(self):
+        phone = self.cleaned_data.get('phone_number', '').strip()
+        # Supprime les espaces superflus tout en conservant la validité du format
+        cleaned = ''.join(phone.split())
+        return cleaned if len(cleaned) <= 30 else phone
 
     def clean_email(self):
         email = self.cleaned_data.get('email')

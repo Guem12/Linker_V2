@@ -671,9 +671,9 @@ body {
                 <p style="font-size: 1.1rem; color: #64748b;">Choisissez votre profil pour commencer</p>
             </div>
 
-            <form method="post" id="signupForm" novalidate>
+            <form method="post" id="signupForm" novalidate data-has-errors="{{ form.errors|yesno:'true,false' }}" data-method="{{ request.method }}" data-posted-role="{{ role_from_post }}">
                 {% csrf_token %}
-                <input type="hidden" name="role" id="roleInput" value="{{ request.GET.role|default:'' }}">
+                <input type="hidden" name="role" id="roleInput" value="{{ role_from_get|default:role_from_post }}">
 
                 <div id="step1" class="signup-step active">
                     <div class="role-selection">
@@ -836,9 +836,15 @@ if (btnPrevStep) {
     });
 }
 
+const signupFormElement = document.getElementById('signupForm');
+const hasFormErrors = signupFormElement ? (signupFormElement.dataset.hasErrors === 'true' && signupFormElement.dataset.method === 'POST') : false;
+const postedRole = signupFormElement ? signupFormElement.dataset.postedRole : '';
 const urlRole = new URLSearchParams(window.location.search).get('role');
-if (urlRole === 'CLIENT' || urlRole === 'PRESTATAIRE') {
-    selectRole(urlRole);
+
+const targetRole = (postedRole === 'PRESTATAIRE' || urlRole === 'PRESTATAIRE') ? 'PRESTATAIRE' : (postedRole === 'CLIENT' || urlRole === 'CLIENT' ? 'CLIENT' : '');
+
+if (hasFormErrors || targetRole) {
+    selectRole(targetRole || 'CLIENT');
     goToStep2();
 }
 

@@ -90,6 +90,12 @@ class SignupView(CreateView):
             request.session['selected_plan_id'] = plan_id
         return super().get(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['role_from_get'] = self.request.GET.get('role', '')
+        context['role_from_post'] = self.request.POST.get('role', '')
+        return context
+
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             return redirect('dashboard')
