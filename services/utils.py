@@ -207,6 +207,8 @@ def compute_verification_eligibility(user):
         check('Compétence principale définie', bool(profile and profile.competence_principale_id), 'fa-star')
         check('Au moins 3 compétences', competence_count >= 3, 'fa-list-check')
         check('Tarif forfaitaire défini', bool(profile and profile.flat_rate_fcfa), 'fa-coins')
+        check("Pièce d'identité uploadée", bool(profile and profile.identity_document), 'fa-id-card')
+        check("Curriculum vitæ (CV) uploadé", bool(profile and profile.cv_file), 'fa-file-pdf')
 
         # Score de complétude ≥ 80 %
         score, _ = compute_provider_profile_completeness(user, competence_count=competence_count)
