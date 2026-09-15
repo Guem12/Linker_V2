@@ -34,6 +34,13 @@ class DisputeCreateView(LoginRequiredMixin, CreateView):
         self.mission = get_object_or_404(ServiceRequest, id=kwargs['mission_id'])
         return super().dispatch(request, *args, **kwargs)
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # Raisons cohérentes avec la partie qui ouvre le litige : le client
+        # se plaint de la prestation, le prestataire du client.
+        form.fields['reason'].choices = Dispute.reasons_for_party(self.request.user, self.mission)
+        return form
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['mission'] = self.mission

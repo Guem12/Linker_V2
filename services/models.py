@@ -1038,7 +1038,25 @@ class Dispute(models.Model):
         RETARD_IMPORTANT = 'retard_important', 'Retard important'
         TRAVAIL_NON_LIVRE = 'travail_non_livre', 'Travail non livré'
         DESACCORD_MONTANT = 'desaccord_montant', 'Désaccord sur le montant'
+        CLIENT_INJOIGNABLE = 'client_injoignable', 'Client injoignable ou non coopératif'
         OTHER = 'autre', 'Autre'
+
+    # Raisons proposées selon la partie qui ouvre le litige : le client se
+    # plaint de la prestation reçue, le prestataire du comportement du client ;
+    # le désaccord sur le montant et « Autre » concernent les deux parties.
+    CLIENT_REASONS = (
+        'livraison_non_conforme', 'retard_important', 'travail_non_livre',
+        'desaccord_montant', 'autre',
+    )
+    PROVIDER_REASONS = (
+        'client_injoignable', 'desaccord_montant', 'autre',
+    )
+
+    @classmethod
+    def reasons_for_party(cls, user, mission):
+        """Choix de raisons cohérents avec le rôle de `user` sur `mission`."""
+        values = cls.CLIENT_REASONS if user == getattr(mission, 'client', None) else cls.PROVIDER_REASONS
+        return [(value, cls.Reason(value).label) for value in values]
 
     class Status(models.TextChoices):
         OPEN = 'ouvert', 'Ouvert'
