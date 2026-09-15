@@ -4,7 +4,7 @@ from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q, Avg, Count, Case, When, IntegerField, OuterRef, Subquery, F
+from django.db.models import Q, Avg, Count, Case, When, IntegerField, OuterRef, Subquery, F, Value
 from .models import ServiceRequest, Proposal, Review, PortfolioItem, ServiceOffer, Category, Delivery, ClientReview, Notification, Conversation, Region, Favorite, Wallet, Message
 from accounts.models import User, Education
 from .forms import PortfolioItemForm, ServiceOfferForm, ProposalForm, DeliveryForm, ClientReviewForm, ReviewReplyForm, EducationForm, VerificationRequestForm
@@ -99,7 +99,10 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
             proposals__provider=user
         ).select_related('category', 'client', 'quartier_mission', 'region_obj')
 
-        # Calculer l'expression de matching_skills pour tous les cas
+        # Calculer l'expression de matching_skills pour tous les cas.
+        # NB : le fallback « Count('id') » d'origine comptait TOUTES les lignes
+        # (les annotations de tri « budget »/« recent » affichaient donc des
+        # scores fantômes) — remplacé par une annotation à 0 explicite.
         if has_competences:
             matching_expr = Count('competences_requises', filter=Q(competences_requises__in=profile_competence_ids))
         elif profile and profile.competence_principale:
@@ -109,7 +112,7 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
                 output_field=IntegerField(),
             )
         else:
-            matching_expr = Count('id')
+            matching_expr = Value(0, output_field=IntegerField())
 
         if sort_by == 'budget':
             available_qs = available_qs.annotate(matching_skills=matching_expr).order_by('-budget_fcfa', '-created_at')
@@ -130,7 +133,7 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
                     )
                 ).order_by('-matching_skills', '-created_at')
             else:
-                available_qs = available_qs.annotate(matching_skills=Count('id')).order_by('-created_at')
+                available_qs = available_qs.annotate(matching_skills=Value(0, output_field=IntegerField())).order_by('-created_at')
 
         # Vérifier si au moins une mission correspond aux compétences.
         # Pour le tri par pertinence, inutile d'une requête EXISTS : la liste est
