@@ -207,6 +207,34 @@ class ServiceRequestForm(forms.ModelForm):
             self.save_m2m()
         return instance
 
+    def clean_title(self):
+        """Modération du titre : complétude + contenus interdits."""
+        title = self.cleaned_data.get('title') or ''
+        from .utils import (
+            check_brief_completeness, find_forbidden_brief_content,
+            brief_moderation_message,
+        )
+        problems = check_brief_completeness(title=title)
+        forbidden = find_forbidden_brief_content(title)
+        if problems or forbidden:
+            raise forms.ValidationError(brief_moderation_message(problems, forbidden))
+        return title
+
+    def clean_description(self):
+        """Modération de la description : complétude + contenus interdits."""
+        description = self.cleaned_data.get('description') or ''
+        from .utils import (
+            check_brief_completeness, find_forbidden_brief_content,
+            brief_moderation_message,
+        )
+        # La complétude du titre relève de clean_title ; ici on ne cumule que
+        # les problèmes de la description.
+        problems = check_brief_completeness(description=description)
+        forbidden = find_forbidden_brief_content(description)
+        if problems or forbidden:
+            raise forms.ValidationError(brief_moderation_message(problems, forbidden))
+        return description
+
     def clean_attachment(self):
         attachment = self.cleaned_data.get('attachment')
         if attachment:

@@ -1857,11 +1857,21 @@ class ServiceOfferCheckoutView(ClientRequiredMixin, View):
         offer = get_object_or_404(ServiceOffer, pk=pk, is_active=True)
         brief = request.POST.get('brief', '')
 
-        # Blocage anti-contournement : aucune coordonnée de contact direct dans le brief
-        from .utils import detect_contact_info, contact_blocked_message
+        # Modération du brief saisi : complétude, coordonnées et contenus
+        # interdits (même grille que les demandes de service).
+        from .utils import (
+            detect_contact_info, contact_blocked_message,
+            check_brief_completeness, find_forbidden_brief_content,
+            brief_moderation_message,
+        )
+        problems = check_brief_completeness(description=brief)
+        forbidden = find_forbidden_brief_content(brief)
         contact_types = detect_contact_info(brief)
-        if contact_types:
-            messages.error(request, contact_blocked_message(contact_types))
+        if problems or forbidden or contact_types:
+            text = brief_moderation_message(problems, forbidden)
+            if contact_types:
+                text = (text + " " if text else "") + contact_blocked_message(contact_types)
+            messages.error(request, text)
             return redirect('client_service_offer_checkout', pk=offer.pk)
 
         # Quota mensuel de missions publiées (même règle que ClientRequestCreateView)

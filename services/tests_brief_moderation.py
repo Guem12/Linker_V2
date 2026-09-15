@@ -195,7 +195,10 @@ class CahierDesChargesModerationIntegrationTest(TestCase):
     def _form_data():
         return {
             "title": "Developpement site vitrine",
-            "description": "Refonte complete du site web.",
+            # Description conforme aux seuils de complétude (>= 50 caractères) :
+            # ces tests visent la modération du FICHIER JOINT, pas celle du texte.
+            "description": "Refonte complete du site web de l'entreprise avec un "
+                           "espace client securise et une page tarifs.",
             "budget_fcfa": 2500000,
             "deadline": "2026-12-31",
             "experience_years_required": 2,
@@ -240,3 +243,140 @@ class CahierDesChargesModerationIntegrationTest(TestCase):
         form = self._submit(pdf_propre(CONTENU_AVEC_EMAIL), "cahier.pdf")
         self.assertFalse(form.is_valid())
         self.assertIn("contient une adresse email", " ".join(form.errors["attachment"]))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Modération automatique du TEXTE saisi (titre + description) : complétude et
+# contenus interdits (contournement, paiement hors plateforme, propos
+# inappropriés, liens externes).
+# ─────────────────────────────────────────────────────────────────────────────
+BRIEF_PROPRE = (
+    "Refonte complète du site vitrine de l'entreprise avec un espace client "
+    "sécurisé, une page tarifs et une intégration du blog. Livraison souhaitée "
+    "en 6 semaines, prototype validé avant intégration."
+)
+
+
+class BriefTextModerationTest(TestCase):
+    """Tests unitaires des utilitaires de modération du texte."""
+
+    def test_brief_complet_est_accepte(self):
+        from services.utils import check_brief_completeness, find_forbidden_brief_content
+        self.assertEqual(check_brief_completeness(
+            title="Développement d'une application mobile",
+            description=BRIEF_PROPRE,
+        ), [])
+        self.assertEqual(find_forbidden_brief_content(BRIEF_PROPRE), [])
+
+    def test_titre_trop_court_est_signale(self):
+        from services.utils import check_brief_completeness
+        problems = check_brief_completeness(title="Site", description=BRIEF_PROPRE)
+        self.assertTrue(any("titre" in p for p in problems))
+
+    def test_description_d_une_ligne_est_signalee(self):
+        from services.utils import check_brief_completeness
+        problems = check_brief_completeness(title="Refonte site web", description="Je veux un site.")
+        self.assertTrue(any("description" in p for p in problems))
+
+    def test_whatsapp_est_bloque(self):
+        from services.utils import find_forbidden_brief_content
+        cats = find_forbidden_brief_content(
+            BRIEF_PROPRE + " Contactez mon whatsapp pour plus de détails."
+        )
+        self.assertIn('contournement', cats)
+
+    def test_paiement_especes_est_bloque(self):
+        from services.utils import find_forbidden_brief_content
+        cats = find_forbidden_brief_content(
+            BRIEF_PROPRE + " Le solde sera payé en espèces à la livraison."
+        )
+        self.assertIn('paiement', cats)
+
+    def test_mobile_money_est_bloque(self):
+        from services.utils import find_forbidden_brief_content
+        cats = find_forbidden_brief_content(
+            BRIEF_PROPRE + " Vous recevrez le paiement via Orange Money."
+        )
+        self.assertIn('paiement', cats)
+
+    def test_insulte_est_bloquee(self):
+        from services.utils import find_forbidden_brief_content
+        cats = find_forbidden_brief_content(
+            BRIEF_PROPRE + " Le précédent prestataire était un vrai connard."
+        )
+        self.assertIn('inapproprie', cats)
+
+    def test_lien_externe_est_bloque(self):
+        from services.utils import find_forbidden_brief_content
+        cats = find_forbidden_brief_content(
+            BRIEF_PROPRE + " Maquette visible ici : https://maquette-demo.example.com/v2"
+        )
+        self.assertIn('spam', cats)
+
+    def test_mots_proches_sont_des_faux_positifs(self):
+        """« signal », « cash-flow », « message » ne doivent pas bloquer."""
+        from services.utils import find_forbidden_brief_content
+        texte = (
+            "Signalons que le cash-flow prévisionnel devra figurer dans le "
+            "tableau de bord. Un message de confirmation sera envoyé après "
+            "chaque étape de paiement validée sur la plateforme."
+        )
+        self.assertEqual(find_forbidden_brief_content(texte), [])
+
+    def test_majuscules_et_accents_ne_contournent_pas(self):
+        from services.utils import find_forbidden_brief_content
+        self.assertIn('contournement', find_forbidden_brief_content("WHATSAPP seulement"))
+        self.assertIn('contournement', find_forbidden_brief_content("Écrivez-moi sur telegram"))
+
+
+class BriefTextFormIntegrationTest(TestCase):
+    """Intégration : ServiceRequestForm bloque la soumission du texte non conforme."""
+
+    @staticmethod
+    def _form_data(title="Développement application de gestion", description=BRIEF_PROPRE):
+        return {
+            "title": title,
+            "description": description,
+            "budget_fcfa": 500000,
+            "deadline": "2026-12-31",
+            "experience_years_required": 2,
+            "category_text": "Développement Web",
+            "subcategory_text": "Front End",
+            "region_text": "Bamako",
+            "quartier_text": "Badalabougou",
+            "city": "Bamako",
+            "country": "Mali",
+            "status": "ouverte",
+        }
+
+    def test_brief_texte_conforme_passe(self):
+        form = ServiceRequestForm(data=self._form_data())
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_titre_trop_court_bloque_la_publication(self):
+        form = ServiceRequestForm(data=self._form_data(title="App"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("title", form.errors)
+        self.assertIn("trop court", " ".join(form.errors["title"]))
+
+    def test_description_trop_courte_bloque_la_publication(self):
+        form = ServiceRequestForm(data=self._form_data(description="Une application mobile."))
+        self.assertFalse(form.is_valid())
+        self.assertIn("description", form.errors)
+        self.assertIn("trop courte", " ".join(form.errors["description"]))
+
+    def test_contournement_dans_la_description_bloque(self):
+        form = ServiceRequestForm(data=self._form_data(
+            description=BRIEF_PROPRE + " Appelez-moi directement pour discuter."
+        ))
+        self.assertFalse(form.is_valid())
+        self.assertIn("description", form.errors)
+        self.assertIn("hors plateforme", " ".join(form.errors["description"]))
+
+    def test_lien_externe_dans_le_titre_bloque(self):
+        form = ServiceRequestForm(data=self._form_data(
+            title="Voir www.exemple.com avant"
+        ))
+        self.assertFalse(form.is_valid())
+        self.assertIn("title", form.errors)
+        self.assertIn("lien externe", " ".join(form.errors["title"]))

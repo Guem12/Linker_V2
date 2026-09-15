@@ -620,6 +620,93 @@ def contact_blocked_message(found_types) -> str:
     )
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Modération automatique du texte des briefs de mission (titre + description)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Seuils de complétude : en dessous, le brief n'est pas exploitable par un
+# prestataire (titre générique ou description d'une ligne sans substance).
+BRIEF_MIN_TITLE_LENGTH = 10
+BRIEF_MIN_DESCRIPTION_LENGTH = 50
+
+# Contenus interdits dans le texte saisi, par catégorie. Motifs insensibles à
+# la casse ; volontairement SANS « signal » (mot français courant) ni « cash »
+# (« cash-flow » est légitime dans un brief financier) pour limiter les faux
+# positifs.
+FORBIDDEN_BRIEF_PATTERNS = {
+    'contournement': re.compile(
+        r'\b(whatsapp|wa\.me|telegram|t\.me|viber|skype|imo|snap(chat)?)\b'
+        r'|\b(appelez|appelle|appellez|écrivez|ecrivez|contactez)[- ]moi\b'
+        r'|\bmon\s+(num(éro)?|numero|whatsapp|telegram)\b'
+        r'|\bcontact\s+(direct|hors plateforme)\b',
+        flags=re.IGNORECASE,
+    ),
+    'paiement': re.compile(
+        r'\b(paiement|payer|payez|paie)\s+(direct|hors plateforme|en dehors|en\s+espèces|en\s+especes)\b'
+        r'|\ben\s+(espèces|especes)\b'
+        r'|\b(western\s*union|money\s*gram|orange\s*money|wave\s*money|moov\s*money|free\s*money)\b',
+        flags=re.IGNORECASE,
+    ),
+    'inapproprie': re.compile(
+        r'\b(connard|connasse|salope|pute|putes|putain|encul[ée]|batard|bâtard'
+        r'|salaud|fdp|ntm|ta\s+gueule|va\s+te\s+faire)\b',
+        flags=re.IGNORECASE,
+    ),
+    'spam': re.compile(
+        r'(https?://|www\.)\S+',
+        flags=re.IGNORECASE,
+    ),
+}
+
+FORBIDDEN_BRIEF_LABELS = {
+    'contournement': 'une tentative de contact hors plateforme (WhatsApp, Telegram, « appelez-moi »…)',
+    'paiement': 'un paiement hors plateforme (espèces, Western Union, Mobile Money…)',
+    'inapproprie': 'un langage inapproprié (insultes ou propos grossiers)',
+    'spam': 'un lien externe (URL) — les échanges passent par la messagerie interne',
+}
+
+
+def check_brief_completeness(title=None, description=None) -> list:
+    """Contrôle de complétude d'un brief avant publication.
+
+    Retourne la liste des problèmes constatés (liste vide = brief exploitable).
+    Chaque argument est optionnel : passer `title` seul pour ne contrôler que
+    le titre, `description` seul pour la description, ou les deux.
+    """
+    problems = []
+    if title is not None and len(title.strip()) < BRIEF_MIN_TITLE_LENGTH:
+        problems.append(
+            f"le titre est trop court (minimum {BRIEF_MIN_TITLE_LENGTH} caractères)"
+        )
+    if description is not None and len(description.strip()) < BRIEF_MIN_DESCRIPTION_LENGTH:
+        problems.append(
+            f"la description est trop courte (minimum {BRIEF_MIN_DESCRIPTION_LENGTH} "
+            "caractères) : décrivez le besoin en quelques phrases pour que les "
+            "prestataires puissent évaluer la mission"
+        )
+    return problems
+
+
+def find_forbidden_brief_content(text) -> list:
+    """Catégories de contenu interdit présentes dans le texte (liste vide = OK)."""
+    if not text:
+        return []
+    return [cat for cat, pattern in FORBIDDEN_BRIEF_PATTERNS.items() if pattern.search(text)]
+
+
+def brief_moderation_message(problems, forbidden_categories) -> str:
+    """Message d'erreur combiné complétude + contenus interdits."""
+    parts = []
+    if problems:
+        parts.append("Brief incomplet : " + " ; ".join(problems) + ".")
+    if forbidden_categories:
+        labels = [FORBIDDEN_BRIEF_LABELS[c] for c in forbidden_categories]
+        parts.append(
+            "⚠️ Publication bloquée : le texte contient " + " et ".join(labels) + "."
+        )
+    return " ".join(parts)
+
+
 def sanitize_message_content(content: str) -> str:
     """
     Filet de sécurité : masque toute coordonnée qui aurait échappé au blocage

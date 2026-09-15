@@ -211,7 +211,12 @@ class QuotaBypassViewsTest(QuotaBaseTest):
 
         c = Client()
         c.force_login(client_user)
-        resp = c.post(reverse('client_service_offer_checkout', args=[offer.id]), {'brief': 'Test'})
+        # Brief conforme à la modération (>= 50 caractères) : ce test vise le
+        # quota, pas la complétude du brief.
+        resp = c.post(reverse('client_service_offer_checkout', args=[offer.id]), {
+            'brief': 'Installation et configuration complete du logiciel de '
+                     'comptabilite sur le poste du bureau.',
+        })
 
         self.assertEqual(resp.status_code, 302)
         self.assertIn('upgrade', resp.url)
