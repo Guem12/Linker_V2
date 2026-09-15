@@ -276,7 +276,7 @@
 
         {% if educations %}
         <div class="pro-card">
-          <div class="pro-card-title"><i class="fa-solid fa-graduation-cap"></i> Formations</div>
+          <div class="pro-card-title"><i class="fa-solid fa-graduation-cap"></i> Formations et Diplômes</div>
           {% for edu in educations %}
           <div class="d-flex gap-3 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" style="border-color: var(--glass-border) !important;">
             {% if edu.photo %}
@@ -392,7 +392,7 @@
               {% for star, pct in review_distribution.items %}
               <div class="review-bar-row">
                 <span class="review-bar-label">{{ star }} <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span>
-                <div class="review-bar-track"><div class="review-bar-fill" style="width:{{ pct }}%;"></div></div>
+                <div class="review-bar-track"><div class="review-bar-fill" style="--pct: {{ pct }}%; width: var(--pct);"></div></div>
                 <span class="review-bar-pct">{{ pct }}%</span>
               </div>
               {% empty %}
