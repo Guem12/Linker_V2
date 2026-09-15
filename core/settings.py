@@ -300,7 +300,14 @@ if not DEBUG:
     EMAIL_HOST_PASSWORD = os.getenv('MAIL_PASSWORD', os.getenv('EMAIL_HOST_PASSWORD', ''))
     EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '10'))
 else:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    # Développement : les emails sont écrits en fichiers .eml dans sent_emails/
+    # (le code de réinitialisation y est lisible directement). Un SMTP réel peut
+    # être forcé via la variable d'environnement EMAIL_BACKEND.
+    EMAIL_BACKEND = os.getenv(
+        'EMAIL_BACKEND',
+        'django.core.mail.backends.filebased.EmailBackend',
+    )
+    EMAIL_FILE_PATH = os.getenv('EMAIL_FILE_PATH', str(BASE_DIR / 'sent_emails'))
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
@@ -352,12 +359,14 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 if DEBUG:
-    # Déjà forcé à console ci-dessus ; une variable EMAIL_BACKEND de l'environnement
-    # peut la surcharger explicitement si nécessaire.
+    # Fichiers .eml par défaut en dev ; surcharge possible via l'environnement
+    # (par ex. EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+    # pour l'affichage terminal).
     EMAIL_BACKEND = os.getenv(
         'EMAIL_BACKEND',
-        'django.core.mail.backends.console.EmailBackend',
+        'django.core.mail.backends.filebased.EmailBackend',
     )
+    EMAIL_FILE_PATH = os.getenv('EMAIL_FILE_PATH', str(BASE_DIR / 'sent_emails'))
 else:
     EMAIL_BACKEND = os.getenv(
         'EMAIL_BACKEND',

@@ -2788,10 +2788,15 @@ class AdminForgotPasswordView(View):
 
             request.session['reset_user_id'] = user.id
             request.session['reset_code_id'] = reset_code.id
-            return render(request, self.template_name, {
+            context = {
                 'step': 'code',
                 'email': user.email,
-            })
+            }
+            # En développement, aucun email réel n'est envoyé (backend fichier) :
+            # on affiche le code à l'écran pour débloquer le flux de test.
+            if settings.DEBUG:
+                context['dev_code'] = code
+            return render(request, self.template_name, context)
 
         # ── ÉTAPE 2 : Vérification du code ──
         elif step == 'code':
