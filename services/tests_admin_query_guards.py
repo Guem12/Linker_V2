@@ -141,7 +141,9 @@ class AdminDashboardQueryGuardTest(AdminQueryGuardBase):
         self.clients = [make_user(User.Role.CLIENT, f'cli_qg{i}') for i in range(6)]
         self.providers = [make_user(User.Role.PRESTATAIRE, f'prov_qg{i}') for i in range(6)]
         for p in self.providers:
-            profile = ProviderProfile.objects.create(user=p, title=f'Title {p.username}')
+            # get_or_create : le signal post_save de User crée déjà le profil
+            profile, _ = ProviderProfile.objects.get_or_create(
+                user=p, defaults={'title': f'Title {p.username}'})
             profile.competences.add(Competence.objects.create(
                 nom=f'Comp {p.username}', categorie='design_graphique'))
         statuses = [
@@ -207,7 +209,9 @@ class AdminUserDetailQueryGuardTest(AdminQueryGuardBase):
         self.providers = [make_user(User.Role.PRESTATAIRE, f'prov_det_qg{i}')
                           for i in range(4)]
         for i, p in enumerate(self.providers):
-            profile = ProviderProfile.objects.create(user=p, title=f'Pro {i}')
+            # get_or_create : le signal post_save de User crée déjà le profil
+            profile, _ = ProviderProfile.objects.get_or_create(
+                user=p, defaults={'title': f'Pro {i}'})
             profile.competences.add(Competence.objects.create(
                 nom=f'CompDet {i}', categorie='design_graphique'))
         # 5 missions pour le client : 3 ouvertes (→ propositions en attente),

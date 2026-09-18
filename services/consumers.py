@@ -6,7 +6,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
 from .models import Message, Conversation, Notification
-from .utils import detect_contact_info, contact_blocked_message
+from .utils import message_moderation_error
 
 
 PRESENCE_COUNT_KEY = "presence_count_{}"
@@ -89,12 +89,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }))
             return
 
-        # Blocage anti-contournement : aucune coordonnée de contact direct
-        contact_types = detect_contact_info(message_content)
-        if contact_types:
+        # Modération du message : coordonnées de contact + contenus interdits
+        # (même grille que les briefs).
+        warning = message_moderation_error(message_content)
+        if warning:
             await self.send(text_data=json.dumps({
                 'type': 'error',
-                'message': contact_blocked_message(contact_types),
+                'message': warning,
             }))
             return
 

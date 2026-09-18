@@ -38,6 +38,18 @@ def fake_pdf(name='cni.pdf'):
     return SimpleUploadedFile(name, b'%PDF-1.4 fake content', content_type='application/pdf')
 
 
+def _refresh_provider_profile(user):
+    """Purge le cache de relation OneToOne de l'User puis recharge le profil.
+
+    Le signal post_save (accounts.signals) crée un ProviderProfile VIDE pendant
+    create_user() ; Django le met en cache dans user._state.fields_cache, et
+    tout accès ultérieur à user.provider_profile renvoie cette instance vide
+    même après sauvegarde d'un profil complet. Purger le cache évite ce piège.
+    """
+    user._state.fields_cache.pop('provider_profile', None)
+    return user.provider_profile
+
+
 def make_80_provider(**kwargs):
     """Prestataire dont le profil atteint exactement 80 % de complétude."""
     user = make_provider(
@@ -47,17 +59,22 @@ def make_80_provider(**kwargs):
     c1 = Competence.objects.create(nom='Réseau', categorie='securite')
     c2 = Competence.objects.create(nom='Sécurité', categorie='securite')
     c3 = Competence.objects.create(nom='Cloud', categorie='developpement_tech')
-    profile = ProviderProfile.objects.create(
-        user=user, title='Administratrice réseau',
-        competence_principale=c1, experience_years=5, flat_rate_fcfa=150000,
-        disponibilite='immediate',
-    )
+    # Le signal post_save a déjà créé le ProviderProfile (vide) : le récupérer
+    # puis renseigner explicitement ses champs.
+    profile, _ = ProviderProfile.objects.get_or_create(user=user)
+    profile.title = 'Administratrice réseau'
+    profile.competence_principale = c1
+    profile.experience_years = 5
+    profile.flat_rate_fcfa = 150000
+    profile.disponibilite = 'immediate'
+    profile.save()
     profile.competences.set([c1, c2, c3])
     PortfolioItem.objects.create(
         provider=user, title='Projet', description='Desc',
         image=SimpleUploadedFile('p.png', b'x', content_type='image/png'),
         completion_date='2024-01-01',
     )
+    _refresh_provider_profile(user)
     return user
 
 
@@ -72,12 +89,16 @@ def make_complete_provider(**kwargs):
     c1 = Competence.objects.create(nom='Réseau', categorie='securite')
     c2 = Competence.objects.create(nom='Sécurité', categorie='securite')
     c3 = Competence.objects.create(nom='Cloud', categorie='developpement_tech')
-    profile = ProviderProfile.objects.create(
-        user=user, title='Administratrice réseau',
-        competence_principale=c1, experience_years=5, flat_rate_fcfa=150000,
-        disponibilite='immediate',
-        cv_file=SimpleUploadedFile('cv.pdf', b'%PDF', content_type='application/pdf'),
-    )
+    # Le signal post_save a déjà créé le ProviderProfile (vide) : le récupérer
+    # puis renseigner explicitement ses champs.
+    profile, _ = ProviderProfile.objects.get_or_create(user=user)
+    profile.title = 'Administratrice réseau'
+    profile.competence_principale = c1
+    profile.experience_years = 5
+    profile.flat_rate_fcfa = 150000
+    profile.disponibilite = 'immediate'
+    profile.cv_file = SimpleUploadedFile('cv.pdf', b'%PDF', content_type='application/pdf')
+    profile.save()
     profile.competences.set([c1, c2, c3])
     Education.objects.create(
         provider_profile=profile, diplome='Master Réseau',
@@ -88,6 +109,7 @@ def make_complete_provider(**kwargs):
         image=SimpleUploadedFile('p.png', b'x', content_type='image/png'),
         completion_date='2024-01-01',
     )
+    _refresh_provider_profile(user)
     return user
 
 
@@ -108,7 +130,10 @@ class ProfileCompletenessTest(TestCase):
 
     def test_missing_items_contiennent_les_liens(self):
         user = make_provider()
-        ProviderProfile.objects.create(user=user, title='Titre')
+        # Le signal post_save a déjà créé le ProviderProfile : on le met à jour.
+        profile, _ = ProviderProfile.objects.get_or_create(user=user)
+        profile.title = 'Titre'
+        profile.save(update_fields=['title'])
         score, missing = compute_completeness(user)
         urls = {item['url'] for item in missing}
         self.assertIn('/services/provider/portfolio/', urls)
@@ -641,11 +666,11 @@ class AdminUserVerificationFunctionalTest(TestCase):
         self.admin = make_admin()
         self.client_user = make_client(username='cli_test_verif')
         # On s'assure que le profil du client est éligible pour pouvoir l'approuver
-        ClientProfile.objects.create(
-            user=self.client_user,
-            budget_avg=300000,
-            identity_document_cni=SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png'),
-        )
+        # (le profil existe déjà via le signal post_save : get_or_create, pas create).
+        profile, _ = ClientProfile.objects.get_or_create(user=self.client_user)
+        profile.budget_avg = 300000
+        profile.identity_document_cni = SimpleUploadedFile('cni.png', PNG_1PX, content_type='image/png')
+        profile.save()
 
     def test_admin_retrait_verification_par_formulaire(self):
         # On simule un utilisateur déjà vérifié

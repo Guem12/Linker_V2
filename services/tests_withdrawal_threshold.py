@@ -71,7 +71,9 @@ class ProviderWithdrawalThresholdTest(TestCase):
     def setUp(self):
         PlatformConfig.objects.create(id=1, commission_rate=Decimal('0.10'))
         self.user = _provider()
-        Wallet.objects.create(user=self.user, balance=_fcfa(300000))
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.balance = _fcfa(300000)
+        wallet.save(update_fields=['balance'])
         self.client.force_login(self.user)
         self.url = reverse('provider_withdrawal_create')
 
@@ -204,7 +206,9 @@ class AdminAutoApprovedVisibilityTest(TestCase):
             username='admin', email='admin@linker.test', password='Admin12345!',
         )
         self.user = _provider(username='provider_auto', email='auto@linker.test')
-        Wallet.objects.create(user=self.user, balance=_fcfa(0))
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.balance = _fcfa(0)
+        wallet.save(update_fields=['balance'])
         self.withdrawal = WithdrawalRequest.objects.create(
             provider=self.user,
             amount=_fcfa(20000),
@@ -268,7 +272,9 @@ class WithdrawalPipelineEndToEndTest(TestCase):
             username='admin', email='admin@linker.test', password='Admin12345!',
         )
         self.user = _provider(username='e2e_provider', email='e2e@linker.test')
-        Wallet.objects.create(user=self.user, balance=_fcfa(500000))
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.balance = _fcfa(500000)
+        wallet.save(update_fields=['balance'])
 
     def _post_withdrawal(self, amount):
         self.client.force_login(self.user)
@@ -383,7 +389,9 @@ class AutoWithdrawalWidgetTest(TestCase):
             username='admin', email='admin@linker.test', password='Admin12345!',
         )
         self.user = _provider(username='widget_provider', email='widget@linker.test')
-        Wallet.objects.create(user=self.user, balance=_fcfa(500000))
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.balance = _fcfa(500000)
+        wallet.save(update_fields=['balance'])
         self.client.force_login(self.admin)
 
     def _create_auto_withdrawal(self, amount, age_days=0):
@@ -448,7 +456,9 @@ class ProcessStuckWithdrawalsTest(TestCase):
     def setUp(self):
         PlatformConfig.objects.create(id=1, commission_rate=Decimal('0.10'))
         self.user = _provider(username='stuck_provider', email='stuck@linker.test')
-        Wallet.objects.create(user=self.user, balance=_fcfa(100000))
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.balance = _fcfa(100000)
+        wallet.save(update_fields=['balance'])
 
     def _create_stuck(self, amount=30000):
         """Retrait resté bloqué en AUTO_APPROVED (ex : ligne pré-automatisation)."""

@@ -530,18 +530,16 @@ class ConversationDetailView(ClientRequiredMixin, DetailView):
         from .utils import check_user_subscription_limits
         is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
         if not is_allowed:
-            from django.http import JsonResponse
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': msg}, status=403)
             messages.error(request, msg)
             return redirect('client_conversation_detail', pk=self.get_object().pk)
             
-        # Blocage anti-contournement : aucune coordonnée de contact direct dans les messages
-        from .utils import detect_contact_info, contact_blocked_message
-        contact_types = detect_contact_info(request.POST.get('content', ''))
-        if contact_types:
-            from django.http import JsonResponse
-            warning = contact_blocked_message(contact_types)
+        # Modération du message : coordonnées de contact + contenus interdits
+        # (même grille que les briefs).
+        from .utils import message_moderation_error
+        warning = message_moderation_error(request.POST.get('content', ''))
+        if warning:
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': warning}, status=403)
             messages.error(request, warning)

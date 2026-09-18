@@ -294,6 +294,14 @@ class MessageForm(forms.ModelForm):
             'attachment': ''
         }
 
+    def clean_content(self):
+        content = self.cleaned_data.get('content') or ''
+        from .utils import message_moderation_error
+        err = message_moderation_error(content)
+        if err:
+            raise forms.ValidationError(err)
+        return content
+
     def clean_attachment(self):
         attachment = self.cleaned_data.get('attachment')
         if attachment:

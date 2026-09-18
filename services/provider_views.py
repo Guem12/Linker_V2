@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404, redirect, render
+from django.http import JsonResponse
 from .mixins import ProviderRequiredMixin
 from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, TemplateView, DeleteView
@@ -796,18 +797,16 @@ class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
         from .utils import check_user_subscription_limits
         is_allowed, msg = check_user_subscription_limits(request.user, 'messaging')
         if not is_allowed:
-            from django.http import JsonResponse
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': msg}, status=403)
             messages.error(request, msg)
             return redirect('provider_conversation_detail', pk=self.get_object().pk)
             
-        # Blocage anti-contournement : aucune coordonnée de contact direct dans les messages
-        from .utils import detect_contact_info, contact_blocked_message
-        contact_types = detect_contact_info(request.POST.get('content', ''))
-        if contact_types:
-            from django.http import JsonResponse
-            warning = contact_blocked_message(contact_types)
+        # Modération du message : coordonnées de contact + contenus interdits
+        # (même grille que les briefs).
+        from .utils import message_moderation_error
+        warning = message_moderation_error(request.POST.get('content', ''))
+        if warning:
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({'status': 'error', 'message': warning}, status=403)
             messages.error(request, warning)
@@ -857,7 +856,6 @@ class ProviderConversationDetailView(ProviderRequiredMixin, DetailView):
                 logger.error(f"ProviderConversationDetailView: WebSocket broadcast error: {str(e)}", exc_info=True)
 
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                from django.http import JsonResponse
                 return JsonResponse({'status': 'success'})
             
         return redirect('provider_conversation_detail', pk=self.object.pk)
@@ -1005,7 +1003,6 @@ class ProviderReviewReplyView(ProviderRequiredMixin, UpdateView):
 class ProviderEarningsAnalyticsAPIView(ProviderRequiredMixin, View):
     """API endpoint pour les revenus du prestataire"""
     def get(self, request, *args, **kwargs):
-        from django.http import JsonResponse
         from .utils_analytics import get_provider_earnings_analytics
         months = int(request.GET.get('months', 12))
         data = get_provider_earnings_analytics(request.user, months)
