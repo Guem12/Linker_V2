@@ -7,6 +7,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/cl_all_proposals_list.css' %}">
+<link rel="stylesheet" href="{% static 'css/pertinence_badge.css' %}">
 {% endblock %}
 
 {% block user_content %}
@@ -68,8 +69,17 @@
                                 <h4 class="fw-900 text-primary mb-1">{{ proposal.price_fcfa|fcfa_no_unit }} FCFA</h4>
                                 <small class="text-muted fw-700"><i class="fa-solid fa-clock me-1 text-primary opacity-50"></i>Livraison en {{ proposal.delivery_days }} jours</small>
                             </div>
-                            <div class="text-end proposal-badges">
-
+                            <div class="text-end proposal-badges">                                    {% if proposal.pertinence_score >= 100 %}
+                                        <span class="badge pertinence-parfait rounded-pill fw-800 shadow-sm" style="color: #1f2937 !important;"
+                                              title="Match parfait : le profil du prestataire répond à 100 % aux critères de la mission (compétences, localisation, expérience, réputation)">
+                                            <i class="fa-solid fa-bullseye me-1"></i>Match parfait : 100/100
+                                        </span>
+                                    {% elif proposal.pertinence_score >= 0 %}
+                                        <span class="badge rounded-pill fw-800 shadow-sm {% if proposal.pertinence_score >= 75 %}bg-success{% elif proposal.pertinence_score >= 50 %}bg-warning{% else %}bg-secondary{% endif %}"
+                                              {% if proposal.pertinence_score >= 50 and proposal.pertinence_score < 75 %}style="color: #1f2937 !important;" {% endif %}title="Score de pertinence (sur 100) : compétences requises (45 pts), localisation (25 pts), expérience (20 pts), réputation (10 pts)">
+                                            <i class="fa-solid fa-bullseye me-1"></i>Pertinence : {{ proposal.pertinence_score }}/100
+                                        </span>
+                                    {% endif %}
                                 {% if proposal.status == 'accepted' %}
                                     <span class="badge bg-success rounded-pill fw-800 shadow-sm">ACCEPTÉE</span>
                                 {% elif proposal.status == 'rejected' %}

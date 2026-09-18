@@ -275,6 +275,17 @@
                             <h3 class="fw-900 text-primary mb-2">{{ proposal.price_fcfa|fcfa_no_unit }} FCFA</h3>
                             <div class="d-flex flex-wrap gap-2 justify-content-md-end justify-content-start align-items-center">
 
+                                {% if proposal.pertinence_score >= 100 %}
+                                    <span class="badge pertinence-parfait rounded-pill px-3 py-1 fw-800 shadow-sm" style="color: #1f2937 !important;"
+                                          title="Match parfait : le profil du prestataire répond à 100 % aux critères de la mission (compétences, localisation, expérience, réputation)">
+                                        <i class="fa-solid fa-bullseye me-1"></i>Match parfait : 100/100
+                                    </span>
+                                {% elif proposal.pertinence_score >= 0 %}
+                                    <span class="badge rounded-pill px-3 py-1 fw-800 {% if proposal.pertinence_score >= 75 %}bg-success{% elif proposal.pertinence_score >= 50 %}bg-warning{% else %}bg-secondary{% endif %}"
+                                          {% if proposal.pertinence_score >= 50 and proposal.pertinence_score < 75 %}style="color: #1f2937 !important;" {% endif %}title="Score de pertinence (sur 100) : compétences requises (45 pts), localisation (25 pts), expérience (20 pts), réputation (10 pts)">
+                                        <i class="fa-solid fa-bullseye me-1"></i>Pertinence : {{ proposal.pertinence_score }}/100
+                                    </span>
+                                {% endif %}
                                 {% if proposal.status == 'accepted' %}
                                     <span class="badge bg-success rounded-pill px-3 py-1 fw-800">ACCEPTÉE</span>
                                 {% elif proposal.status == 'rejected' %}
@@ -351,6 +362,7 @@
 
 
 <link rel="stylesheet" href="{% static 'css/cl_proposal_list.css' %}">
+<link rel="stylesheet" href="{% static 'css/pertinence_badge.css' %}">
 
 
 

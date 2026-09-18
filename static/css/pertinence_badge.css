@@ -1,0 +1,26 @@
+/*
+ * Badge « Match parfait » — score de pertinence de 100/100.
+ * Inclu par all_proposals_list.html et proposal_list.html.
+ * Gradient doré animé pour distinguer visuellement les candidatures
+ * répondant à 100 % aux critères de la mission.
+ */
+.badge.pertinence-parfait,
+.dark-mode .badge.pertinence-parfait,
+html.dark-mode .badge.pertinence-parfait {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 35%, #fde68a 50%, #fbbf24 65%, #f59e0b 100%);
+    background-size: 200% 200%;
+    color: #1f2937 !important;
+    border: 1px solid rgba(217, 119, 6, 0.55);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 2px 10px rgba(245, 158, 11, 0.45);
+    animation: pertinence-shimmer 2.8s ease-in-out infinite;
+}
+
+@keyframes pertinence-shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+}
+
+/* Accessibilité : pas d'animation si l'utilisateur la désactive */
+@media (prefers-reduced-motion: reduce) {
+    .badge.pertinence-parfait { animation: none; }
+}

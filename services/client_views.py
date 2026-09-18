@@ -938,6 +938,15 @@ class ClientRequestHistoryView(ClientRequiredMixin, ListView):
 
 
 def calculate_pertinence_score(service_request, profile):
+    """
+    Score de pertinence (0-100) mesurant l'adéquation entre une demande de
+    service et le profil du prestataire candidat. Quatre critères pondérés
+    (total exactement 100) :
+      1. Compétences requises maîtrisées      [45 pts]
+      2. Localisation (région 15 + quartier)  [25 pts]
+      3. Expérience professionnelle           [20 pts]
+      4. Taux de succès (plancher 5 pts)      [10 pts]
+    """
     if not profile:
         return 0
         
@@ -953,11 +962,7 @@ def calculate_pertinence_score(service_request, profile):
         
         base_skills_score = (len(matching_competences) / len(req_competences)) * 45
         score += base_skills_score
-        
-        # Bonus si la compétence principale fait partie des compétences requises
-        if profile.competence_principale in req_competences:
-            score += 10
-            
+
     # 2. Localisation (Location matching) [Max 25 points]
     if service_request.region_obj and profile.region_obj:
         if service_request.region_obj == profile.region_obj:
@@ -984,6 +989,8 @@ def calculate_pertinence_score(service_request, profile):
     reputation_contrib = max(5.0, (success_rate / 100.0) * 10.0)
     score += reputation_contrib
 
+    # Les pondérations totalisent exactement 100 : le score brut est déjà
+    # sur l'échelle 0-100, un simple bornage défensif suffit.
     return min(100, max(0, round(score)))
 
 
