@@ -9,7 +9,17 @@ from accounts.models import ProviderProfile, User
 
 def calculate_provider_reputation(provider_user):
     """
-    Calcule le score de réputation d'un prestataire basé sur les reviews.
+    Calcule le score de réputation d'un prestataire : moyenne des notes
+    reçues (champ Review.rating, 1 à 5 étoiles).
+
+    Mesure la QUALITÉ PERÇUE du travail (satisfaction client), pas le
+    volume d'activité. Affiché sous forme d'étoiles (ex. « ★ 5,0 »).
+
+    Ne pas confondre avec taux_succes (ProviderProfile), qui mesure la
+    FIABILITÉ OPÉRATIONNELLE : pourcentage de missions terminées parmi
+    les missions clôturées (terminées + annulées) — voir
+    calculate_success_rate. Un prestataire sans aucun avis a un
+    reputation_score de 0,0 même s'il a terminé toutes ses missions.
     """
     reviews = Review.objects.filter(provider=provider_user)
     if not reviews.exists():
@@ -52,7 +62,18 @@ def get_completion_rate_stats(user):
 
 def calculate_success_rate(provider_user):
     """
-    Calcule le taux de réussite d'un prestataire.
+    Calcule le taux de réussite d'un prestataire : pourcentage de
+    missions terminées parmi les missions clôturées (terminées +
+    annulées), exprimé en %.
+
+    Mesure la FIABILITÉ OPÉRATIONNELLE (missions menées à terme), pas
+    la qualité perçue. Ne pas confondre avec reputation_score, qui est
+    la moyenne des avis clients sur 5 étoiles — voir
+    calculate_provider_reputation. Un prestataire sans mission clôturée
+    a un taux de 0 % même s'il est très bien noté par ailleurs.
+
+    Entré dans le calcul du score de pertinence (critère réputation,
+    max 10 points) aux côtés de reputation_score affiché en étoiles.
     """
     completed = ServiceRequest.objects.filter(
         proposals__provider=provider_user,
@@ -704,6 +725,33 @@ def brief_moderation_message(problems, forbidden_categories) -> str:
         parts.append(
             "⚠️ Publication bloquée : le texte contient " + " et ".join(labels) + "."
         )
+    return " ".join(parts)
+
+
+def message_moderation_error(content) -> str | None:
+    """Modération d'un message de la messagerie interne.
+
+    Même grille que les briefs pour les contenus interdits (contournement,
+    paiement hors plateforme, propos inappropriés, liens externes), complétée
+    par la détection de coordonnées de contact direct déjà en vigueur. La
+    complétude ne s'applique PAS : un message court est légitime.
+
+    Retourne le message d'erreur combiné, ou None si le contenu est autorisé.
+    """
+    if not content:
+        return None
+    forbidden = find_forbidden_brief_content(content)
+    contact_types = detect_contact_info(content)
+    if not forbidden and not contact_types:
+        return None
+    parts = []
+    if forbidden:
+        labels = [FORBIDDEN_BRIEF_LABELS[c] for c in forbidden]
+        parts.append(
+            "⚠️ Envoi bloqué : votre message contient " + " et ".join(labels) + "."
+        )
+    if contact_types:
+        parts.append(contact_blocked_message(contact_types))
     return " ".join(parts)
 
 
