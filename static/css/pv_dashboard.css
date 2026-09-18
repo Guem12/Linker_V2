@@ -22,9 +22,18 @@
         color: var(--text-muted);
         transition: all 0.2s ease;
     }
-    .custom-tabs-pills .nav-link:hover {
-        color: var(--primary);
-        background: rgba(59,130,246,0.05);
+    /* !important et spécificité (0,4,0) requis : la règle globale
+       .nav-link:hover de base.html (color: white !important, prévue pour
+       la navbar) rend le texte invisible au survol des onglets inactifs
+       sur fond clair. */
+    .role-prestataire .custom-tabs-pills .nav-link:hover,
+    .role-prestataire .custom-tabs-pills .nav-link:focus,
+    .custom-tabs-pills .nav-link:hover,
+    .custom-tabs-pills .nav-link:focus {
+        color: var(--primary) !important;
+        background: rgba(59,130,246,0.05) !important;
+        transform: none;
+        box-shadow: none;
     }
     .custom-tabs-pills .nav-link.active {
         background: linear-gradient(135deg, var(--primary), #4f46e5) !important;
@@ -285,4 +294,8 @@
     .verification-icon-pulse:hover {
         transform: scale(1.08);
         box-shadow: 0 6px 28px rgba(59,130,246, 0.45) !important;
+    }
+
+    .bg-primary-gradient {
+        background: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%) !important;
     }

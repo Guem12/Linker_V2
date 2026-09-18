@@ -70,10 +70,15 @@ class ProviderDashboardView(ProviderRequiredMixin, TemplateView):
         #    déjà calculée dans la même requête)
         context['estimated_revenue'] = proposal_stats['avg_price'] or 0
         
-        # 4. Retours clients (Avis publics uniquement)
+        # 4. Retours clients (Avis publics uniquement) — 4 derniers sur le
+        # dashboard ; le reste est accessible via le bouton « Voir plus »
+        # (page Mes Avis, cf. ProviderReviewListView).
         context['recent_reviews'] = Review.objects.filter(
             provider=user, is_public=True
-        ).select_related('client', 'service_request').order_by('-created_at')[:5]
+        ).select_related('client', 'service_request').order_by('-created_at')[:4]
+        # Nombre total d'avis publics : conditionne l'affichage du bouton
+        # « Voir plus » (masqué si tout est déjà visible).
+        context['total_public_reviews'] = review_stats['public'] or 0
         
         # 4b. Avis en attente de révélation (Blind Review) — déjà comptés dans review_stats
         

@@ -59,7 +59,7 @@
                                 </div>
                             </div>
                             <div class="progress mt-2 custom-progress-track" style="height: 10px; border-radius: 10px;">
-                                <div class="progress-bar custom-progress-bar" data-width="{{ completion_percentage|default:0|floatformat:0 }}" style="border-radius: 10px;"></div>
+                                <div class="progress-bar custom-progress-bar" data-width="{{ completion_percentage|default:0|floatformat:0 }}" style="width: {{ completion_percentage|default:0|floatformat:0 }}%; border-radius: 10px;"></div>
                             </div>
                         </div>
                     </div>
@@ -142,7 +142,7 @@
                             <div class="progress mb-2 custom-progress-track" style="height: 10px; border-radius: 10px;">
                                 <div class="progress-bar custom-progress-bar {% if quota_requests.percentage > 80 %}bg-danger{% endif %}" 
                                      data-width="{{ quota_requests.percentage|default:0|floatformat:0 }}"
-                                     style="border-radius: 10px;"></div>
+                                     style="width: {{ quota_requests.percentage|default:0|floatformat:0 }}%; border-radius: 10px;"></div>
                             </div>
                             {% if quota_requests.percentage > 85 %}
                                 <a href="{% url 'subscription_upgrade' %}" class="btn btn-sm btn-link text-danger p-0 fw-800 text-decoration-none" style="font-size: 0.7rem;">
