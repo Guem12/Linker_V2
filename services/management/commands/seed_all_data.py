@@ -113,34 +113,12 @@ QUARTIERS_DATA = {
     'commune_6': ['Faladié', 'Missira', 'Samanko', 'Sénou', 'Sokorodji'],
 }
 
-# Le plan gratuit (canonique : « Gratuit », 30 jours, messagerie incluse) est
-# créé par ensure_default_subscription_plans() — définir ici un second plan à
-# 0 FCFA créerait un doublon ambigu à l'attribution. Seuls les écarts de prix
-# premium/business de la démo sont gérés par ce seed.
-SUBSCRIPTION_PLANS = [
-    {
-        'name': 'Premium',
-        'price_fcfa': 10000,
-        'duration_days': 30,
-        'max_proposals_per_month': 10,
-        'max_requests_per_month': -1,
-        'max_service_offers_per_month': 15,
-        'has_messaging': True,
-        'has_real_time_notifications': True,
-        'is_featured': True,
-    },
-    {
-        'name': 'Business',
-        'price_fcfa': 25000,
-        'duration_days': 30,
-        'max_proposals_per_month': -1,
-        'max_requests_per_month': -1,
-        'max_service_offers_per_month': -1,
-        'has_messaging': True,
-        'has_real_time_notifications': True,
-        'is_featured': True,
-    },
-]
+# Plans payants : noms et prix canoniques uniquement (Premium 5 000,
+# Business 15 000 — source de vérité : services.models). Le plan gratuit et
+# les variantes annuelles sont créés par ensure_default_subscription_plans() :
+# toute autre définition (prix de démo 10 000 / 25 000, noms « Offre ... »)
+# créerait des doublons de famille signalés par le check services.W002.
+SUBSCRIPTION_PLANS = []
 
 # Prénoms et noms maliens réalistes
 PRENOMS_HOMMES = [
@@ -409,14 +387,9 @@ class Command(BaseCommand):
 
     def _seed_subscription_plans(self):
         self.stdout.write('\n[5/9] Plans d\'abonnement...')
-        # Source de vérité unique : plans de base (dont le gratuit canonique)
-        # + fusion des doublons à 0 FCFA hérités d'anciens seeds.
+        # Source de vérité unique : plans de base + variantes annuelles
+        # (dont le gratuit canonique), fusion des doublons inclus.
         ensure_default_subscription_plans()
-        for plan_data in SUBSCRIPTION_PLANS:
-            SubscriptionPlan.objects.update_or_create(
-                name=plan_data['name'],
-                defaults={k: v for k, v in plan_data.items() if k != 'name'}
-            )
         self._ok(f'Plans en place (total : {SubscriptionPlan.objects.count()})')
 
     # ─────────────────────────────────────────────────────────────────────

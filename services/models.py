@@ -527,6 +527,25 @@ FREE_PLAN_ALIASES = ["Gratuit", "Offre Gratuite", "Free"]
 YEARLY_DISCOUNT_RATE = 0.8
 YEARLY_DURATION_DAYS = 365
 
+# Familles de plans payants (mots-clés du nom, comme les alias de
+# ensure_default_subscription_plans) : permet de détecter les doublons de
+# famille — ex. « Offre Premium » à 10 000 en doublon de « Premium » à 5 000.
+PAID_PLAN_FAMILIES = {
+    "premium": ("premium", "pro"),
+    "business": ("business", "entreprise"),
+}
+
+
+def plan_family(name):
+    """Famille d'un plan d'après son nom : 'free', 'premium', 'business' ou None."""
+    normalized = (name or "").lower()
+    if "gratuit" in normalized or normalized == "free":
+        return "free"
+    for family, keywords in PAID_PLAN_FAMILIES.items():
+        if any(keyword in normalized for keyword in keywords):
+            return family
+    return None
+
 
 def get_free_plan(create=True):
     """

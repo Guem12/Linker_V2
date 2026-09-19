@@ -20,11 +20,13 @@ class Command(BaseCommand):
         plan_free = SubscriptionPlan.objects.get(name='Gratuit')
         self.stdout.write(f'Free plan ensured: {plan_free.name}')
 
-        # Premium Plan
+        # Premium Plan : noms et prix canoniques (source de vérité unique,
+        # services.models) — un nom « Offre Premium » créerait un doublon
+        # payant de la famille Premium aux côtés du plan canonique.
         plan_premium, created = SubscriptionPlan.objects.update_or_create(
-            name='Offre Premium',
+            name='Premium',
             defaults={
-                'price_fcfa': 10000,
+                'price_fcfa': 5000,
                 'duration_days': 30,
                 'max_proposals_per_month': 10,  # Limité à 10 candidatures/mois
                 'max_requests_per_month': -1,   # Illimité
@@ -36,11 +38,11 @@ class Command(BaseCommand):
         )
         self.stdout.write(f'{"Created" if created else "Updated"} plan: {plan_premium.name}')
 
-        # Business Plan
+        # Business Plan : nom et prix canoniques (voir Premium ci-dessus).
         plan_business, created = SubscriptionPlan.objects.update_or_create(
-            name='Offre Business',
+            name='Business',
             defaults={
-                'price_fcfa': 25000,
+                'price_fcfa': 15000,
                 'duration_days': 30,
                 'max_proposals_per_month': -1, # Unlimited
                 'max_requests_per_month': -1,  # Unlimited

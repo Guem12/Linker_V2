@@ -664,3 +664,81 @@ class YearlyPlanTest(TestCase):
             user=self.user, transaction_type=Transaction.Type.SUBSCRIPTION
         ).order_by('-created_at').first()
         self.assertEqual(txn.amount, yearly.price_fcfa)
+
+
+class PaidPlanFamilyTest(TestCase):
+    """
+    Familles de plans payants : les anciens seeds créaient « Offre Premium »
+    à 10 000 FCFA en doublon du « Premium » canonique à 5 000. Le canonique
+    reprend la main par alias, et le check services.W002 signale les doublons
+    de famille restants.
+    """
+
+    def test_plan_family_detection(self):
+        from services.models import plan_family
+        self.assertEqual(plan_family('Gratuit'), 'free')
+        self.assertEqual(plan_family('Offre Gratuite'), 'free')
+        self.assertEqual(plan_family('Free'), 'free')
+        self.assertEqual(plan_family('Premium'), 'premium')
+        self.assertEqual(plan_family('Premium Annuel'), 'premium')
+        self.assertEqual(plan_family('Offre Premium'), 'premium')
+        self.assertEqual(plan_family('Business'), 'business')
+        self.assertEqual(plan_family('Offre Business'), 'business')
+        self.assertIsNone(plan_family('Support 24/7'))
+        self.assertIsNone(plan_family(''))
+
+    def test_ensure_converts_offre_premium_alias_to_canonical(self):
+        # Une base seedée par l'ancien seed_mali_data : « Offre Premium » à
+        # 10 000 FCFA. Un appel au canonique doit le renommer « Premium » et
+        # rétablir le prix de 5 000 — pas de doublon de famille.
+        from services.models import ensure_default_subscription_plans, SubscriptionPlan
+        legacy = SubscriptionPlan.objects.create(
+            name='Offre Premium', price_fcfa=10000, duration_days=30,
+            max_proposals_per_month=10, max_requests_per_month=-1,
+            max_service_offers_per_month=15, has_messaging=True,
+            has_real_time_notifications=True, is_featured=True,
+        )
+
+        ensure_default_subscription_plans()
+
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.name, 'Premium')
+        self.assertEqual(legacy.price_fcfa, 5000)
+        self.assertFalse(
+            SubscriptionPlan.objects.filter(name='Offre Premium').exists()
+        )
+        # Un seul plan mensuel de la famille premium, + sa variante annuelle.
+        premium_plans = [p for p in SubscriptionPlan.objects.all()
+                         if 'premium' in p.name.lower() and not p.is_yearly]
+        self.assertEqual(len(premium_plans), 1)
+        self.assertTrue(
+            SubscriptionPlan.objects.filter(name='Premium Annuel', price_fcfa=48000).exists()
+        )
+
+    def test_check_w002_fires_with_duplicate_paid_family(self):
+        from services.models import ensure_default_subscription_plans, SubscriptionPlan
+        from services.checks import check_duplicate_paid_plans
+
+        ensure_default_subscription_plans()
+        # Héritage d'un ancien seed : doublon de la famille premium.
+        SubscriptionPlan.objects.create(
+            name='Offre Premium', price_fcfa=10000, duration_days=30,
+            max_proposals_per_month=10, max_requests_per_month=-1,
+            max_service_offers_per_month=15, has_messaging=True,
+            has_real_time_notifications=True, is_featured=True,
+        )
+
+        errors = check_duplicate_paid_plans()
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0].id, 'services.W002')
+        self.assertIn('Offre Premium', errors[0].hint)
+        self.assertIn('Premium', errors[0].hint)
+
+    def test_check_w002_silent_with_canonical_plans_and_yearly_variant(self):
+        from services.models import ensure_default_subscription_plans
+        from services.checks import check_duplicate_paid_plans
+
+        ensure_default_subscription_plans()
+        # Premium + Premium Annuel (même famille) ne sont PAS un doublon :
+        # la variante annuelle canonique est exclue de la détection.
+        self.assertEqual(check_duplicate_paid_plans(), [])
