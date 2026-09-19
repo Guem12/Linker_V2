@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from services.models import Region, SubscriptionPlan
+from services.models import Region, SubscriptionPlan, ensure_default_subscription_plans
 
 class Command(BaseCommand):
     help = 'Seed Mali regions and SaaS subscription plans'
@@ -13,26 +13,19 @@ class Command(BaseCommand):
         # 2. Seed Subscription Plans
         self.stdout.write('Seeding subscription plans...')
         
-        # Freemium Plan
-        plan_free, created = SubscriptionPlan.objects.update_or_create(
-            name='Offre Gratuite',
-            defaults={
-                'price_fcfa': 0,
-                'max_proposals_per_month': 5,
-                'max_requests_per_month': 3,
-                'max_service_offers_per_month': 0,
-                'has_messaging': False,
-                'has_real_time_notifications': False,
-                'is_featured': False
-            }
-        )
-        self.stdout.write(f'{"Created" if created else "Updated"} plan: {plan_free.name}')
+        # Freemium Plan : source de vérité unique (modèles) — crée « Gratuit »
+        # (0 FCFA, 30 jours, messagerie incluse) et fusionne tout doublon à
+        # 0 FCFA hérité d'anciens seeds (« Offre Gratuite », etc.).
+        ensure_default_subscription_plans()
+        plan_free = SubscriptionPlan.objects.get(name='Gratuit')
+        self.stdout.write(f'Free plan ensured: {plan_free.name}')
 
         # Premium Plan
         plan_premium, created = SubscriptionPlan.objects.update_or_create(
             name='Offre Premium',
             defaults={
                 'price_fcfa': 10000,
+                'duration_days': 30,
                 'max_proposals_per_month': 10,  # Limité à 10 candidatures/mois
                 'max_requests_per_month': -1,   # Illimité
                 'max_service_offers_per_month': 15,
@@ -48,6 +41,7 @@ class Command(BaseCommand):
             name='Offre Business',
             defaults={
                 'price_fcfa': 25000,
+                'duration_days': 30,
                 'max_proposals_per_month': -1, # Unlimited
                 'max_requests_per_month': -1,  # Unlimited
                 'max_service_offers_per_month': -1,

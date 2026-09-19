@@ -24,7 +24,8 @@ from datetime import timedelta
 
 from .models import (
     ServiceRequest, Proposal, SubscriptionPlan, Subscription,
-    Favorite, ensure_default_subscription_plans,
+    Favorite, ensure_default_subscription_plans, get_free_plan,
+    YEARLY_DISCOUNT_RATE, YEARLY_DURATION_DAYS,
 )
 from accounts.models import User, ProviderProfile, ClientProfile
 from accounts.forms import CustomUserCreationForm, ProfileForm, UserUpdateForm, ClientProfileForm
@@ -131,8 +132,10 @@ class SignupView(CreateView):
         quel que soit son rôle (CLIENT ou PRESTATAIRE).
         """
         ensure_default_subscription_plans()
-        free_plan = SubscriptionPlan.objects.filter(price_fcfa=0).order_by('price_fcfa').first()
-        if not free_plan:
+        # Plan gratuit canonique (recherche par nom, jamais price_fcfa=0 seul :
+        # plusieurs plans à 0 FCFA rendaient cette recherche ambiguë).
+        free_plan = get_free_plan(create=False)
+        if free_plan is None:
             return
         if Subscription.objects.filter(
             user=user, is_active=True, end_date__gt=timezone.now()
@@ -391,6 +394,11 @@ class SubscriptionPlanListView(LoginRequiredMixin, ListView):
         ).select_related('plan').first()
         context['current_subscription'] = current_sub
         
+        # Constantes de l'offre annuelle (remise) pour le modal de paiement :
+        # le calcul JS doit rester identique au calcul serveur du POST.
+        context['yearly_discount_rate'] = YEARLY_DISCOUNT_RATE
+        context['yearly_discount_percent'] = round((1 - YEARLY_DISCOUNT_RATE) * 100)
+
         # Calculate quota usage as before
         first_day = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         if self.request.user.role == 'CLIENT':
@@ -429,11 +437,14 @@ class SubscriptionPlanListView(LoginRequiredMixin, ListView):
             
         # Désactiver les anciens abonnements actifs
         Subscription.objects.filter(user=request.user, is_active=True).update(is_active=False)
-        
+
+        # Variante annuelle (« <Plan> Annuel ») : le cycle annuel est imposé,
+        # le prix affiché est déjà remisé — jamais de remise ni de ×12 en plus.
+        if plan.is_yearly:
+            billing_cycle = 'yearly'
+
         # Calculer la durée
-        duration = plan.duration_days
-        if billing_cycle == 'yearly':
-            duration = 365
+        duration = YEARLY_DURATION_DAYS if billing_cycle == 'yearly' else plan.duration_days
             
         end_date = timezone.now() + datetime.timedelta(days=duration)
         
@@ -452,7 +463,14 @@ class SubscriptionPlanListView(LoginRequiredMixin, ListView):
         
         # Calculer le prix final
         base_price = plan.price_fcfa
-        final_price = int(base_price * 12 * 0.8) if billing_cycle == 'yearly' else base_price
+        if plan.is_yearly:
+            # Variante annuelle déjà remisée : prix unique, sans recalcul.
+            final_price = base_price
+        elif billing_cycle == 'yearly':
+            # 12 mois avec la remise annuelle (ex. 5 000 → 48 000 FCFA/an).
+            final_price = int(base_price * 12 * YEARLY_DISCOUNT_RATE)
+        else:
+            final_price = base_price
         
         if final_price > 0:
             Transaction.objects.create(

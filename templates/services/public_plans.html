@@ -11,6 +11,38 @@
 <style>
 /* Masquer le bouton mode sombre */
 .theme-toggle { display: none !important; }
+
+/* ── Offre annuelle : badge −20 %, prix barré, hint économie ── */
+.plan-badge-discount {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    padding: 0.3rem 0.7rem;
+    border-radius: 50px;
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+}
+.price-regular {
+    color: #94a3b8;
+    text-decoration: line-through;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-right: 0.4rem;
+}
+.price-regular::after { content: ""; }
+.yearly-save-hint {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #16a34a;
+    margin-bottom: 0.35rem;
+}
 </style>
 {% endblock %}
 
@@ -67,12 +99,15 @@
 
     {% if plans %}
     <div class="row g-4 justify-content-center">
-      {% for plan in plans %}
+      {# Variante annuelle affichée sous son plan mensuel : tri « Gratuit, Premium, Premium Annuel, Business, Business Annuel » #}
+      {% for plan in plans|dictsort:'price_fcfa' %}
       <div class="col-lg-4 col-md-6">
         <div class="plan-card {% if plan.is_featured %}featured{% endif %}">
 
           {% if plan.is_featured %}
           <div class="plan-badge-featured"><i class="fa-solid fa-star me-1"></i> Recommandé</div>
+          {% elif plan.discount_percent %}
+          <div class="plan-badge-discount"><i class="fa-solid fa-tag me-1"></i> −{{ plan.discount_percent }} %</div>
           {% endif %}
 
           <!-- Header -->
@@ -99,7 +134,13 @@
               <div class="price-value">Gratuit</div>
               <div class="price-period">Pour toujours</div>
             {% else %}
+              {% if plan.discount_percent %}
+              <div class="yearly-save-hint">Économisez {{ plan.discount_percent }} % vs 12 mois</div>
+              {% endif %}
               <div>
+                {% if plan.annual_regular_price %}
+                <span class="price-regular">{{ plan.annual_regular_price|fcfa }} FCFA</span>
+                {% endif %}
                 <span class="price-value">{{ plan.price_fcfa|fcfa }}</span>
                 <span class="price-currency"> FCFA</span>
               </div>

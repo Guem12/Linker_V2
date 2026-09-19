@@ -433,7 +433,7 @@ def check_user_subscription_limits(user, limit_type='proposals'):
     Retourne (True, "OK") si l'action est autorisée, sinon (False, message HTML)
     avec un lien vers le plan supérieur.
     """
-    from .models import Subscription, SubscriptionPlan, Proposal, ServiceOffer
+    from .models import Subscription, SubscriptionPlan, Proposal, ServiceOffer, get_free_plan
     from django.utils import timezone
 
     # 1. Récupérer l'abonnement actif
@@ -443,10 +443,10 @@ def check_user_subscription_limits(user, limit_type='proposals'):
         end_date__gt=timezone.now()
     ).select_related('plan').order_by('-start_date').first()
 
-    # 2. Si pas d'abonnement actif, on applique le plan gratuit par défaut
+    # 2. Si pas d'abonnement actif, on applique le plan gratuit canonique
     if not active_sub:
-        plan = SubscriptionPlan.objects.filter(price_fcfa=0).first()
-        if not plan:
+        plan = get_free_plan(create=False)
+        if plan is None:
             # Sécurité si le plan gratuit n'a pas été seedé
             return True, "Pas de plan configuré"
     else:

@@ -452,20 +452,117 @@ class SubscriptionPlan(models.Model):
     def __str__(self):
         return f"{self.name} ({self.price_fcfa} FCFA)"
 
+    # ------------------------------------------------------------------
+    # Offre annuelle (remise de 20 % vs 12 mois au tarif mensuel)
+    # ------------------------------------------------------------------
+
+    @property
+    def is_yearly(self):
+        """Variante annuelle remisée : durée 365 jours et prix positif."""
+        return self.duration_days == YEARLY_DURATION_DAYS and self.price_fcfa > 0
+
+    @property
+    def monthly_equivalent_price(self):
+        """Tarif mensuel de référence d'un plan annuel (prix ÷ 12 ÷ remise).
+
+        Ex. Premium Annuel à 48 000 FCFA → 48 000 / 9,6 = 5 000 FCFA/mois.
+        None pour un plan non annuel.
+        """
+        if self.is_yearly:
+            return int(round(self.price_fcfa / (12 * YEARLY_DISCOUNT_RATE)))
+        return None
+
+    @property
+    def annual_regular_price(self):
+        """Coût de 12 mois au tarif mensuel de référence — base de la remise.
+
+        Ex. Premium Annuel : 5 000 × 12 = 60 000 FCFA. None sinon.
+        """
+        monthly = self.monthly_equivalent_price
+        return monthly * 12 if monthly else None
+
+    @property
+    def annual_savings_fcfa(self):
+        """Économie réalisée par le plan annuel vs 12 mois mensuels (FCFA)."""
+        regular = self.annual_regular_price
+        if regular and regular > self.price_fcfa:
+            return regular - self.price_fcfa
+        return None
+
+    @property
+    def discount_percent(self):
+        """Remise effective du plan annuel, en pourcentage (ex. 20). None sinon."""
+        regular = self.annual_regular_price
+        if regular and regular > self.price_fcfa:
+            return round((1 - self.price_fcfa / regular) * 100)
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Plan gratuit : source de vérité unique
+# ---------------------------------------------------------------------------
+# Un seul plan à 0 FCFA doit exister. Toute autre définition (anciens seeds
+# « Offre Gratuite » à 36500 jours et sans messagerie, etc.) est fusionnée
+# vers ce plan canonique par merge_duplicate_free_plans() — appelée à chaque
+# ensure_default_subscription_plans() et par la migration de données 0072.
+FREE_PLAN_NAME = "Gratuit"
+FREE_PLAN_DEFAULTS = {
+    "price_fcfa": 0,
+    "duration_days": 30,
+    "max_proposals_per_month": 5,
+    "max_requests_per_month": 3,
+    "max_service_offers_per_month": 0,
+    "has_messaging": True,
+    "has_real_time_notifications": False,
+    "is_featured": False,
+}
+# Anciens noms du plan gratuit dans les seeds / bases existantes.
+FREE_PLAN_ALIASES = ["Gratuit", "Offre Gratuite", "Free"]
+
+# ---------------------------------------------------------------------------
+# Offre annuelle : « <Plan> Annuel » = 12 mois avec une remise de 20 %
+# (prix annuel = mensuel × 12 × 0,8). Source unique pour les variantes
+# créées par ensure_default_subscription_plans() et le calcul du cycle
+# annuel dans la page d'abonnement.
+YEARLY_DISCOUNT_RATE = 0.8
+YEARLY_DURATION_DAYS = 365
+
+
+def get_free_plan(create=True):
+    """
+    Plan gratuit canonique : recherche déterministe par nom (et anciens
+    alias), jamais par `price_fcfa=0` seul — plusieurs plans à 0 FCFA
+    rendaient cette recherche ambiguë (30 jours ou 100 ans selon la base).
+    """
+    for alias in FREE_PLAN_ALIASES:
+        plan = SubscriptionPlan.objects.filter(name__iexact=alias).first()
+        if plan:
+            return plan
+    if create:
+        return SubscriptionPlan.objects.create(name=FREE_PLAN_NAME, **FREE_PLAN_DEFAULTS)
+    return None
+
+
+def merge_duplicate_free_plans():
+    """
+    Fusionne les plans à 0 FCFA autres que le plan canonique : les
+    abonnements liés sont repointés vers « Gratuit » puis les doublons
+    supprimés. Idempotent, sans effet si un seul plan gratuit existe.
+    """
+    canonical = get_free_plan(create=True)
+    duplicates = SubscriptionPlan.objects.filter(price_fcfa=0).exclude(pk=canonical.pk)
+    for duplicate in duplicates:
+        Subscription.objects.filter(plan=duplicate).update(plan=canonical)
+        duplicate.delete()
+    return canonical
+
 
 def ensure_default_subscription_plans():
     """Crée les plans de base si la table est vide pour garantir l'affichage des tarifs."""
     default_plans = [
         {
-            "name": "Gratuit",
-            "price_fcfa": 0,
-            "duration_days": 30,
-            "max_proposals_per_month": 5,
-            "max_requests_per_month": 3,
-            "max_service_offers_per_month": 0,
-            "has_messaging": True,
-            "has_real_time_notifications": False,
-            "is_featured": False,
+            "name": FREE_PLAN_NAME,
+            **FREE_PLAN_DEFAULTS,
         },
         {
             "name": "Premium",
@@ -532,6 +629,36 @@ def ensure_default_subscription_plans():
         plan.is_featured = plan_data["is_featured"]
         plan.save()
         plans.append(plan)
+
+    # Variantes annuelles « <Plan> Annuel » : mêmes privilèges que le plan
+    # mensuel, durée 365 jours et prix remisé de 20 % (12 × mensuel × 0,8).
+    # Elles sont affichées sur la page tarifs ; l'achat au cycle annuel reste
+    # par ailleurs possible depuis la page d'abonnement sans variante.
+    for plan_data in default_plans:
+        if plan_data["price_fcfa"] == 0:
+            continue  # pas de variante annuelle du plan gratuit
+        yearly_data = {
+            **plan_data,
+            "name": f"{plan_data['name']} Annuel",
+            "price_fcfa": int(plan_data["price_fcfa"] * 12 * YEARLY_DISCOUNT_RATE),
+            "duration_days": YEARLY_DURATION_DAYS,
+            "is_featured": False,
+        }
+        plan = SubscriptionPlan.objects.filter(name__iexact=yearly_data["name"]).first()
+        if plan is None:
+            plan = SubscriptionPlan.objects.create(
+                name=yearly_data["name"],
+                **{k: v for k, v in yearly_data.items() if k != "name"},
+            )
+        else:
+            for field, value in yearly_data.items():
+                setattr(plan, field, value)
+            plan.save()
+        plans.append(plan)
+
+    # Un seul plan gratuit doit exister : fusion des doublons hérités des
+    # anciens seeds (« Offre Gratuite » à 36500 jours, sans messagerie...).
+    merge_duplicate_free_plans()
     return plans
 
 

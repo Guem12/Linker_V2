@@ -255,8 +255,8 @@
                                 <div class="co-name"><i class="fa-regular fa-calendar-check me-1"></i>Annuel</div>
                                 <div class="co-price" id="priceY">—</div>
                                 <div class="co-note">FCFA / an</div>
-                                <div class="co-save">Économisez 20%</div>
-                                <span class="co-badge">−20%</span>
+                                <div class="co-save">Économisez {{ yearly_discount_percent|default:20 }}%</div>
+                                <span class="co-badge">−{{ yearly_discount_percent|default:20 }}%</span>
                             </div>
                         </div>
                     </div>
@@ -398,17 +398,37 @@ function updateUI() {
     document.getElementById('priceY').textContent = base === 0 ? 'Gratuit' : fmt(Math.round(base * 12 * 0.8));
     document.getElementById('rPlan').textContent  = currentPlan.name;
 
-    let dur = currentPlan.duration;
-    let durTxt = dur + ' jours';
-    if (dur == 30) durTxt = '1 mois';
-    else if (dur == 90) durTxt = '3 mois';
-    else if (dur == 180) durTxt = '6 mois';
-    else if (dur == 365) durTxt = '1 an';
+    // Cycle annuel : 12 mois au tarif mensuel avec la remise serveur
+    // (identique au calcul POST : base × 12 × 0,8, arrondi supérieur).
+    const yearlyPrice = Math.round(base * 12 * {{ yearly_discount_rate|default:0.8 }});
+    const effPrice = currentCycle === 'yearly' ? yearlyPrice : base;
+    const fmt   = n => n.toLocaleString('fr-FR');
+
+    document.getElementById('priceM').textContent = base === 0 ? 'Gratuit' : fmt(base);
+    document.getElementById('priceY').textContent = base === 0 ? 'Gratuit' : fmt(yearlyPrice);
+    document.getElementById('rPlan').textContent  = currentPlan.name;
+
+    let durTxt;
+    if (currentCycle === 'yearly') {
+        durTxt = '1 an';
+    } else if (currentPlan.duration == 30) {
+        durTxt = '1 mois';
+    } else if (currentPlan.duration == 90) {
+        durTxt = '3 mois';
+    } else if (currentPlan.duration == 180) {
+        durTxt = '6 mois';
+    } else if (currentPlan.duration == 365) {
+        durTxt = '1 an';
+    } else {
+        durTxt = currentPlan.duration + ' jours';
+    }
     document.getElementById('rDuration').textContent = durTxt;
-    document.getElementById('rTotal').textContent    = base === 0 ? 'Gratuit' : fmt(price) + ' FCFA';
-    document.getElementById('btnAmount').textContent = base === 0 ? 'Gratuit' : fmt(price) + ' FCFA';
+    document.getElementById('rTotal').textContent    = base === 0 ? 'Gratuit' : fmt(effPrice) + ' FCFA';
+    document.getElementById('btnAmount').textContent = base === 0 ? 'Gratuit' : fmt(effPrice) + ' FCFA';
     document.getElementById('modalPlanTitle').textContent = 'Abonnement ' + currentPlan.name;
-    document.getElementById('modalPlanSub').textContent   = base === 0 ? 'Activation gratuite instantanée' : fmt(base) + ' FCFA / mois';
+    document.getElementById('modalPlanSub').textContent   = base === 0 ? 'Activation gratuite instantanée'
+        : currentCycle === 'yearly' ? fmt(yearlyPrice) + ' FCFA / an'
+        : fmt(base) + ' FCFA / mois';
 }
 
 document.addEventListener('DOMContentLoaded', () => {

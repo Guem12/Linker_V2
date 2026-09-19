@@ -1,6 +1,9 @@
 from django.test import TestCase
 from services.utils import sanitize_message_content
-from services.models import Subscription, SubscriptionPlan
+from services.models import (
+    Subscription, SubscriptionPlan,
+    get_free_plan, merge_duplicate_free_plans, FREE_PLAN_DEFAULTS,
+)
 
 class SubscriptionPlanSeedTest(TestCase):
 
@@ -20,6 +23,13 @@ class SubscriptionPlanSeedTest(TestCase):
         self.assertEqual(plans_by_name['Gratuit'].max_service_offers_per_month, 0)
         self.assertEqual(plans_by_name['Premium'].max_service_offers_per_month, 15)
         self.assertEqual(plans_by_name['Business'].max_service_offers_per_month, -1)
+
+        # Source de vérité unique : le plan gratuit canonique fait 30 jours
+        # et inclut la messagerie.
+        gratuit = plans_by_name['Gratuit']
+        self.assertEqual(gratuit.duration_days, 30)
+        self.assertTrue(gratuit.has_messaging)
+        self.assertEqual(gratuit.price_fcfa, 0)
 
 
 class MessageSanitizationTest(TestCase):
@@ -458,3 +468,199 @@ class SignupDefaultFreePlanTest(TestCase):
         view._assign_default_free_plan(user)
         active_count = Subscription.objects.filter(user=user, is_active=True, end_date__gt=timezone.now()).count()
         self.assertEqual(active_count, 1)
+
+
+class FreePlanUniquenessTest(TestCase):
+    """
+    Source de vérité unique du plan gratuit : un seul plan à 0 FCFA, 30 jours,
+    messagerie incluse. Les doublons hérités d'anciens seeds (« Offre Gratuite »
+    à 36500 jours, sans messagerie) sont fusionnés sans perdre les abonnements.
+    """
+
+    @staticmethod
+    def _create_legacy_free_plan(name='Offre Gratuite', duration_days=36500):
+        return SubscriptionPlan.objects.create(
+            name=name,
+            price_fcfa=0,
+            duration_days=duration_days,
+            max_proposals_per_month=5,
+            max_requests_per_month=3,
+            max_service_offers_per_month=0,
+            has_messaging=False,
+            has_real_time_notifications=False,
+            is_featured=False,
+        )
+
+    def test_get_free_plan_prefers_canonical_name(self):
+        # Ancien plan (alias) et plan canonique coexistent : le nom canonique
+        # « Gratuit » est toujours prioritaire dans la recherche.
+        legacy = self._create_legacy_free_plan()
+        canonical = SubscriptionPlan.objects.create(name='Gratuit', **FREE_PLAN_DEFAULTS)
+        self.assertEqual(get_free_plan(create=True).pk, canonical.pk)
+        self.assertNotEqual(canonical.pk, legacy.pk)
+
+    def test_get_free_plan_recognizes_legacy_alias(self):
+        # Seul l'ancien plan existe : get_free_plan le reconnait via l'alias
+        # plutôt que d'en créer un troisième.
+        legacy = self._create_legacy_free_plan()
+        self.assertEqual(get_free_plan(create=True).pk, legacy.pk)
+
+    def test_get_free_plan_without_any_plan(self):
+        SubscriptionPlan.objects.all().delete()
+        plan = get_free_plan(create=True)
+        self.assertEqual(plan.name, 'Gratuit')
+        self.assertEqual(plan.duration_days, 30)
+        self.assertTrue(plan.has_messaging)
+
+    def test_merge_duplicate_free_plans_repoints_subscriptions(self):
+        canonical = get_free_plan(create=True)
+        legacy = self._create_legacy_free_plan()
+
+        from datetime import timedelta
+        from django.utils import timezone
+        from accounts.models import User
+        user = User.objects.create_user(
+            email='subdup@example.com', username='subdup',
+            password='Testpass123!', role='CLIENT',
+        )
+        Subscription.objects.create(
+            user=user, plan=legacy,
+            start_date=timezone.now(),
+            end_date=timezone.now() + timedelta(days=legacy.duration_days),
+            is_active=True,
+        )
+
+        merged = merge_duplicate_free_plans()
+
+        self.assertEqual(merged.pk, canonical.pk)
+        # L'abonnement survit, repointé vers le plan canonique.
+        self.assertTrue(Subscription.objects.filter(user=user, plan=canonical).exists())
+        self.assertFalse(SubscriptionPlan.objects.filter(pk=legacy.pk).exists())
+        # Un seul plan gratuit désormais.
+        self.assertEqual(SubscriptionPlan.objects.filter(price_fcfa=0).count(), 1)
+
+    def test_ensure_default_subscription_plans_merges_duplicates(self):
+        # L'ancien seed avait créé « Offre Gratuite » à 36500 jours : un appel
+        # à ensure_default_subscription_plans() suffit à rétablir un plan
+        # gratuit unique et canonique.
+        from services.models import ensure_default_subscription_plans
+        self._create_legacy_free_plan()
+        plans = ensure_default_subscription_plans()
+        names = [p.name for p in plans]
+        self.assertIn('Gratuit', names)
+        self.assertNotIn('Offre Gratuite', names)
+        self.assertEqual(SubscriptionPlan.objects.filter(price_fcfa=0).count(), 1)
+        gratuit = SubscriptionPlan.objects.get(name='Gratuit')
+        self.assertEqual(gratuit.duration_days, 30)
+        self.assertTrue(gratuit.has_messaging)
+
+    def test_check_w001_fires_with_duplicate_free_plans(self):
+        # Deux plans à 0 FCFA (canonique + héritage d'ancien seed) : le check
+        # doit alerter.
+        self._create_legacy_free_plan()
+        SubscriptionPlan.objects.create(name='Gratuit', **FREE_PLAN_DEFAULTS)
+        from services.checks import check_single_free_plan
+        errors = check_single_free_plan()
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0].id, 'services.W001')
+
+    def test_check_w001_silent_with_single_free_plan(self):
+        get_free_plan(create=True)
+        from services.checks import check_single_free_plan
+        self.assertEqual(check_single_free_plan(), [])
+
+
+class YearlyPlanTest(TestCase):
+    """
+    Offre annuelle : variantes « <Plan> Annuel » à -20 % (12 mois), affichées
+    sur la page tarifs, activées 365 jours après paiement — avec garde
+    serveur anti-double-remise pour les variantes déjà remisées.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        from services.models import ensure_default_subscription_plans
+        ensure_default_subscription_plans()
+        from accounts.models import User
+        cls.user = User.objects.create_user(
+            email='yearly@example.com', username='yearly',
+            password='Testpass123!', role='CLIENT',
+        )
+
+    def test_yearly_variants_created_with_20_percent_discount(self):
+        from services.models import SubscriptionPlan
+        premium = SubscriptionPlan.objects.get(name='Premium')
+        yearly = SubscriptionPlan.objects.get(name='Premium Annuel')
+
+        self.assertEqual(yearly.duration_days, 365)
+        self.assertEqual(yearly.price_fcfa, int(premium.price_fcfa * 12 * 0.8))
+        self.assertTrue(yearly.is_yearly)
+        # Mêmes privilèges que le plan mensuel.
+        self.assertEqual(yearly.max_proposals_per_month, premium.max_proposals_per_month)
+        self.assertEqual(yearly.has_messaging, premium.has_messaging)
+        # Pas de variante annuelle du plan gratuit.
+        self.assertFalse(SubscriptionPlan.objects.filter(name='Gratuit Annuel').exists())
+
+    def test_yearly_plan_properties(self):
+        from services.models import SubscriptionPlan
+        yearly = SubscriptionPlan.objects.get(name='Premium Annuel')
+
+        self.assertEqual(yearly.discount_percent, 20)
+        self.assertEqual(yearly.annual_regular_price, yearly.monthly_equivalent_price * 12)
+        self.assertEqual(
+            yearly.annual_savings_fcfa,
+            yearly.annual_regular_price - yearly.price_fcfa,
+        )
+        monthly = SubscriptionPlan.objects.get(name='Premium')
+        self.assertIsNone(monthly.discount_percent)
+        self.assertIsNone(monthly.annual_regular_price)
+        self.assertFalse(monthly.is_yearly)
+
+    def test_upgrade_post_yearly_cycle_activates_365_days(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from services.models import Subscription, SubscriptionPlan, Transaction
+
+        self.client.force_login(self.user)
+        premium = SubscriptionPlan.objects.get(name='Premium')
+        resp = self.client.post('/services/subscription/upgrade/', {
+            'plan_id': premium.id,
+            'billing_cycle': 'yearly',
+            'payment_method': 'orange_money',
+            'phone_number': '70000000',
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        sub = Subscription.objects.filter(user=self.user, is_active=True).first()
+        self.assertIsNotNone(sub)
+        delta = sub.end_date - sub.start_date
+        self.assertAlmostEqual(delta.days, 365, delta=1)
+
+        # Transaction au prix remisé : 12 mois × 0,8.
+        txn = Transaction.objects.filter(
+            user=self.user, transaction_type=Transaction.Type.SUBSCRIPTION
+        ).order_by('-created_at').first()
+        self.assertEqual(txn.amount, int(premium.price_fcfa * 12 * 0.8))
+
+    def test_upgrade_post_yearly_variant_not_double_discounted(self):
+        from django.utils import timezone
+        from services.models import Subscription, SubscriptionPlan, Transaction
+
+        self.client.force_login(self.user)
+        yearly = SubscriptionPlan.objects.get(name='Premium Annuel')
+        resp = self.client.post('/services/subscription/upgrade/', {
+            'plan_id': yearly.id,
+            'billing_cycle': 'monthly',  # ignoré : la variante impose l'annuel
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        sub = Subscription.objects.filter(user=self.user, is_active=True).first()
+        self.assertIsNotNone(sub)
+        delta = sub.end_date - sub.start_date
+        self.assertAlmostEqual(delta.days, 365, delta=1)
+
+        # Prix unique, déjà remisé : jamais base × 12 × 0,8 en plus.
+        txn = Transaction.objects.filter(
+            user=self.user, transaction_type=Transaction.Type.SUBSCRIPTION
+        ).order_by('-created_at').first()
+        self.assertEqual(txn.amount, yearly.price_fcfa)

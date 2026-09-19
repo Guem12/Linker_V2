@@ -169,9 +169,16 @@ class PaymentSimulatorView(LoginRequiredMixin, View):
                     Subscription.objects.filter(user=txn.user, is_active=True).update(is_active=False)
                     
                     sub = txn.subscription_ref
+                    # Durée choisie à l'initiation (cycle annuel compris) :
+                    # l'écart start→end posé par InitiateSubscriptionView fait foi.
+                    duration_days = sub.plan.duration_days
+                    if sub.start_date and sub.end_date:
+                        initiated = (sub.end_date - sub.start_date).days
+                        if initiated > 0:
+                            duration_days = initiated
                     sub.is_active = True
                     sub.start_date = timezone.now()
-                    sub.end_date = timezone.now() + timedelta(days=sub.plan.duration_days)
+                    sub.end_date = timezone.now() + timedelta(days=duration_days)
                     sub.save()
                     
                     Notification.objects.create(
@@ -313,20 +320,35 @@ class ReleaseFundsView(LoginRequiredMixin, View):
 class InitiateSubscriptionView(LoginRequiredMixin, View):
     """Achat d'un abonnement Premium"""
     def post(self, request, plan_id):
+        from .models import YEARLY_DISCOUNT_RATE, YEARLY_DURATION_DAYS
         plan = get_object_or_404(SubscriptionPlan, id=plan_id)
         merchant_txn_id = str(uuid.uuid4())[:25]
-        
+
+        # Cycle annuel : 365 jours avec remise (comme la vue d'abonnement).
+        # Une variante annuelle (« <Plan> Annuel ») impose le cycle annuel et
+        # son prix déjà remisé — jamais de remise ni de ×12 en plus.
+        billing_cycle = request.POST.get('billing_cycle', 'monthly')
+        if plan.is_yearly:
+            # Variante annuelle déjà remisée : cycle imposé, prix unique.
+            billing_cycle = 'yearly'
+            amount = plan.price_fcfa
+        elif billing_cycle == 'yearly':
+            amount = int(plan.price_fcfa * 12 * YEARLY_DISCOUNT_RATE)
+        else:
+            amount = plan.price_fcfa
+        duration = YEARLY_DURATION_DAYS if billing_cycle == 'yearly' else plan.duration_days
+
         subscription = Subscription.objects.create(
             user=request.user,
             plan=plan,
             start_date=timezone.now(),
-            end_date=timezone.now() + timedelta(days=plan.duration_days),
+            end_date=timezone.now() + timedelta(days=duration),
             is_active=False
         )
 
         Transaction.objects.create(
             user=request.user,
-            amount=plan.price_fcfa,
+            amount=amount,
             transaction_type=Transaction.Type.SUBSCRIPTION,
             status=Transaction.Status.PENDING,
             payment_id=merchant_txn_id,

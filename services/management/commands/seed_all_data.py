@@ -20,7 +20,7 @@ from services.models import (
     Conversation, Message, Notification, ActivityLog,
     Delivery, Report, IssueReport, ServiceOffer,
     SupportTicket, SupportMessage, SubscriptionPlan, Subscription,
-    Transaction, Wallet,
+    Transaction, Wallet, ensure_default_subscription_plans,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -113,20 +113,13 @@ QUARTIERS_DATA = {
     'commune_6': ['Faladié', 'Missira', 'Samanko', 'Sénou', 'Sokorodji'],
 }
 
+# Le plan gratuit (canonique : « Gratuit », 30 jours, messagerie incluse) est
+# créé par ensure_default_subscription_plans() — définir ici un second plan à
+# 0 FCFA créerait un doublon ambigu à l'attribution. Seuls les écarts de prix
+# premium/business de la démo sont gérés par ce seed.
 SUBSCRIPTION_PLANS = [
     {
-        'name': 'Offre Gratuite',
-        'price_fcfa': 0,
-        'duration_days': 36500,
-        'max_proposals_per_month': 5,
-        'max_requests_per_month': 3,
-        'max_service_offers_per_month': 0,
-        'has_messaging': False,
-        'has_real_time_notifications': False,
-        'is_featured': False,
-    },
-    {
-        'name': 'Offre Premium',
+        'name': 'Premium',
         'price_fcfa': 10000,
         'duration_days': 30,
         'max_proposals_per_month': 10,
@@ -137,7 +130,7 @@ SUBSCRIPTION_PLANS = [
         'is_featured': True,
     },
     {
-        'name': 'Offre Business',
+        'name': 'Business',
         'price_fcfa': 25000,
         'duration_days': 30,
         'max_proposals_per_month': -1,
@@ -416,15 +409,15 @@ class Command(BaseCommand):
 
     def _seed_subscription_plans(self):
         self.stdout.write('\n[5/9] Plans d\'abonnement...')
-        count = 0
+        # Source de vérité unique : plans de base (dont le gratuit canonique)
+        # + fusion des doublons à 0 FCFA hérités d'anciens seeds.
+        ensure_default_subscription_plans()
         for plan_data in SUBSCRIPTION_PLANS:
-            _, created = SubscriptionPlan.objects.get_or_create(
+            SubscriptionPlan.objects.update_or_create(
                 name=plan_data['name'],
                 defaults={k: v for k, v in plan_data.items() if k != 'name'}
             )
-            if created:
-                count += 1
-        self._ok(f'{count} plans créés (total : {SubscriptionPlan.objects.count()})')
+        self._ok(f'Plans en place (total : {SubscriptionPlan.objects.count()})')
 
     # ─────────────────────────────────────────────────────────────────────
     # UTILISATEURS
