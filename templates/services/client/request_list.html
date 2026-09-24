@@ -74,7 +74,7 @@
 
                     {% for request in requests %}
 
-                    <div class="glass-card mission-card animate-up" style="--delay-idx: {{ forloop.counter }}; animation-delay: calc(var(--delay-idx) * 0.1s);">
+                    <div class="glass-card mission-card animate-up" data-delay-idx="{{ forloop.counter }}">
 
                         <div class="p-4">
 
@@ -220,4 +220,11 @@
 </div>
 
 {% endblock %}
+
+<script>
+    // Delai d'animation en cascade depuis data-delay-idx (evite du CSS inline dynamique)
+    document.querySelectorAll('.mission-card[data-delay-idx]').forEach(card => {
+        card.style.animationDelay = (parseInt(card.getAttribute('data-delay-idx'), 10) || 0) * 0.1 + 's';
+    });
+</script>
 

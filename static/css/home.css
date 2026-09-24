@@ -229,6 +229,15 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 1.2rem;
 }
+/* Couleurs par catégorie (icône + halo de fond) */
+.cat-web      { color: #3b82f6; background: #3b82f61a; }
+.cat-security { color: #ef4444; background: #ef44441a; }
+.cat-cloud    { color: #0ea5e9; background: #0ea5e91a; }
+.cat-mobile   { color: #8b5cf6; background: #8b5cf61a; }
+.cat-design   { color: #f59e0b; background: #f59e0b1a; }
+.cat-data     { color: #06b6d4; background: #06b6d41a; }
+.cat-qa       { color: #14b8a6; background: #14b8a61a; }
+.cat-support  { color: #8b5cf6; background: #8b5cf61a; }
 .category-name { font-weight: 800; font-size: 0.92rem; color: #0f172a; }
 .category-count { font-size: 0.76rem; color: #94a3b8; font-weight: 600; }
 

@@ -523,7 +523,7 @@ body.dark-mode .dash-hero {
         <div class="value">{{ active_users_month|default:0|fcfa }}</div>
         <div class="trend {% if users_trend_dir == 'down' %}text-danger{% elif users_trend_dir == 'up' %}text-success{% endif %}">sur {{ total_users|default:0|fcfa }} comptes · {{ total_providers|default:0 }} prestataires · {{ total_clients|default:0 }} clients · {{ users_trend_label|default:'' }}</div>
         <div class="progress-track">
-          <div class="progress-bar" style="--width: {{ user_active_percent|default:0 }}%;"></div>
+          <div class="progress-bar" data-w="{{ user_active_percent|default:0 }}"></div>
         </div>
       </div>
     </div>
@@ -539,7 +539,7 @@ body.dark-mode .dash-hero {
         <div class="value">{{ open_requests|default:0|fcfa }}</div>
         <div class="trend {% if requests_trend_dir == 'down' %}text-danger{% elif requests_trend_dir == 'up' %}text-success{% endif %}">{{ requests_trend_label }}</div>
         <div class="progress-track">
-          <div class="progress-bar" style="--width: {{ request_open_percent|default:0 }}%;"></div>
+          <div class="progress-bar" data-w="{{ request_open_percent|default:0 }}"></div>
         </div>
       </div>
     </div>
@@ -556,7 +556,7 @@ body.dark-mode .dash-hero {
         <div class="value big-value">{{ total_revenue|default:0|fcfa }}</div>
         <div class="trend {% if revenue_trend_dir == 'down' %}text-danger{% elif revenue_trend_dir == 'up' %}text-success{% endif %}">{{ revenue_trend_label }}</div>
         <div class="progress-track" title="{{ request_completed_percent|floatformat:0 }} % des missions sont terminées">
-          <div class="progress-bar" style="--width: {{ request_completed_percent|default:0 }}%;"></div>
+          <div class="progress-bar" data-w="{{ request_completed_percent|default:0 }}"></div>
         </div>
       </div>
     </div>
@@ -592,7 +592,7 @@ body.dark-mode .dash-hero {
         <div class="value">{{ satisfaction_rate|default:0|floatformat:1 }}%</div>
         <div class="trend">{{ avg_stars|default:0 }}/5 étoiles</div>
         <div class="progress-track">
-          <div class="progress-bar" style="--width: {{ satisfaction_rate|default:0 }}%;"></div>
+          <div class="progress-bar" data-w="{{ satisfaction_rate|default:0 }}"></div>
         </div>
       </div>
     </div>

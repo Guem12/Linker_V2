@@ -34,7 +34,7 @@
     <!-- Grid -->
     <div class="row g-4">
         {% for fav in favorites %}
-            <div class="col-md-6 col-lg-4 animate-up fav-card-wrapper" style="animation-delay: {{ forloop.counter0|floatformat:0 }}00ms;">
+            <div class="col-md-6 col-lg-4 animate-up fav-card-wrapper" data-delay="{% widthratio forloop.counter0 1 100 %}">
                 <div class="fav-card h-100">
                     {% if fav.provider %}
                         <!-- Prestataire -->
@@ -142,6 +142,11 @@
 </div>
 
 <script>
+    // Delai d'animation en cascade depuis data-delay (evite du CSS inline dynamique)
+    document.querySelectorAll('.fav-card-wrapper[data-delay]').forEach((card, idx) => {
+        card.style.animationDelay = (parseInt(card.getAttribute('data-delay'), 10) || idx) * 100 + 'ms';
+    });
+
     document.querySelectorAll('.fav-form').forEach(form => {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();

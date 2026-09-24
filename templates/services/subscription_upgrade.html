@@ -39,7 +39,7 @@
             <div class="quota-bar-fill" style="width: 15%;"></div>
             {% else %}
             <div class="quota-bar-fill {% if quota_usage.percentage >= 80 %}danger{% endif %}"
-                 style="width: {{ quota_usage.percentage }}%;"></div>
+                 data-width="{{ quota_usage.percentage }}"></div>
             {% endif %}
         </div>
         <div class="quota-bar-count">
@@ -432,6 +432,11 @@ function updateUI() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Largeur des barres de progression depuis data-width (évite du CSS inline dynamique)
+    document.querySelectorAll('.quota-bar-fill[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+
     document.getElementById('rMethod').textContent = 'Orange Money';
 
     // Auto-select plan via URL param

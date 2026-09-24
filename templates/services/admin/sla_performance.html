@@ -132,7 +132,7 @@ body.dark-mode .sla-metric { background: var(--card) !important; }
             <td style="min-width: 180px;">
               <div class="d-flex align-items-center gap-3">
                 <div class="flex-grow-1 rate-bar">
-                  <div class="rate-fill {% if row.rate >= 90 %}bg-success{% elif row.rate >= 50 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ row.rate }}%;"></div>
+                  <div class="rate-fill {% if row.rate >= 90 %}bg-success{% elif row.rate >= 50 %}bg-warning{% else %}bg-danger{% endif %}" data-width="{{ row.rate }}"></div>
                 </div>
                 <span class="fw-800" style="color: var(--txt);">{{ row.rate|floatformat:0 }}%</span>
               </div>
@@ -210,3 +210,10 @@ body.dark-mode .sla-metric { background: var(--card) !important; }
   </div>
 </div>
 {% endblock %}
+
+<script>
+    // Largeur des barres SLA depuis data-width (évite du CSS inline dynamique)
+    document.querySelectorAll('.rate-fill[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+</script>

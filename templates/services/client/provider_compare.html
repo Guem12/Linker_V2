@@ -76,7 +76,7 @@
                     {% endif %}
                 </div>
                 <div class="winner-score">{{ best_provider.total_score }}<span class="ws-unit">/100</span></div>
-                <div class="score-bar mb-3"><div class="score-fill" style="width: {{ best_provider.total_score }}%"></div></div>
+                <div class="score-bar mb-3"><div class="score-fill" data-width="{{ best_provider.total_score }}"></div></div>
                 <a href="{% url 'client_provider_profile' best_provider.user.id %}" class="btn-choose">
                     <i class="fa-solid fa-handshake me-2"></i>Choisir ce prestataire
                 </a>
@@ -147,7 +147,7 @@
                         <span class="score-lbl">Score Linker</span>
                         <span class="score-num">{{ provider_data.total_score }}/100</span>
                     </div>
-                    <div class="score-bar"><div class="score-fill" style="width: {{ provider_data.total_score }}%"></div></div>
+                    <div class="score-bar"><div class="score-fill" data-width="{{ provider_data.total_score }}"></div></div>
                 </div>
 
                 <!-- Compétences -->
@@ -242,6 +242,11 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // Largeur des barres de score depuis data-width (évite du CSS inline dynamique)
+    document.querySelectorAll('.score-fill[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
 
     // Gestionnaire favoris
     document.querySelectorAll('.btn-favorite-provider').forEach(button => {

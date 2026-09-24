@@ -156,11 +156,11 @@
       <p class="section-sub mx-auto">Les domaines informatiques les plus demandés par les entreprises maliennes en ce moment.</p>
     </div>
     <div class="row g-3">
-      {% for cat in "Développement Web,fa-solid fa-code,#3b82f6,#3b82f61a|Cybersécurité,fa-solid fa-shield-halved,#ef4444,#ef44441a|Cloud & DevOps,fa-solid fa-cloud,#0ea5e9,#0ea5e91a|Applications Mobiles,fa-solid fa-mobile-screen,#8b5cf6,#8b5cf61a|Design UI/UX,fa-solid fa-pen-ruler,#f59e0b,#f59e0b1a|Data & IA,fa-solid fa-brain,#06b6d4,#06b6d41a|QA & Tests,fa-solid fa-vial,#14b8a6,#14b8a61a|Support IT,fa-solid fa-headset,#8b5cf6,#8b5cf61a"|split:"|" %}
+      {% for cat in "Développement Web,fa-solid fa-code,cat-web|Cybersécurité,fa-solid fa-shield-halved,cat-security|Cloud & DevOps,fa-solid fa-cloud,cat-cloud|Applications Mobiles,fa-solid fa-mobile-screen,cat-mobile|Design UI/UX,fa-solid fa-pen-ruler,cat-design|Data & IA,fa-solid fa-brain,cat-data|QA & Tests,fa-solid fa-vial,cat-qa|Support IT,fa-solid fa-headset,cat-support"|split:"|" %}
         {% with parts=cat|split:"," %}
         <div class="col-6 col-md-3">
           <div class="category-card" aria-disabled="true">
-            <div class="category-icon" style="background:{{ parts.3 }};color:{{ parts.2 }};">
+            <div class="category-icon {{ parts.2 }}">
               <i class="{{ parts.1 }}"></i>
             </div>
             <div>

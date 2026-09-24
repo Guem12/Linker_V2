@@ -96,7 +96,7 @@
                         <span class="small fw-700" style="width: 16px; color: var(--text-muted);">{{ item.rating }}</span>
                         <i class="fa-solid fa-star small" style="color: var(--accent-warm);"></i>
                         <div class="rating-bar flex-grow-1">
-                            <div class="rating-bar-fill" style="width: {{ item.pct }}%;"></div>
+                            <div class="rating-bar-fill" data-width="{{ item.pct }}"></div>
                         </div>
                         <span class="small fw-700" style="width: 24px; text-align: right; color: var(--text-muted);">{{ item.count }}</span>
                     </div>
@@ -187,3 +187,10 @@
 </div>
 
 {% endblock %}
+
+<script>
+    // Largeur des barres de notation depuis data-width (évite du CSS inline dynamique)
+    document.querySelectorAll('.rating-bar-fill[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+</script>

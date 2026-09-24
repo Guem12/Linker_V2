@@ -392,7 +392,7 @@
               {% for star, pct in review_distribution.items %}
               <div class="review-bar-row">
                 <span class="review-bar-label">{{ star }} <i class="fa-solid fa-star" style="color:var(--accent);font-size:0.65rem;"></i></span>
-                <div class="review-bar-track"><div class="review-bar-fill" style="--pct: {{ pct }}%; width: var(--pct);"></div></div>
+                <div class="review-bar-track"><div class="review-bar-fill" data-width="{{ pct }}"></div></div>
                 <span class="review-bar-pct">{{ pct }}%</span>
               </div>
               {% empty %}
@@ -484,6 +484,11 @@ function switchTab(tabId, btn) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Largeur des barres de distribution des notes depuis data-width (evite du CSS inline dynamique)
+    document.querySelectorAll('.review-bar-fill[data-width]').forEach(bar => {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+
     // Contact button (sticky + desktop)
     document.querySelectorAll('.btn-contact-provider').forEach(btn => {
         btn.addEventListener('click', function () {

@@ -455,3 +455,16 @@
         background: rgba(248, 113, 113, 0.2) !important;
         color: #f87171 !important;
     }
+
+/* Icone des actions en attente (couleurs par type, remplace le style inline dynamique) */
+.action-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.action-icon-warning { background: #f59e0b15; color: #f59e0b; }
+.action-icon-success { background: #3b82f615; color: #3b82f6; }
+body.dark-mode .action-icon-warning { background: rgba(245, 158, 11, 0.12); }
+body.dark-mode .action-icon-success { background: rgba(59, 130, 246, 0.12); }
