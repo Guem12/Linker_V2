@@ -51,9 +51,14 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-h)ag_0(2d&=lrohcz%l=uhdgcs
 #   3. les erreurs 500 ne s'affichent plus : consulter logs/ et les emails
 #      ADMINS (voir LOGGING en bas de fichier).
 # ---------------------------------------------------------------------------
-DEBUG = os.getenv('DEBUG', 'True').strip().lower() in ('1', 'true', 'yes', 'on')
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+
+# Security settings
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SESSION_SAVE_EVERY_REQUEST = False
 
 
 # Application definition

@@ -12,16 +12,17 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/favicon-16.png' %}">
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <!-- PWA -->
+    <link rel="manifest" href="{% url 'pwa-manifest' %}">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Linker">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
     <!-- Preconnect pour accélérer le chargement des fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
     
     <!-- DNS Prefetch -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     
     <script>
         // Appliquer le thème immédiatement avant le rendu du body pour éviter le flash blanc
@@ -43,10 +44,10 @@
     <meta property="og:title" content="Linker | Recrutement Intelligent">
     <meta property="og:description" content="Trouvez les meilleurs experts pour vos projets en quelques secondes.">
     <meta property="og:image" content="{% static 'images/og-image.png' %}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
     <!-- Outfit (titres) + Inter (texte) fusionnés en une seule requête pour réduire les allers-retours DNS/TLS -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="{% static 'vendor/fonts/fonts.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'fontawesome-free-6.7.2-web/css/fontawesome.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/linker_design_system.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v=1">
     {% block extra_css %}{% endblock %}
@@ -295,7 +296,7 @@
     </a>
     {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}" defer></script>
     
     <script>
         /**
@@ -695,6 +696,7 @@
     <div class="loader-spinner"></div>
 </div>
 
+<script src="{% static 'js/pwa.js' %}" defer></script>
 </body>
 </html>
 

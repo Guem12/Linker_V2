@@ -5,7 +5,7 @@
 
 {% block extra_css %}
 <!-- Choices.js CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+<link rel="stylesheet" href="{% static 'vendor/choices/choices.min.css' %}" />
 {% load static %}
 <link rel="stylesheet" href="{% static 'css/accounts_profile_form.css' %}?v=3">
 {% endblock %}
@@ -416,7 +416,7 @@ const quartierSelect = document.querySelector('select[name="quartier"]');
 
 {% block extra_js %}
 <!-- Choices.js JS -->
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="{% static 'vendor/choices/choices.min.js' %}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Initialisation de Choices.js pour les compétences

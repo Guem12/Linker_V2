@@ -580,3 +580,28 @@ class FullTransactionFlowTest(TestCase):
         # Vérifier que les 2 transactions apparaissent dans la liste
         recent = list(resp.context['recent_transactions'])
         self.assertEqual(len(recent), 2)
+
+    def test_second_paiement_ne_debite_pas_deux_fois(self):
+        """Un second POST sur la même mission ne débite pas le wallet une deuxième fois."""
+        service_request = self._create_mission(amount=100_000)
+        # Solde suffisant pour deux débits si le verrou / le statut n'était pas relu.
+        self.client_user.wallet.balance = Decimal('250000')
+        self.client_user.wallet.save(update_fields=['balance'])
+
+        self.client.force_login(self.client_user)
+        url = reverse('payment_project_initiate', kwargs={'request_id': service_request.id})
+        self.client.post(url)
+        self.client.post(url)
+
+        self.client_user.wallet.refresh_from_db()
+        self.provider.wallet.refresh_from_db()
+        self.assertEqual(self.client_user.wallet.balance, Decimal('150000'))
+        self.assertEqual(self.provider.wallet.pending_balance, Decimal('100000'))
+        self.assertEqual(
+            Transaction.objects.filter(
+                service_request=service_request,
+                transaction_type=Transaction.Type.PROJECT_PAYMENT,
+                status=Transaction.Status.ESCROW,
+            ).count(),
+            1,
+        )

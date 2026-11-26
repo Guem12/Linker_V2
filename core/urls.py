@@ -4,8 +4,13 @@ from services.views import HomeView
 from django.conf import settings
 from django.contrib import admin
 from django.views.generic import RedirectView
+from core import pwa
 
 urlpatterns = [
+    # ── PWA ──
+    path('manifest.webmanifest', pwa.manifest, name='pwa-manifest'),
+    path('sw.js', pwa.service_worker, name='pwa-sw'),
+    path('offline/', pwa.offline, name='pwa-offline'),
     path('admin/', admin.site.urls),
     path('', HomeView.as_view(), name='home'),
     path('accounts/', include('accounts.urls')),

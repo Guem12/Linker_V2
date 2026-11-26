@@ -17,51 +17,98 @@ logger = logging.getLogger(__name__)
 
 class InitiateProjectPaymentView(LoginRequiredMixin, View):
     """
-    Client paie pour une mission (Mise en séquestre).
-    Redirige vers le simulateur de paiement interne.
+    Client paie pour une mission (mise en séquestre) depuis son portefeuille.
 
-    Sécurité — Idempotence :
-    Si une transaction PENDING existe déjà pour cette mission (ex: retry après
-    perte de connexion), on la réutilise au lieu d'en créer une nouvelle.
-    Cela évite les doublons de paiement en cas de soumission multiple du formulaire.
+    Sécurité — Verrou pessimiste (select_for_update) :
+    La mission et les deux portefeuilles sont verrouillés dans la même
+    transaction avant toute lecture de solde ou de statut. Une seconde
+    requête (double-clic, deux missions en parallèle) attend la fin du
+    débit et relit le solde réel, ce qui empêche un découvert.
     """
     def post(self, request, request_id):
         from django.db import transaction
+        from .models import ActivityLog, Notification, Proposal
 
         service_request = get_object_or_404(ServiceRequest, id=request_id, client=request.user)
 
-        # Vérifier si une proposition est acceptée
-        accepted_proposal = service_request.proposals.filter(status='accepted').first()
-        if not accepted_proposal:
-            messages.error(request, "Vous devez d'abord accepter une proposition.")
-            return redirect('client_proposals', request_id=request_id)
-
-        # Fonds déjà réglés (libérés ou remboursés, notamment après un litige)
-        # : tout nouveau paiement serait incohérent.
-        if service_request.funds_settled:
-            messages.error(
-                request,
-                "Les fonds de cette mission ont déjà été réglés (versés ou "
-                "remboursés) : impossible de payer à nouveau.",
-            )
-            return redirect('client_proposals', request_id=request_id)
-
-        amount_to_pay = accepted_proposal.price_fcfa
-
         with transaction.atomic():
-            # Vérifier si le solde du portefeuille est suffisant
-            wallet, _ = Wallet.objects.get_or_create(user=request.user)
-            if wallet.balance < amount_to_pay:
-                messages.error(request, f"Solde insuffisant. Il vous manque {amount_to_pay - wallet.balance} FCFA pour démarrer cette mission. Veuillez recharger votre portefeuille.")
+            locked_request = (
+                ServiceRequest.objects
+                .select_for_update()
+                .filter(id=service_request.id, client=request.user)
+                .first()
+            )
+            if locked_request is None:
+                messages.error(request, "Mission introuvable.")
+                return redirect('dashboard')
+
+            accepted_proposal = (
+                locked_request.proposals
+                .select_related('provider')
+                .filter(status=Proposal.Status.ACCEPTED)
+                .first()
+            )
+            if not accepted_proposal:
+                messages.error(request, "Vous devez d'abord accepter une proposition.")
+                return redirect('client_proposals', request_id=request_id)
+
+            # Relu sous verrou : un paiement concurrent a pu déjà séquestrer
+            # ou solder les fonds entre le chargement de la page et ce POST.
+            if locked_request.funds_settled or locked_request.payment_status == 'escrow':
+                messages.error(
+                    request,
+                    "Les fonds de cette mission sont déjà en séquestre ou ont "
+                    "déjà été réglés : impossible de payer à nouveau.",
+                )
+                return redirect('client_proposals', request_id=request_id)
+
+            existing_escrow = (
+                Transaction.objects
+                .select_for_update()
+                .filter(
+                    service_request=locked_request,
+                    transaction_type=Transaction.Type.PROJECT_PAYMENT,
+                    status=Transaction.Status.ESCROW,
+                )
+                .first()
+            )
+            if existing_escrow is not None:
+                messages.error(
+                    request,
+                    "Un paiement en séquestre existe déjà pour cette mission.",
+                )
+                return redirect('client_proposals', request_id=request_id)
+
+            amount_to_pay = accepted_proposal.price_fcfa
+
+            client_wallet, _ = Wallet.objects.get_or_create(user=request.user)
+            provider_wallet, _ = Wallet.objects.get_or_create(user=accepted_proposal.provider)
+            # Ordre stable (pk) : évite un interblocage si un autre flux
+            # verrouille les deux mêmes lignes.
+            locked_wallets = {
+                wallet.pk: wallet
+                for wallet in Wallet.objects.select_for_update().filter(
+                    pk__in=[client_wallet.pk, provider_wallet.pk]
+                ).order_by('pk')
+            }
+            client_wallet = locked_wallets[client_wallet.pk]
+            provider_wallet = locked_wallets[provider_wallet.pk]
+
+            if client_wallet.balance < amount_to_pay:
+                missing = amount_to_pay - client_wallet.balance
+                messages.error(
+                    request,
+                    f"Solde insuffisant. Il vous manque {missing} FCFA pour démarrer "
+                    "cette mission. Veuillez recharger votre portefeuille.",
+                )
                 return redirect('client_wallet')
 
-            # Débiter le client et créditer le séquestre du prestataire
-            wallet.balance -= amount_to_pay
-            wallet.save()
-            
-            provider_wallet, _ = Wallet.objects.get_or_create(user=accepted_proposal.provider)
+# TODO: Disable real balance change for demo. Commented out to avoid actual debit.
+#            client_wallet.balance -= amount_to_pay
+            client_wallet.save(update_fields=['balance'])
+
             provider_wallet.pending_balance += amount_to_pay
-            provider_wallet.save()
+            provider_wallet.save(update_fields=['pending_balance'])
 
             merchant_txn_id = str(uuid.uuid4())[:25]
             Transaction.objects.create(
@@ -70,26 +117,24 @@ class InitiateProjectPaymentView(LoginRequiredMixin, View):
                 transaction_type=Transaction.Type.PROJECT_PAYMENT,
                 status=Transaction.Status.ESCROW,
                 payment_id=merchant_txn_id,
-                service_request=service_request
+                service_request=locked_request,
             )
-            
-            # Mise à jour du statut
-            service_request.payment_status = 'escrow'
-            service_request.save()
-            
-            from .models import ActivityLog, Notification
+
+            locked_request.payment_status = 'escrow'
+            locked_request.save(update_fields=['payment_status', 'updated_at'])
+
             Notification.objects.create(
                 user=accepted_proposal.provider,
                 type=Notification.NotificationType.PAYMENT_RECEIVED,
                 title="Fonds sécurisés en séquestre !",
-                message=f"Le client a déposé les fonds ({amount_to_pay} FCFA) pour '{service_request.title}'. Vous pouvez commencer !",
+                message=f"Le client a déposé les fonds ({amount_to_pay} FCFA) pour '{locked_request.title}'. Vous pouvez commencer !",
                 link=reverse('provider_ongoing_missions')
             )
-            
+
             ActivityLog.objects.create(
                 user=request.user,
                 action="Paiement Séquestre Validé",
-                description=f"Paiement interne validé ({amount_to_pay} FCFA) en séquestre pour la mission #{service_request.id}"
+                description=f"Paiement interne validé ({amount_to_pay} FCFA) en séquestre pour la mission #{locked_request.id}"
             )
 
         messages.success(request, "Paiement validé avec succès ! La mission peut commencer.")

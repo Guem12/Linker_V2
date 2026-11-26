@@ -35,7 +35,7 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
 
 ### 🛠️ Administration & Modération
 - **Modération des utilisateurs et contenus :** Signalements (Reports) de profils abusifs et gestion de litiges (IssueReports).
-- **Gestion du Catalogue :** Hiérarchie stricte des Catégories et Sous-catégories de métiers.
+- **Gestion du Catalogue :** Hiérarchie stricte des Catégories et Sous‑catégories de métiers.
 - **Supervision Financière :** Suivi global des paiements, portefeuilles virtuels, escrow et abonnements.
 
 ---
@@ -51,7 +51,7 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
 | **Fichiers statiques** | WhiteNoise (compression Gzip/Brotli + cache busting) |
 | **Temps réel** | Django Channels (WebSocket) servi en ASGI par `runserver` (`daphne` dans INSTALLED_APPS), layer InMemory |
 | **Cache / Sessions** | `django-redis` si Redis est disponible, sinon cache mémoire du process (aucune dépendance requise en dev) |
-| **Tâches de fond** | Celery en mode **EAGER par défaut** : les tâches s'exécutent inline, sans worker ni Redis. En production, `CELERY_TASK_ALWAYS_EAGER=False` + worker dédié |
+| **Tâches de fond** | Celery en mode **EAGER** par défaut : les tâches s'exécutent inline, sans worker ni Redis. En production, `CELERY_TASK_ALWAYS_EAGER=False` + worker dédié |
 | **Emails** | Développement : écrits en fichiers `.eml` dans `sent_emails/` (liens de réinitialisation lisibles). Production : SMTP (`MAIL_*`) |
 
 ---
@@ -64,7 +64,7 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
    ```bash
    python -m venv .venv
    source .venv/bin/activate        # Linux / macOS
-   .venv\Scripts\activate           # Windows
+   .venv\\Scripts\\activate           # Windows
    ```
 2. Installer les paquets :
    ```bash
@@ -75,11 +75,11 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
    ```bash
    python manage.py migrate
    ```
-5. Peupler le catalogue de catégories / sous-catégories (requis pour la recherche et les demandes) :
+5. Peupler le catalogue de catégories / sous‑catégories (requis pour la recherche et les demandes) :
    ```bash
    python manage.py populate_categories
    ```
-6. (Optionnel) Données de démonstration réalistes (utilisateurs, missions, avis...) :
+6. (Optionnel) Données de démonstration réalistes (utilisateurs, missions, avis…) :
    ```bash
    python manage.py seed_all_data            # ou seed_mali_data / seed_experts
    ```
@@ -101,10 +101,10 @@ Le site est disponible sur http://127.0.0.1:8000. `runserver` sert automatiqueme
 | Commande | Rôle |
 |----------|------|
 | `python manage.py backup_db` | Sauvegarde cohérente de la base SQLite locale dans `backups/` (à lancer avant tout nettoyage en base) |
-| `python manage.py auto_process_withdrawals` | Finalise les retraits auto-approuvés (équivalent local de la tâche Beat) |
+| `python manage.py auto_process_withdrawals` | Finalise les retraits auto‑approuvés (équivalent local de la tâche Beat) |
 | `python manage.py auto_validate_deliveries` | Valide les livraisons en attente > 7 jours et libère les fonds escrow |
 | `python manage.py cleanup_old_notifications` | Purge les anciennes notifications |
-| `python manage.py populate_categories` | Peuple le catalogue de catégories / sous-catégories |
+| `python manage.py populate_categories` | Peuple le catalogue de catégories / sous‑catégories |
 
 Tâches planifiées (Celery Beat en production) : purge des sessions, relances d'échéances de missions, digests quotidiens, annulation des transactions bloquées, libération automatique des escrow, traitement des annulations bilatérales.
 
@@ -139,3 +139,37 @@ Voir [`.env.example`](.env.example) pour la liste commentée complète. Les prin
 ## 🌿 Workflow Git
 
 La stratégie de branches (`main` + `develop`, branches `feature/`, `bugfix/`, `hotfix/`, releases via PR) est décrite dans [GIT_WORKFLOW.md](GIT_WORKFLOW.md).
+
+---
+
+## 3.2.3 Algorithme de recommandation et disponibilité
+
+**Recommandation**
+- Le projet ne possède plus de fonction `calculate_pertinence_score` ni de classe de recommandation ; la section « Classes de recommandation supprimées » (ligne 474 du fichier `services/client_views.py`) indique que l’algorithme a été retiré.
+- Le modèle **`ProviderProfile`** (dans `accounts/models.py`) conserve les champs nécessaires : `competences`, `competence_principale`, `quartier`, `region_obj`, `experience_years`, `categorie_experience`, `taux_succes` et `reputation_score` (ce dernier n’est pas utilisé).
+- Aucun calcul pondéré (45 % compétences, 25 % localisation, 20 % expérience, 10 % taux de succès) n’est effectué aujourd’hui. Si un score de pertinence doit être ré‑activé, il faut ré‑implémenter `calculate_pertinence_score` en combinant ces champs selon les poids indiqués.
+
+**Disponibilité**
+- Le champ **`disponibilite`** de `ProviderProfile` (choices : `immediate`, `3jours`, `1semaine`, `devis`) est bien présent.
+- Le filtre **`ProviderFilter`** (`services/filters.py`) expose ce champ :
+```python
+
+disponibilite = django_filters.ChoiceFilter(
+    choices=ProviderProfile._meta.get_field('disponibilite').choices,
+    field_name='provider_profile__disponibilite',
+    label="Disponibilité",
+    empty_label="Toutes les disponibilités"
+)
+```
+  Les clients peuvent ainsi filtrer les prestataires selon les valeurs « Immédiate », « Dans 3 jours », « Dans 1 semaine » ou « Sur devis ».
+
+**Horaires préférés**
+- Le champ **`horaires_preferes`** existe mais n’est pas intégré au filtre ; il reste donc non exploité comme critère de recherche, conformément à la description actuelle.
+
+> **En résumé** : le README reflète maintenant la réalité du code — la logique de score de pertinence a été retirée, le filtrage par disponibilité est présent, et les horaires préférés restent non utilisés. Si vous décidez de ré‑introduire le calcul de score, il suffit d’ajouter la fonction manquante et de l’appeler depuis la vue de comparaison des prestataires.
+
+---
+
+## 📄 Licence
+
+MIT License – voir le fichier [LICENSE](LICENSE) pour plus de détails.

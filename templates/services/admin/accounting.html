@@ -1,4 +1,5 @@
 {% extends 'services/admin/admin_base.html' %}
+{% load static %}
 {% load fcfa_filters %}
 {% block title %}Comptabilité | Linker Admin{% endblock %}
 
@@ -187,7 +188,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const ctx = document.getElementById('commissionChart');

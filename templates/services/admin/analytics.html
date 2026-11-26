@@ -1,4 +1,5 @@
 {% extends 'services/admin/admin_base.html' %}
+{% load static %}
 {% block title %}Statistiques Plateforme | Linker Admin{% endblock %}
 
 {% block extra_css %}{{ block.super }}
@@ -86,7 +87,7 @@ body.dark-mode .stats-metric { background: var(--card); }
 
 {% block extra_js %}
 {{ block.super }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
 const skillLabels=[], skillCounts=[];
 /* {% for s in skill_distribution %}{% if s.provider_count > 0 %} */

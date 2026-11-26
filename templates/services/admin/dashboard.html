@@ -1,4 +1,5 @@
 {% extends 'services/admin/admin_base.html' %}
+{% load static %}
 {% load humanize %}
 {% load fcfa_filters %}
 
@@ -819,7 +820,7 @@ body.dark-mode .dash-hero {
 
 {% block extra_js %}
 {{ block.super }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
 {{ chart_labels|json_script:"cl" }}
 {{ chart_user_data|json_script:"cu" }}
 {{ chart_request_data|json_script:"cr" }}
