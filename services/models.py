@@ -1974,3 +1974,33 @@ class VerificationRequest(models.Model):
     def __str__(self):
         return f"Vérification de {self.user.username} ({self.get_status_display()})"
 
+
+class PushDevice(models.Model):
+    """Appareil enregistré pour les notifications push Firebase (Android / iOS)."""
+    class Platform(models.TextChoices):
+        ANDROID = 'android', 'Android'
+        IOS = 'ios', 'iOS'
+        WEB = 'web', 'Web'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='push_devices',
+    )
+    token = models.CharField(max_length=512, unique=True)
+    platform = models.CharField(max_length=16, choices=Platform.choices)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        indexes = [
+            models.Index(fields=['user', 'is_active'], name='idx_push_user_active'),
+        ]
+        verbose_name = "Appareil Push"
+        verbose_name_plural = "Appareils Push"
+
+    def __str__(self):
+        return f"{self.user.username} ({self.platform})"
+

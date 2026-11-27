@@ -13,12 +13,13 @@ import hashlib
 import json
 
 from django.conf import settings
+from django.core.cache import cache
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 THEME_COLOR = "#2563eb"
 BACKGROUND_COLOR = "#f4f5f7"
@@ -39,6 +40,7 @@ PRECACHE_STATIC = [
     "css/base.css",
     "css/mobile_base.css",
     "js/pwa.js",
+    "js/capacitor_bridge.js",
     "js/realtime.js",
     "images/favicon.png",
     "images/icons/icon-192.png",
@@ -115,3 +117,52 @@ def service_worker(request):
 @require_GET
 def offline(request):
     return render(request, "offline.html")
+
+
+@require_POST
+def push_register(request):
+    """Enregistre le token push Capacitor (Android/iOS) pour l'utilisateur connecté."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": False, "error": "Authentication required"}, status=401)
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    token = str(payload.get("token") or "").strip()
+    platform = str(payload.get("platform") or "").strip().lower()
+    if not token or len(token) > 512 or platform not in ("android", "ios", "web"):
+        return JsonResponse({"ok": False, "error": "Invalid token or platform"}, status=400)
+
+    from services.models import PushDevice
+    PushDevice.objects.update_or_create(
+        token=token,
+        defaults={
+            "user": request.user,
+            "platform": platform,
+            "is_active": True,
+        },
+    )
+
+    cache_key = f"push_tokens_user_{request.user.pk}"
+    tokens = cache.get(cache_key) or {}
+    tokens[platform] = token
+    cache.set(cache_key, tokens, timeout=60 * 60 * 24 * 30)
+    return JsonResponse({"ok": True, "platform": platform})
+
+
+@require_POST
+def push_unregister(request):
+    """Désactive le token push d'un appareil (ex. à la déconnexion)."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": False, "error": "Authentication required"}, status=401)
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    token = str(payload.get("token") or "").strip()
+    if token:
+        from services.models import PushDevice
+        PushDevice.objects.filter(user=request.user, token=token).update(is_active=False)
+    return JsonResponse({"ok": True})

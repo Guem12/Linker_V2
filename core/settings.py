@@ -54,6 +54,8 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-h)ag_0(2d&=lrohcz%l=uhdgcs
 DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+if DEBUG and '10.0.2.2' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('10.0.2.2')
 
 # Security settings
 SECURE_SSL_REDIRECT = not DEBUG
@@ -285,7 +287,7 @@ STORAGES = {
 # En environnement de test, aucun manifest staticfiles n'est collecté : on
 # résout les chemins statiques directement, sinon tout rendu de template
 # utilisant {% static %} échoue avec « Missing staticfiles manifest entry ».
-if 'test' in sys.argv:
+if 'test' in sys.argv or 'runserver' in sys.argv or 'collectstatic' in sys.argv:
     STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"
 # Email Settings
 LOGIN_REDIRECT_URL = 'dashboard'
@@ -333,9 +335,13 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Linker <noreply@linker.loc
 CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:8000",
     "http://localhost:8000",
+    "http://10.0.2.2:8000",
     "http://0.0.0.0:8000",
     "http://127.0.0.1",
     "http://localhost",
+    "http://10.0.2.2",
+    "https://localhost",
+    "capacitor://localhost",
 ]
 
 # CSRF_COOKIE_HTTPONLY doit être False (défaut Django) pour que
@@ -541,3 +547,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600
 # Crispy Forms
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
 CRISPY_TEMPLATE_PACK = 'bootstrap5'
+
+# Firebase Cloud Messaging (notifications push Capacitor)
+FIREBASE_CREDENTIALS_PATH = os.getenv('FIREBASE_CREDENTIALS_PATH', '')
+FIREBASE_CREDENTIALS_JSON = os.getenv('FIREBASE_CREDENTIALS_JSON', '')

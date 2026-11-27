@@ -33,3 +33,15 @@ test_autre.png
 test_cni.png
 test_media_brief/
 sent_emails/
+
+# Capacitor / Builds natifs (les dossiers android/ et ios/ gardent la config native,
+# seuls les artefacts générés/caches Gradle/Pods sont ignorés)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+ios/App/Pods/
+
+# Clés privées Firebase Admin (ne jamais committer)
+firebase-service-account.json
+*firebase-adminsdk*.json

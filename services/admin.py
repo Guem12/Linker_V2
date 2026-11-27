@@ -5,6 +5,7 @@ from .models import (
     Review, SubscriptionPlan, Subscription, Wallet, Transaction,
     Quartier, Region, WithdrawalRequest, CancellationRequest,
     PartialPaymentProposal, Dispute, DisputeEvidence, Delivery, IssueReport,
+    PushDevice,
 )
 
 class EducationInline(admin.TabularInline):
@@ -143,3 +144,10 @@ admin.site.register(Review)
 admin.site.register(Wallet)
 admin.site.register(Quartier)
 admin.site.register(Region)
+
+
+@admin.register(PushDevice)
+class PushDeviceAdmin(admin.ModelAdmin):
+    list_display = ('user', 'platform', 'is_active', 'updated_at')
+    list_filter = ('platform', 'is_active')
+    search_fields = ('user__email', 'user__username', 'token')

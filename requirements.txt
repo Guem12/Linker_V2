@@ -38,3 +38,6 @@ xhtml2pdf==0.2.17
 # ── Serveurs de production (Linux uniquement) ────────────────
 gunicorn==26.0.0
 uvicorn[standard]==0.52.3
+
+# ── Notifications push Firebase (Capacitor) ──────────────────
+firebase-admin==7.8.0
