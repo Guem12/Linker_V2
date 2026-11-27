@@ -47,7 +47,9 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
 | **Backend** | Django 5.2 (Python 3.11) |
 | **Base de données** | PostgreSQL en production — **SQLite en local** (`db_debug.sqlite3`, mode WAL) si `DATABASE_URL` est absente |
 | **Stockage médias** | Disque local (`media/`) en développement |
-| **Frontend** | Templates Django, Bootstrap 5, JS natif, CSS modulaire (glassmorphism, animations UI) |
+| **Frontend** | Templates Django, Bootstrap 5, FontAwesome 6, JS natif, CSS modulaire (glassmorphism, animations UI) |
+| **Mobile & PWA** | PWA (Service Worker `/sw.js`, manifeste) + **Capacitor 7** (projets natifs `android/` et `ios/`) |
+| **Notifications Push** | **Firebase Cloud Messaging (FCM)** via `firebase-admin` + `PushDevice` (`services/push_service.py`) |
 | **Fichiers statiques** | WhiteNoise (compression Gzip/Brotli + cache busting) |
 | **Temps réel** | Django Channels (WebSocket) servi en ASGI par `runserver` (`daphne` dans INSTALLED_APPS), layer InMemory |
 | **Cache / Sessions** | `django-redis` si Redis est disponible, sinon cache mémoire du process (aucune dépendance requise en dev) |
@@ -110,11 +112,53 @@ Tâches planifiées (Celery Beat en production) : purge des sessions, relances d
 
 ---
 
+## 📱 Application Mobile (PWA + Capacitor + Firebase Push)
+
+Linker combine une **PWA** (installable depuis le bouton du footer sur navigateur compatible) et un conteneur natif **Capacitor 7** (`android/` et `ios/`) relié au serveur Django.
+
+### Prérequis & synchronisation
+```bash
+npm install
+npx cap sync
+```
+
+Par défaut, [capacitor.config.js](capacitor.config.js) pointe vers `http://10.0.2.2:8000` (émulateur Android local). Pour cibler un serveur de production ou une IP locale avant un build :
+```powershell
+$env:CAPACITOR_SERVER_URL="https://ton-domaine.com"
+npx cap sync
+```
+
+### Build Android (`.apk`)
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+- L'APK est généré dans `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Capacitor 7 requiert **JDK 21** (configuré dans `android/gradle.properties` via `org.gradle.java.home`).
+
+### Build iOS (`.ipa`)
+> Sur iOS, le format installable est un **`.ipa`** (pas un `.apk`) et sa compilation exige **macOS + Xcode + CocoaPods** (ou une CI macOS telle que GitHub Actions / Codemagic).
+
+Sur Mac :
+```bash
+npx cap sync ios
+cd ios/App && pod install
+npx cap open ios   # Puis Product > Archive dans Xcode pour exporter l'.ipa / TestFlight
+```
+
+### Notifications push Firebase (FCM)
+- **Android** : `android/app/google-services.json`
+- **iOS** : `ios/App/App/GoogleService-Info.plist` (à lier au target `App` dans Xcode + activer la capacité *Push Notifications*)
+- **Backend Django** : définir `FIREBASE_CREDENTIALS_PATH` (ou `FIREBASE_CREDENTIALS_JSON`) vers la clé de compte de service Firebase Admin (jamais commitée). Chaque création de `Notification` déclenche l'envoi FCM asynchrone vers les `PushDevice` actifs de l'utilisateur.
+
+---
+
 ## ✅ Tests
 
 ```bash
-python manage.py test          # suite complète (SQLite dédiée db_test.sqlite3)
-python manage.py check         # vérification de la configuration
+python manage.py test                         # suite complète (SQLite dédiée db_test.sqlite3)
+python manage.py test core.tests_pwa_capacitor # tests PWA, Capacitor et FCM
+python manage.py check                        # vérification de la configuration
 ```
 
 ---
@@ -133,6 +177,8 @@ Voir [`.env.example`](.env.example) pour la liste commentée complète. Les prin
 | `CELERY_TASK_ALWAYS_EAGER` | `True` | `False` en production pour utiliser un worker Celery |
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` | *(vide)* | SMTP réel activé quand `DEBUG=False` ou identifiants présents |
 | `SITE_URL` | `http://127.0.0.1:8000` | URL de base (liens dans les emails) |
+| `FIREBASE_CREDENTIALS_PATH` | *(vide)* | Chemin vers la clé JSON du compte de service Firebase Admin |
+| `FIREBASE_CREDENTIALS_JSON` | *(vide)* | Contenu JSON brut de la clé Firebase Admin (utile en prod) |
 
 ---
 
