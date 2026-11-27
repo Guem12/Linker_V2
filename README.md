@@ -122,9 +122,9 @@ npm install
 npx cap sync
 ```
 
-Par défaut, [capacitor.config.js](capacitor.config.js) pointe vers `http://10.0.2.2:8000` (émulateur Android local). Pour cibler un serveur de production ou une IP locale avant un build :
+Par défaut, [capacitor.config.js](capacitor.config.js) pointe vers `https://linker.app`. Pour cibler un serveur local pendant le développement avant un build :
 ```powershell
-$env:CAPACITOR_SERVER_URL="https://linker.com"
+$env:CAPACITOR_SERVER_URL="http://10.0.2.2:8000"
 npx cap sync
 ```
 
@@ -178,12 +178,12 @@ Voir [`.env.example`](.env.example) pour la liste commentée complète. Les prin
 |----------|--------------|------|
 | `DEBUG` | `True` | **`False` obligatoire en production** (cookies sécurisés, SMTP réel, collectstatic requis) |
 | `SECRET_KEY` | clé de dev | Clé secrète Django — en générer une unique en production |
-| `ALLOWED_HOSTS` | `127.0.0.1,localhost` | Domaines autorisés (séparés par des virgules) |
+| `ALLOWED_HOSTS` | `linker.app,www.linker.app,127.0.0.1,localhost` | Domaines autorisés (séparés par des virgules) |
 | `DATABASE_URL` | *(vide → SQLite)* | `postgresql://user:password@host:port/dbname` |
 | `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Redis pour cache/Celery (facultatif en dev) |
 | `CELERY_TASK_ALWAYS_EAGER` | `True` | `False` en production pour utiliser un worker Celery |
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` | *(vide)* | SMTP réel activé quand `DEBUG=False` ou identifiants présents |
-| `SITE_URL` | `http://127.0.0.1:8000` | URL de base (liens dans les emails) |
+| `SITE_URL` | `http://127.0.0.1:8000` (dev) / `https://linker.app` (prod) | URL de base (liens dans les emails) |
 | `FIREBASE_CREDENTIALS_PATH` | *(vide)* | Chemin vers la clé JSON du compte de service Firebase Admin |
 | `FIREBASE_CREDENTIALS_JSON` | *(vide)* | Contenu JSON brut de la clé Firebase Admin (utile en prod) |
 

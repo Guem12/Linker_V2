@@ -1,12 +1,11 @@
 /**
  * Configuration Capacitor pour Linker (PWA + Conteneur Natif Android/iOS).
  *
- * Par défaut en développement, la WebView charge le serveur Django local :
- *   - Émulateur Android : http://10.0.2.2:8000
- *   - Appareil physique / Prod : définir CAPACITOR_SERVER_URL
- *     ex. CAPACITOR_SERVER_URL=https://linker.app npx cap sync
+ * Par défaut, la WebView charge le domaine de production https://linker.app.
+ * Pour tester en développement local, définir CAPACITOR_SERVER_URL :
+ *   - Émulateur Android : $env:CAPACITOR_SERVER_URL="http://10.0.2.2:8000"; npx cap sync
  */
-const serverUrl = process.env.CAPACITOR_SERVER_URL || 'http://10.0.2.2:8000';
+const serverUrl = process.env.CAPACITOR_SERVER_URL || 'https://linker.app';
 const isHttpDev = serverUrl.startsWith('http://');
 
 /** @type {import('@capacitor/cli').CapacitorConfig} */

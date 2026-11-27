@@ -101,14 +101,18 @@ class PWACapacitorIntegrationTests(TestCase):
         d_valid = PushDevice.objects.create(user=self.user, token="valid-tok", platform="android")
         d_dead = PushDevice.objects.create(user=self.user, token="dead-tok", platform="ios")
 
-        fake_response = SimpleNamespace(
-            success_count=1,
-            responses=[
-                SimpleNamespace(success=True, exception=None),
-                SimpleNamespace(success=False, exception=messaging.UnregisteredError("expired")),
-            ],
-        )
-        with patch.object(messaging, "send_each_for_multicast", return_value=fake_response) as mock_send:
+        def fake_send(msg, app=None):
+            responses = []
+            for tok in msg.tokens:
+                if tok == "valid-tok":
+                    responses.append(SimpleNamespace(success=True, exception=None))
+                else:
+                    responses.append(
+                        SimpleNamespace(success=False, exception=messaging.UnregisteredError("expired"))
+                    )
+            return SimpleNamespace(success_count=1, responses=responses)
+
+        with patch.object(messaging, "send_each_for_multicast", side_effect=fake_send) as mock_send:
             sent = send_push_notification(
                 self.user.pk,
                 "Nouveau message",

@@ -53,7 +53,7 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-h)ag_0(2d&=lrohcz%l=uhdgcs
 # ---------------------------------------------------------------------------
 DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'linker.app,www.linker.app,127.0.0.1,localhost').split(',') if h.strip()]
 if DEBUG and '10.0.2.2' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('10.0.2.2')
 
@@ -294,7 +294,7 @@ LOGIN_REDIRECT_URL = 'dashboard'
 LOGIN_URL = 'login'
 LOGOUT_REDIRECT_URL = 'home'
 
-SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000')
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000' if DEBUG else 'https://linker.app')
 
 # Email Settings
 # Backend : console en développement, SMTP en production (MAIL_* ou EMAIL_*).
@@ -333,6 +333,8 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Linker <noreply@linker.local>')
 # Configuration CSRF
 CSRF_TRUSTED_ORIGINS = [
+    "https://linker.app",
+    "https://www.linker.app",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
     "http://10.0.2.2:8000",
@@ -343,6 +345,10 @@ CSRF_TRUSTED_ORIGINS = [
     "https://localhost",
     "capacitor://localhost",
 ]
+_extra_csrf_origins = [o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+for _origin in _extra_csrf_origins:
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 # CSRF_COOKIE_HTTPONLY doit être False (défaut Django) pour que
 # JavaScript puisse lire le cookie et l'inclure dans les requêtes AJAX.
@@ -375,6 +381,8 @@ if not DEBUG:
 
 # Configuration CORS
 CORS_ALLOWED_ORIGINS = [
+    "https://linker.app",
+    "https://www.linker.app",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 ]
