@@ -652,6 +652,25 @@
         .footer a:hover {
             color: #FFF1D6;
         }
+        .footer-install-btn {
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+            font-size: 0.82rem;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+        }
+        .footer-install-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-1px);
+        }
 
         /* ═══════ Bouton Dashboard Premium ═══════ */
         .btn-dashboard-premium {

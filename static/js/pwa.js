@@ -15,7 +15,8 @@
   }
 
   function isStandalone() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var isCapacitor = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    return isCapacitor || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
 
   function store(key, value) {
@@ -39,29 +40,39 @@
   window.addEventListener('online', function () { showOffline(false); });
   document.addEventListener('DOMContentLoaded', function () { if (!navigator.onLine) showOffline(true); });
 
-  // ── Bouton « Installer l'application » (Chrome / Edge / Android) ──
+  // ── Bouton « Installer l'application » dans le footer (Chrome / Edge / Android) ──
   var deferredPrompt = null;
-  var installBtn = null;
 
-  function ensureButton() {
-    if (installBtn) return installBtn;
-    installBtn = document.createElement('button');
-    installBtn.type = 'button';
-    installBtn.innerHTML = '<i class="fa-solid fa-download me-1"></i> Installer l\u2019application';
-    installBtn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:1990;border:0;border-radius:999px;' +
-      'padding:10px 16px;background:#2563eb;color:#fff;font:600 .85rem Inter,system-ui,sans-serif;' +
-      'box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:none;';
-    installBtn.addEventListener('click', function () {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(function (choice) {
-        if (choice.outcome !== 'accepted') store('linker_pwa_install_dismissed', String(Date.now()));
-        deferredPrompt = null;
-        installBtn.style.display = 'none';
+  function getInstallButton() {
+    var btn = document.getElementById('pwa-install-btn') || document.querySelector('[data-pwa-install]');
+    if (!btn) return null;
+    if (!btn.dataset.pwaBound) {
+      btn.dataset.pwaBound = 'true';
+      btn.addEventListener('click', function () {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice.outcome !== 'accepted') store('linker_pwa_install_dismissed', String(Date.now()));
+          deferredPrompt = null;
+          hideInstallButton();
+        });
       });
-    });
-    document.body.appendChild(installBtn);
-    return installBtn;
+    }
+    return btn;
+  }
+
+  function showInstallButton() {
+    var btn = getInstallButton();
+    if (!btn) return;
+    btn.classList.remove('d-none');
+    btn.classList.add('d-inline-flex');
+  }
+
+  function hideInstallButton() {
+    var btn = document.getElementById('pwa-install-btn') || document.querySelector('[data-pwa-install]');
+    if (!btn) return;
+    btn.classList.add('d-none');
+    btn.classList.remove('d-inline-flex');
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -70,12 +81,15 @@
     if (isStandalone()) return;
     var dismissed = parseInt(store('linker_pwa_install_dismissed') || '0', 10);
     if (dismissed && Date.now() - dismissed < 7 * 24 * 3600 * 1000) return; // pas de relance avant 7 jours
-    var show = function () { ensureButton().style.display = 'inline-block'; };
-    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', showInstallButton, { once: true });
+    } else {
+      showInstallButton();
+    }
   });
 
   window.addEventListener('appinstalled', function () {
     deferredPrompt = null;
-    if (installBtn) installBtn.style.display = 'none';
+    hideInstallButton();
   });
 })();
