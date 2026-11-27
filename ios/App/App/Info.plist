@@ -51,5 +51,9 @@
 	<string>Linker accède à votre photothèque pour choisir une photo de profil ou une pièce jointe.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Linker souhaite enregistrer des images dans votre photothèque.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

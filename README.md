@@ -124,7 +124,7 @@ npx cap sync
 
 Par défaut, [capacitor.config.js](capacitor.config.js) pointe vers `http://10.0.2.2:8000` (émulateur Android local). Pour cibler un serveur de production ou une IP locale avant un build :
 ```powershell
-$env:CAPACITOR_SERVER_URL="https://ton-domaine.com"
+$env:CAPACITOR_SERVER_URL="https://linker.com"
 npx cap sync
 ```
 
@@ -137,9 +137,16 @@ cd android
 - Capacitor 7 requiert **JDK 21** (configuré dans `android/gradle.properties` via `org.gradle.java.home`).
 
 ### Build iOS (`.ipa`)
-> Sur iOS, le format installable est un **`.ipa`** (pas un `.apk`) et sa compilation exige **macOS + Xcode + CocoaPods** (ou une CI macOS telle que GitHub Actions / Codemagic).
+> Sur iOS, le format installable est un **`.ipa`** (pas un `.apk`) et sa compilation exige **macOS + Xcode + CocoaPods** (en local sur Mac ou via le workflow cloud GitHub Actions inclus).
 
-Sur Mac :
+**Option 1 — Cloud macOS via GitHub Actions (sans posséder de Mac) :**
+1. Pousser la branche sur GitHub, puis ouvrir l'onglet **Actions > Build iOS IPA (macOS Cloud) > Run workflow**.
+2. Saisir l'URL serveur (`https://ton-domaine.com`) et choisir :
+   - `unsigned` : génère `Linker-unsigned.ipa` (sans compte Apple Developer, testable via Sideloadly / AltStore).
+   - `signed` : génère `Linker-signed.ipa` pour TestFlight / Ad Hoc (requiert les secrets GitHub `APPLE_BUILD_CERTIFICATE_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISION_PROFILE_BASE64`, `APPLE_TEAM_ID`).
+3. Télécharger l'artefact `linker-ios-ipa`.
+
+**Option 2 — En local sur Mac :**
 ```bash
 npx cap sync ios
 cd ios/App && pod install
