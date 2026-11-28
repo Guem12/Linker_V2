@@ -12,13 +12,6 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/favicon-16.png' %}">
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
-    <!-- PWA -->
-    <link rel="manifest" href="{% url 'pwa-manifest' %}">
-    <meta name="theme-color" content="#2563eb">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Linker">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
     <!-- Preconnect pour accélérer le chargement des fonts -->
     
@@ -275,13 +268,6 @@
                     <div class="d-flex justify-content-center align-items-center flex-wrap gap-3">
                         <a href="{% url 'terms' %}" class="text-decoration-none small" style="color:#f8fafc;">Conditions</a>
                         <a href="{% url 'privacy' %}" class="text-decoration-none small" style="color:#f8fafc;">Confidentialité</a>
-                        <button type="button"
-                                id="pwa-install-btn"
-                                data-pwa-install
-                                class="footer-install-btn d-none">
-                            <i class="fa-solid fa-download"></i>
-                            <span>Installer l'application</span>
-                        </button>
                     </div>
                 </div>
                 <div class="col-md-4 text-center text-md-end">
@@ -703,8 +689,6 @@
     <div class="loader-spinner"></div>
 </div>
 
-<script src="{% static 'js/pwa.js' %}" defer></script>
-<script src="{% static 'js/capacitor_bridge.js' %}" defer></script>
 </body>
 </html>
 
