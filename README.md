@@ -48,7 +48,6 @@ Elle permet aux clients de publier des demandes, de trouver des experts géoloca
 | **Base de données** | PostgreSQL en production — **SQLite en local** (`db_debug.sqlite3`, mode WAL) si `DATABASE_URL` est absente |
 | **Stockage médias** | Disque local (`media/`) en développement |
 | **Frontend** | Templates Django, Bootstrap 5, FontAwesome 6, JS natif, CSS modulaire (glassmorphism, animations UI) |
-| **Mobile & PWA** | PWA (Service Worker `/sw.js`, manifeste) + **Capacitor 7** (projets natifs `android/` et `ios/`) |
 | **Notifications Push** | **Firebase Cloud Messaging (FCM)** via `firebase-admin` + `PushDevice` (`services/push_service.py`) |
 | **Fichiers statiques** | WhiteNoise (compression Gzip/Brotli + cache busting) |
 | **Temps réel** | Django Channels (WebSocket) servi en ASGI par `runserver` (`daphne` dans INSTALLED_APPS), layer InMemory |
@@ -112,64 +111,6 @@ Tâches planifiées (Celery Beat en production) : purge des sessions, relances d
 
 ---
 
-## 📱 Application Mobile (PWA + Capacitor + Firebase Push)
-
-Linker combine une **PWA** (installable depuis le bouton du footer sur navigateur compatible) et un conteneur natif **Capacitor 7** (`android/` et `ios/`) relié au serveur Django.
-
-### Prérequis & synchronisation
-```bash
-npm install
-npx cap sync
-```
-
-Par défaut, [capacitor.config.js](capacitor.config.js) pointe vers `https://linker.app`. Pour cibler un serveur local pendant le développement avant un build :
-```powershell
-$env:CAPACITOR_SERVER_URL="http://10.0.2.2:8000"
-npx cap sync
-```
-
-### Build Android (`.apk`)
-```powershell
-cd android
-.\gradlew.bat assembleDebug
-```
-- L'APK est généré dans `android/app/build/outputs/apk/debug/app-debug.apk`.
-- Capacitor 7 requiert **JDK 21** (configuré dans `android/gradle.properties` via `org.gradle.java.home`).
-
-### Build iOS (`.ipa`)
-> Sur iOS, le format installable est un **`.ipa`** (pas un `.apk`) et sa compilation exige **macOS + Xcode + CocoaPods** (en local sur Mac ou via le workflow cloud GitHub Actions inclus).
-
-**Option 1 — Cloud macOS via GitHub Actions (sans posséder de Mac) :**
-1. Pousser la branche sur GitHub, puis ouvrir l'onglet **Actions > Build iOS IPA (macOS Cloud) > Run workflow**.
-2. Saisir l'URL serveur (`https://ton-domaine.com`) et choisir :
-   - `unsigned` : génère `Linker-unsigned.ipa` (sans compte Apple Developer, testable via Sideloadly / AltStore).
-   - `signed` : génère `Linker-signed.ipa` pour TestFlight / Ad Hoc (requiert les secrets GitHub `APPLE_BUILD_CERTIFICATE_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_PROVISION_PROFILE_BASE64`, `APPLE_TEAM_ID`).
-3. Télécharger l'artefact `linker-ios-ipa`.
-
-**Option 2 — En local sur Mac :**
-```bash
-npx cap sync ios
-cd ios/App && pod install
-npx cap open ios   # Puis Product > Archive dans Xcode pour exporter l'.ipa / TestFlight
-```
-
-### Notifications push Firebase (FCM)
-- **Android** : `android/app/google-services.json`
-- **iOS** : `ios/App/App/GoogleService-Info.plist` (à lier au target `App` dans Xcode + activer la capacité *Push Notifications*)
-- **Backend Django** : définir `FIREBASE_CREDENTIALS_PATH` (ou `FIREBASE_CREDENTIALS_JSON`) vers la clé de compte de service Firebase Admin (jamais commitée). Chaque création de `Notification` déclenche l'envoi FCM asynchrone vers les `PushDevice` actifs de l'utilisateur.
-
----
-
-## ✅ Tests
-
-```bash
-python manage.py test                         # suite complète (SQLite dédiée db_test.sqlite3)
-python manage.py test core.tests_pwa_capacitor # tests PWA, Capacitor et FCM
-python manage.py check                        # vérification de la configuration
-```
-
----
-
 ## ☁️ Variables d'environnement
 
 Voir [`.env.example`](.env.example) pour la liste commentée complète. Les principales :
@@ -223,6 +164,3 @@ disponibilite = django_filters.ChoiceFilter(
 
 ---
 
-## 📄 Licence
-
-MIT License – voir le fichier [LICENSE](LICENSE) pour plus de détails.

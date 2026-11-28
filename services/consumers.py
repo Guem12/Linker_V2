@@ -57,7 +57,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if user.is_authenticated:
             await self.mark_messages_as_read(self.room_name, user.id)
 
-    async def disconnect(self, close_code):
+    async def disconnect(self, _close_code):
         """Déconnexion du WebSocket"""
         if hasattr(self, 'room_group_name'):
             await self.channel_layer.group_discard(
@@ -227,7 +227,7 @@ class NotificationConsumer(AsyncWebsocketConsumer):
         else:
             await self.close()
 
-    async def disconnect(self, close_code):
+    async def disconnect(self, _close_code):
         """Déconnexion du WebSocket"""
         if self.user.is_authenticated:
             if hasattr(self, 'group_name'):

@@ -23,7 +23,7 @@ class PasswordResetVerifyForm(forms.Form):
     )
 
     def send_mail(self, subject_template_name, email_template_name,
-                  context, from_email, to_email, html_email_template_name=None):
+                  context, _from_email, to_email, html_email_template_name=None):
         """
         Envoyer l'email via Celery.
         """

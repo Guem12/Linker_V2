@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Linker</string>
-    <string name="title_activity_main">Linker</string>
-    <string name="package_name">com.linker.app</string>
-    <string name="custom_url_scheme">com.linker.app</string>
-</resources>

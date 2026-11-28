@@ -29,7 +29,7 @@ def _load_plans():
 
 
 @checks.register('services')
-def check_single_free_plan(app_configs=None, **kwargs):
+def check_single_free_plan(_app_configs=None, **kwargs):
     """services.W001 : alerter si plusieurs plans à 0 FCFA existent."""
     errors = []
     plans = _load_plans()
@@ -55,7 +55,7 @@ def check_single_free_plan(app_configs=None, **kwargs):
 
 
 @checks.register('services')
-def check_duplicate_paid_plans(app_configs=None, **kwargs):
+def check_duplicate_paid_plans(_app_configs=None, **kwargs):
     """services.W002 : alerter si une famille payante a plusieurs plans."""
     errors = []
     plans = _load_plans()
